@@ -41,12 +41,14 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
         tokenizationService: TokenizationServiceProtocol,
         paymentService: CreateResumePaymentServiceProtocol,
         makeOrchestrator: @escaping OrchestratorFactory = BackendDrivenCheckoutOrchestrator.init,
-        makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init
+        makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init,
+        remoteLog: BDCRemoteLog = BDCRemoteLog()
     ) {
         flow = BackendDrivenCheckoutFlow(
             config: config,
             makeOrchestrator: makeOrchestrator,
-            makeInstructionProvider: makeInstructionProvider
+            makeInstructionProvider: makeInstructionProvider,
+            remoteLog: remoteLog
         )
         super.init(
             config: config,

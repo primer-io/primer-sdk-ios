@@ -40,6 +40,7 @@ final class BackendDrivenCheckoutFlow {
     private let config: PrimerPaymentMethod
     private let makeOrchestrator: OrchestratorFactory
     private let makeInstructionProvider: InstructionProviderFactory
+    private let remoteLog: BDCRemoteLog
     private var orchestrator: BackendDrivenCheckoutOrchestrator?
     private var presenter: SDUIPresentingResolver?
     private var flowStarted = false
@@ -49,11 +50,13 @@ final class BackendDrivenCheckoutFlow {
     nonisolated init(
         config: PrimerPaymentMethod,
         makeOrchestrator: @escaping OrchestratorFactory = BackendDrivenCheckoutOrchestrator.init,
-        makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init
+        makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init,
+        remoteLog: BDCRemoteLog = BDCRemoteLog()
     ) {
         self.config = config
         self.makeOrchestrator = makeOrchestrator
         self.makeInstructionProvider = makeInstructionProvider
+        self.remoteLog = remoteLog
     }
 
     func applyEvent(_ event: CodableValue) async throws {
@@ -73,10 +76,10 @@ final class BackendDrivenCheckoutFlow {
             let session = try await start(host: host)
             let result = try await pay(paymentInstrumentTokenId: paymentInstrumentTokenId, in: session, host: host)
             await host.dismissUI()
-            return outcome(of: result)
+            return await outcome(of: result)
         } catch {
             await host.dismissUI()
-            return .failed(fail(error))
+            return .failed(await fail(error))
         }
     }
 
@@ -86,7 +89,7 @@ final class BackendDrivenCheckoutFlow {
         self.orchestrator = orchestrator
         orchestrator.onURLOpened = host.onURLOpened
         orchestrator.onFlowFinished = { [weak self] in await self?.hideUI(host: host) }
-        logStarted()
+        await logStarted()
         presenter = SDUIPresentingResolver(present: host.presentUI)
         PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(), for: .httpRequest)
         return Session(
@@ -139,13 +142,13 @@ final class BackendDrivenCheckoutFlow {
         )
     }
 
-    private func outcome(of result: CheckoutResult) -> Outcome {
+    private func outcome(of result: CheckoutResult) async -> Outcome {
         switch result {
         case let .success(payment):
-            logEnded(outcome: "success")
+            await logEnded(outcome: BDCRemoteLog.Outcome.success)
             return .paid(payment)
         case let .failure(payment):
-            return .failed(fail(paymentFailure(payment)))
+            return .failed(await fail(paymentFailure(payment)))
         }
     }
 
@@ -162,19 +165,19 @@ final class BackendDrivenCheckoutFlow {
         )
     }
 
-    private func fail(_ error: Swift.Error) -> PrimerErrorProtocol {
+    private func fail(_ error: Swift.Error) async -> PrimerErrorProtocol {
         if error is BackendDrivenCheckoutCancellation || error is CancellationError {
-            return fail(PrimerError.cancelled(paymentMethodType: config.type))
+            return await fail(PrimerError.cancelled(paymentMethodType: config.type))
         }
         if let ended = error as? SetupEnded {
-            return fail(PrimerError.paymentMethodSetupEnded(paymentMethodType: config.type, reason: ended.reason.rawValue))
+            return await fail(PrimerError.paymentMethodSetupEnded(paymentMethodType: config.type, reason: ended.reason.rawValue))
         }
         let primerError: PrimerErrorProtocol = (error as? PrimerErrorProtocol) ?? PrimerError.unknown(
             message: error.localizedDescription,
             diagnosticsId: error.diagnosticId
         )
         let cancelled: Bool = if case .cancelled = error as? PrimerError { true } else { false }
-        logEnded(outcome: cancelled ? "cancelled" : "error", error: primerError)
+        await logEnded(outcome: cancelled ? BDCRemoteLog.Outcome.cancelled : BDCRemoteLog.Outcome.error, error: primerError)
         Analytics.Service.fire(event: .message(
             message: "BDC Failed: \(error)",
             messageType: .error,
@@ -185,8 +188,9 @@ final class BackendDrivenCheckoutFlow {
         return primerError
     }
 
-    private func logStarted() {
+    private func logStarted() async {
         flowStarted = true
+        let fingerprints = ManifestValidator.trustedPublicKeys.compactMap(\.fingerprint)
         let event = Analytics.Event.message(
             message: "BDC flow started.",
             messageType: .backendDrivenCheckoutStarted,
@@ -194,15 +198,17 @@ final class BackendDrivenCheckoutFlow {
             context: [
                 "paymentMethodType": config.type,
                 "entry": config.entry.rawValue,
-                "trustedKeyFingerprints": ManifestValidator.trustedPublicKeys.map(\.fingerprint)
+                "trustedKeyFingerprints": fingerprints
             ]
         )
         Analytics.Service.fire(event: event)
+        await remoteLog.flowStarted(config, trustedKeyFingerprints: fingerprints)
     }
 
-    private func logEnded(outcome: String, error: PrimerErrorProtocol? = nil) {
+    private func logEnded(outcome: String, error: PrimerErrorProtocol? = nil) async {
         guard flowStarted, !flowEnded else { return }
         flowEnded = true
+        await remoteLog.flowEnded(config, outcome: outcome, error: error)
         var context: [String: Any] = ["paymentMethodType": config.type, "entry": config.entry.rawValue, "outcome": outcome]
         if let error { context["errorId"] = error.errorId }
         let event = Analytics.Event.message(
@@ -229,6 +235,7 @@ extension BackendDrivenCheckoutOrchestrator {
         } catch {
             let message = "BDC engine failed to load: \(error)"
             Analytics.Service.fire(event: .message(message: message, messageType: .backendDrivenEngineLoadFailed, severity: .error))
+            await BDCRemoteLog().engineLoadFailed(error)
             throw error
         }
         self.init(engine: engine, context: context)
