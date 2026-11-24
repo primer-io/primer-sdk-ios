@@ -34,7 +34,11 @@ struct ProgrammaticFieldValue: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onAppear(perform: observeScopeValue)
+      .onAppear {
+        // Never unregistered on disappear, so a prefill ends the same whether it lands before or after this.
+        scope?.markFieldRendered(field)
+        observeScopeValue()
+      }
       .onDisappear {
         observationTask?.cancel()
         observationTask = nil

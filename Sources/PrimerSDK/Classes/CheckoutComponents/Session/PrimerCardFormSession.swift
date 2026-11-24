@@ -60,10 +60,31 @@ public final class PrimerCardFormSession: ObservableObject {
 
   // MARK: - Field Updates
 
-  public func updateCardNumber(_ value: String) { fieldScope?.updateCardNumber(value) }
-  public func updateCvv(_ value: String) { fieldScope?.updateCvv(value) }
-  public func updateExpiryDate(_ value: String) { fieldScope?.updateExpiryDate(value) }
-  public func updateCardholderName(_ value: String) { fieldScope?.updateCardholderName(value) }
+  /// Sets the card number and validates it: `state.isValid` follows the value, and a non-empty invalid value
+  /// adds a `FieldError` to `state.fieldErrors` while no SDK field view shows the card number.
+  public func updateCardNumber(_ value: String) {
+    fieldScope?.updateCardNumber(value)
+    fieldScope?.validateSetterInput(.cardNumber)
+  }
+
+  /// Sets the CVV and validates it against the card's network, like ``updateCardNumber(_:)``.
+  public func updateCvv(_ value: String) {
+    fieldScope?.updateCvv(value)
+    fieldScope?.validateSetterInput(.cvv)
+  }
+
+  /// Sets the expiry date (`MM/YY`) and validates it, like ``updateCardNumber(_:)``.
+  public func updateExpiryDate(_ value: String) {
+    fieldScope?.updateExpiryDate(value)
+    fieldScope?.validateSetterInput(.expiryDate)
+  }
+
+  /// Sets the cardholder name and validates it, like ``updateCardNumber(_:)``, while the form collects it.
+  public func updateCardholderName(_ value: String) {
+    fieldScope?.updateCardholderName(value)
+    fieldScope?.validateSetterInput(.cardholderName)
+  }
+
   public func updatePostalCode(_ value: String) { fieldScope?.updatePostalCode(value) }
   public func updateCountryCode(_ value: String) { fieldScope?.updateCountryCode(value) }
   public func updateCity(_ value: String) { fieldScope?.updateCity(value) }

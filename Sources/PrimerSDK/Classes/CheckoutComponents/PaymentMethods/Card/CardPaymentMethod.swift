@@ -31,6 +31,7 @@ struct CardPaymentMethod: PaymentMethodProtocol {
         CheckoutComponentsAnalyticsInteractorProtocol.self)
       let configurationService: ConfigurationService = try await diContainer.resolve(
         ConfigurationService.self)
+      let validationService = (try? await diContainer.resolve(ValidationService.self)) ?? DefaultValidationService()
 
       if validateInputInteractor == nil {
         PrimerLogging.shared.logger.debug(
@@ -53,7 +54,8 @@ struct CardPaymentMethod: PaymentMethodProtocol {
         validateInputInteractor: validateInputInteractor,
         cardNetworkDetectionInteractor: cardNetworkDetectionInteractor,
         analyticsInteractor: analyticsInteractor,
-        configurationService: configurationService
+        configurationService: configurationService,
+        validationService: validationService
       )
     } catch let primerError as PrimerError {
       throw primerError

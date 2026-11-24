@@ -43,6 +43,50 @@ extension DefaultCardFormScope {
     structuredState.data[field] = value
     updateFieldValidationState()
   }
+
+  /// Validity always follows the value; the error is published only for fields no SDK view shows, as those report their own.
+  func validateSetterInput(_ field: PrimerInputElementType) {
+    guard structuredState.configuration.cardFields.contains(field) else { return }
+    setterFields.insert(field)
+    revalidateSetterField(field)
+    // The CVV length depends on the card number's network.
+    if field == .cardNumber { revalidateSetterFields([.cvv]) }
+  }
+
+  /// Re-checks setter-written fields when their networks change, skipping fields an SDK view shows to keep its timing.
+  func revalidateSetterFields(_ fields: [PrimerInputElementType]) {
+    for field in fields where setterFields.contains(field) && !renderedFields.contains(field) {
+      revalidateSetterField(field)
+    }
+  }
+
+  /// Kept for the scope's lifetime, so a prefill ends the same before or after the field appears.
+  func markFieldRendered(_ field: PrimerInputElementType) {
+    renderedFields.insert(field)
+    if setterErrorFields.remove(field) != nil { structuredState.clearError(for: field) }
+  }
+
+  private func revalidateSetterField(_ field: PrimerInputElementType) {
+    let value = structuredState.data[field]
+    let result = switch field {
+    case .cardNumber:
+      validationService.validateCardNumber(value, detectedNetworks: structuredState.availableNetworks.map(\.network))
+    case .cvv:
+      validationService.validateCVV(value, cardNetwork: getCardNetworkForCvv())
+    default:
+      validationService.validateField(type: field, value: value)
+    }
+    updateValidationStateIfNeeded(for: field, isValid: result.isValid)
+
+    guard !renderedFields.contains(field) else { return }
+    // Not setFieldError, which announces to VoiceOver: the shopper did not type into an SDK field.
+    if !result.isValid, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let message = result.errorMessage {
+      structuredState.setError(message, for: field, errorCode: result.errorCode)
+      setterErrorFields.insert(field)
+    } else if setterErrorFields.remove(field) != nil {
+      structuredState.clearError(for: field)
+    }
+  }
 }
 
 // MARK: - PrimerInputElementType to FieldValidationStates KeyPath Mapping

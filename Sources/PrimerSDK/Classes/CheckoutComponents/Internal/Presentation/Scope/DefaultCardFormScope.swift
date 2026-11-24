@@ -42,6 +42,11 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   var waitForNetworkSelection: () async -> Void = {
     try? await Task.sleep(nanoseconds: PrimerHeadlessUniversalCheckout.RawDataManager.networkSelectionDebounce)
   }
+  // Setter validation lives in the +Validation extension (separate file), so these are not `private`.
+  let validationService: ValidationService
+  var setterFields: Set<PrimerInputElementType> = []
+  var renderedFields: Set<PrimerInputElementType> = []
+  var setterErrorFields: Set<PrimerInputElementType> = []
 
   var currentState: PrimerCardFormState { structuredState.redactedForMerchant() }
 
@@ -73,7 +78,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     validateInputInteractor: ValidateInputInteractor? = nil,
     cardNetworkDetectionInteractor: CardNetworkDetectionInteractor? = nil,
     analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil,
-    configurationService: ConfigurationService
+    configurationService: ConfigurationService,
+    validationService: ValidationService = DefaultValidationService()
   ) {
     self.checkoutScope = checkoutScope
     self.presentationContext = presentationContext
@@ -82,6 +88,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     self.cardNetworkDetectionInteractor = cardNetworkDetectionInteractor
     self.analyticsInteractor = analyticsInteractor
     self.configurationService = configurationService
+    self.validationService = validationService
 
     // Lives on the state, not in a private copy: it is the same value the merchant reads from
     // `PrimerCardFormState.configuration` to learn which fields this session requires.
@@ -152,6 +159,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
           userSelectedNetwork = nil
           updateSurchargeAmount(for: nil)
         }
+        revalidateSetterFields([.cardNumber, .cvv])
       }
     }
   }
@@ -333,6 +341,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     }
 
     updateCardData()
+    revalidateSetterFields([.cvv])
     handleNetworkSelection(network)
   }
 
