@@ -70,7 +70,17 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
     let paymentService = createPaymentServiceFactory(paymentMethodType)
     let paymentRequest = Request.Body.Payment.Create(token: token)
     let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
+    let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
+    return try await PaymentFailure.attaching(checkoutData) {
+      try await paymentData(for: paymentResponse, paymentMethodType: paymentMethodType, checkoutData: checkoutData)
+    }
+  }
 
+  private func paymentData(
+    for paymentResponse: Response.Body.Payment,
+    paymentMethodType: String,
+    checkoutData: PrimerCheckoutData
+  ) async throws -> CreatedPayment<QRCodePaymentData> {
     guard let paymentId = paymentResponse.id else {
       let error = PrimerError.invalidValue(
         key: "payment.id",
@@ -125,7 +135,8 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
     return .requiresAction(QRCodePaymentData(
       qrCodeImageData: qrCodeImageData,
       statusUrl: statusUrl,
-      paymentId: paymentId
+      paymentId: paymentId,
+      checkoutData: checkoutData
     ))
   }
 

@@ -236,6 +236,17 @@ extension XCTestCase {
             XCTFail("\(message): \(error)", file: file, line: line)
         }
     }
+
+    /// The payment reported with the checkout failure `errorId`. Matched by id, because a test
+    /// checkout scope's own initialization can fail too.
+    @MainActor
+    func checkoutDataOfFailure(_ errorId: String, on checkoutScope: DefaultCheckoutScope) async throws -> PrimerCheckoutData? {
+        let state = try await awaitValue(checkoutScope.navigationStateStream, matching: {
+            if case let .failure(error, _) = $0 { error.errorId == errorId } else { false }
+        })
+        guard case let .failure(_, checkoutData) = state else { return nil }
+        return checkoutData
+    }
 }
 
 // MARK: - Async Test Errors

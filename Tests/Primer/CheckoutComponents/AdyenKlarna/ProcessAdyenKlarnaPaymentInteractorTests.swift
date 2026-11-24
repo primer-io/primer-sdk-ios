@@ -146,6 +146,34 @@ final class ProcessAdyenKlarnaPaymentInteractorTests: XCTestCase {
         }
     }
 
+    func test_execute_resumeFailsAfterPaymentCreated_attachesCreatedPayment() async {
+        // Given
+        let option = AdyenKlarnaPaymentOption(id: "pay_later", name: "ADYEN_KLARNA_PAY_LATER")
+        SDKSessionHelper.setUp(
+            withPaymentMethods: [makeAdyenKlarnaPaymentMethod()]
+        )
+        let created = TestData.createdPayment()
+        mockRepository.tokenizeResult = .success(RedirectPayment(
+            redirectUrl: URL(string: "https://klarna.com/redirect")!,
+            statusUrl: URL(string: "https://api.primer.io/status")!,
+            paymentId: TestData.PaymentIds.pending,
+            checkoutData: created
+        ))
+        mockRepository.resumePaymentResult = .failure(
+            PrimerError.failedToResumePayment(paymentMethodType: "ADYEN_KLARNA", description: "timeout")
+        )
+
+        // When/Then
+        do {
+            _ = try await sut.execute(selectedOption: option)
+            XCTFail("Expected error to be thrown")
+        } catch {
+            let failure = error as? PaymentFailure
+            XCTAssertEqual(failure?.error.errorId, "failed-to-resume-payment")
+            XCTAssertTrue(failure?.checkoutData === created)
+        }
+    }
+
     func test_execute_sessionInfo_containsCorrectLocaleAndPlatform() async throws {
         // Given
         let option = AdyenKlarnaPaymentOption(id: "slice_it", name: "ADYEN_KLARNA_SLICE_IT")

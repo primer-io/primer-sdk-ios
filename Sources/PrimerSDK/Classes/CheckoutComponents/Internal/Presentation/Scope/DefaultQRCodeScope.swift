@@ -113,10 +113,12 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
       case let .requiresAction(paymentData):
         internalState.qrCodeImageData = paymentData.qrCodeImageData
         internalState.status = .displaying
-        result = try await interactor.pollAndComplete(
-          statusUrl: paymentData.statusUrl,
-          paymentId: paymentData.paymentId
-        )
+        result = try await PaymentFailure.attaching(paymentData.checkoutData) {
+          try await interactor.pollAndComplete(
+            statusUrl: paymentData.statusUrl,
+            paymentId: paymentData.paymentId
+          )
+        }
       case let .completed(created):
         result = created
       }
@@ -124,16 +126,15 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
       internalState.status = .success
       checkoutScope?.handlePaymentSuccess(result)
     } catch {
-      let primerError =
-        error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
-      if case .cancelled = primerError {
+      let failure = PaymentFailure(unwrapping: error)
+      if case .cancelled = failure.error {
         logger.debug(message: "QR code payment cancelled by user")
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
         return
       }
       logger.error(message: "QR code payment failed: \(error.localizedDescription)")
       internalState.status = .failure(error.localizedDescription)
-      checkoutScope?.handlePaymentError(primerError)
+      checkoutScope?.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
     }
   }
 }

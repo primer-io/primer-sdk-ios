@@ -224,11 +224,10 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   private func handlePaymentError(_ error: Error) async {
     structuredState.isLoading = false
 
-    let primerError =
-      error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
+    let failure = PaymentFailure(unwrapping: error)
 
     guard let checkoutScope else { return }
-    checkoutScope.handlePaymentError(primerError)
+    checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
   }
 
   // swiftlint:disable identifier_name

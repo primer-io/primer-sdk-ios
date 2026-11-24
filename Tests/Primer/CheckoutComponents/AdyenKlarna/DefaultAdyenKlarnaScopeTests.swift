@@ -227,6 +227,23 @@ final class DefaultAdyenKlarnaScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.lastSelectedOption, option)
     }
 
+    func test_selectOption_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
+        // Given
+        let created = TestData.createdPayment()
+        mockInteractor.executeResult = .failure(PaymentFailure(
+            error: .failedToResumePayment(paymentMethodType: "ADYEN_KLARNA", description: "timeout"),
+            checkoutData: created
+        ))
+        PrimerInternal.shared.intent = .vault
+
+        // When
+        sut.selectOption(AdyenKlarnaPaymentOption(id: "pay_later", name: "Pay Later"))
+
+        // Then
+        let received = try await checkoutDataOfFailure("failed-to-resume-payment", on: checkoutScope)
+        XCTAssertTrue(received === created)
+    }
+
     func test_selectOption_whileAPaymentIsInFlight_paysOnce() async throws {
         // Given
         let option = AdyenKlarnaPaymentOption(id: "pay_later", name: "Pay Later")

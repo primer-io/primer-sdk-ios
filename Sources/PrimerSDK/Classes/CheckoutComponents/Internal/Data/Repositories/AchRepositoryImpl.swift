@@ -96,7 +96,14 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
 
     let paymentRequest = Request.Body.Payment.Create(token: token)
     let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
+    let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
+    return try await PaymentFailure.attaching(checkoutData) { try await stripeData(for: paymentResponse, checkoutData: checkoutData) }
+  }
 
+  private func stripeData(
+    for paymentResponse: Response.Body.Payment,
+    checkoutData: PrimerCheckoutData
+  ) async throws -> CreatedPayment<AchStripeData> {
     // Without a required action the backend has finished the payment, so it ends here as in Drop-in.
     guard let requiredAction = paymentResponse.requiredAction else {
       return .completed(PaymentResult(
@@ -148,7 +155,8 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
       sdkCompleteUrl: sdkCompleteUrl,
       paymentId: paymentId,
       decodedJWTToken: decodedJWTToken,
-      paymentStatus: PaymentStatus(from: paymentResponse.status)
+      paymentStatus: PaymentStatus(from: paymentResponse.status),
+      checkoutData: checkoutData
     ))
   }
 

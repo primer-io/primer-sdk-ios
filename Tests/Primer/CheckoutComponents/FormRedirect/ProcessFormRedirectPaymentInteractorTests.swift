@@ -298,6 +298,30 @@ final class ProcessFormRedirectPaymentInteractorTests: XCTestCase {
         }
     }
 
+    func test_execute_resumeFailsAfterPaymentCreated_attachesCreatedPayment() async {
+        // Given
+        let created = TestData.createdPayment()
+        var pending = FormRedirectTestData.pendingPaymentResponse
+        pending.checkoutData = created
+        mockRepository.createPaymentResult = .success(pending)
+        mockRepository.resumePaymentResult = .failure(
+            PrimerError.failedToResumePayment(paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType, description: "timeout")
+        )
+
+        // When / Then
+        do {
+            _ = try await sut.execute(
+                paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+                sessionInfo: FormRedirectTestData.blikSessionInfo
+            )
+            XCTFail("Expected error to be thrown")
+        } catch {
+            let failure = error as? PaymentFailure
+            XCTAssertEqual(failure?.error.errorId, "failed-to-resume-payment")
+            XCTAssertTrue(failure?.checkoutData === created)
+        }
+    }
+
     func test_execute_resumePaymentFailed_returnsFailedResult() async throws {
         // Given
         mockRepository.createPaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)

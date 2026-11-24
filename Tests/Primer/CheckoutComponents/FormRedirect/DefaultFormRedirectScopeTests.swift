@@ -385,6 +385,36 @@ final class DefaultFormRedirectScopeTests: XCTestCase {
     }
 
     @MainActor
+    func test_submit_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
+        // Given - the scope holds its checkout scope weakly, so the test keeps it
+        let checkoutScope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator()
+        )
+        let created = TestData.createdPayment()
+        mockInteractor.executeResult = .failure(PaymentFailure(
+            error: .failedToResumePayment(paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType, description: "timeout"),
+            checkoutData: created
+        ))
+        let scope = DefaultFormRedirectScope(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            checkoutScope: checkoutScope,
+            processPaymentInteractor: mockInteractor
+        )
+        scope.start()
+        scope.updateField(.otpCode, value: "123456")
+        _ = try await awaitValue(scope.state, matching: { $0.isSubmitEnabled })
+
+        // When
+        scope.submit()
+
+        // Then
+        let received = try await checkoutDataOfFailure("failed-to-resume-payment", on: checkoutScope)
+        XCTAssertTrue(received === created)
+    }
+
+    @MainActor
     func test_submit_pollingStarted_transitionsToAwaitingExternalCompletion() async throws {
         mockInteractor.shouldCallOnPollingStarted = true
         mockInteractor.executeDelay = 0.6

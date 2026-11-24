@@ -34,4 +34,5 @@ struct FormRedirectPaymentResponse {
     let paymentId: String
     let status: Response.Body.Payment.Status
     let statusUrl: URL?
+    var checkoutData: PrimerCheckoutData?
 }

@@ -631,6 +631,7 @@ final class QRCodeRepositoryImplTests: XCTestCase {
         XCTAssertEqual(result.paymentId, "pay_qr_happy")
         XCTAssertEqual(result.statusUrl.absoluteString, "https://localhost/status")
         XCTAssertFalse(result.qrCodeImageData.isEmpty)
+        XCTAssertEqual(result.checkoutData?.payment?.id, "pay_qr_happy")
     }
 
     // MARK: - startPayment — createPayment Returns Nil Payment ID

@@ -13,6 +13,7 @@ struct RedirectPayment: Equatable {
     let redirectUrl: URL
     let statusUrl: URL
     let paymentId: String?
+    var checkoutData: PrimerCheckoutData?
 }
 
 @available(iOS 15.0, *)

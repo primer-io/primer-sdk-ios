@@ -242,16 +242,16 @@ final class DefaultBillingAddressRedirectScope: PrimerBillingAddressRedirectScop
       checkoutScope.handlePaymentSuccess(result)
 
     } catch {
-      let primerError = error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
-      if case .cancelled = primerError {
+      let failure = PaymentFailure(unwrapping: error)
+      if case .cancelled = failure.error {
         logger.debug(message: "performPayment cancelled by user")
         checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
         return
       }
 
       checkoutScope.startProcessing(payingWith: self)
-      internalState.status = .failure(primerError.localizedDescription)
-      checkoutScope.handlePaymentError(primerError)
+      internalState.status = .failure(failure.error.localizedDescription)
+      checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
     }
   }
 

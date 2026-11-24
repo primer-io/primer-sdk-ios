@@ -109,6 +109,15 @@ extension TestData {
         )
     }
 
+    /// A new instance per call, as POST /payments returned it; callers compare it by identity.
+    static func createdPayment() -> PrimerCheckoutData {
+        PrimerCheckoutData(
+            payment: PrimerCheckoutDataPayment(
+                id: PaymentIds.pending, orderId: "order-created", paymentFailureReason: nil, status: "PENDING"
+            )
+        )
+    }
+
     // MARK: - 3DS Flows
 
     enum ThreeDSFlows {

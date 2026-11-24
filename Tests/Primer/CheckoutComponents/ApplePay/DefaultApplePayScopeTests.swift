@@ -557,6 +557,32 @@ final class DefaultApplePayScopeFactoryTests: XCTestCase {
         XCTAssertFalse(sut.structuredState.isLoading)
     }
 
+    // MARK: - performPayment: failure after the payment was created
+
+    func test_performPayment_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
+        // Given — the scope holds its checkout scope weakly, so the test keeps it
+        let checkoutScope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator()
+        )
+        let created = TestData.createdPayment()
+        mockPresentationManager.onPresent = { _, _ in
+            .failure(PaymentFailure(
+                error: .failedToCreatePayment(paymentMethodType: PrimerPaymentMethodType.applePay.rawValue, description: "3DS"),
+                checkoutData: created
+            ))
+        }
+        let sut = createScope(checkoutScope: checkoutScope)
+
+        // When
+        sut.submit()
+
+        // Then
+        let received = try await checkoutDataOfFailure("failed-to-create-payment", on: checkoutScope)
+        XCTAssertTrue(received === created)
+    }
+
     // MARK: - performPayment: presentation manager onPresent called
 
     func test_performPayment_callsPresentationManagerPresent() async throws {
@@ -664,9 +690,10 @@ final class DefaultApplePayScopeFactoryTests: XCTestCase {
     private func createScope(
         presentationContext: PresentationContext = .fromPaymentSelection,
         applePayRequestFactory: (() throws -> ApplePayRequest)? = nil,
-        authorizationCoordinatorFactory: (@MainActor (ApplePayShippingSession) -> ApplePayAuthorizationCoordinator)? = nil
+        authorizationCoordinatorFactory: (@MainActor (ApplePayShippingSession) -> ApplePayAuthorizationCoordinator)? = nil,
+        checkoutScope: DefaultCheckoutScope? = nil
     ) -> DefaultApplePayScope {
-        let checkoutScope = DefaultCheckoutScope(
+        let checkoutScope = checkoutScope ?? DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(),
             navigator: CheckoutNavigator()

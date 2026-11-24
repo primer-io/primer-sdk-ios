@@ -13,6 +13,7 @@ struct QRCodePaymentData {
   let qrCodeImageData: Data
   let statusUrl: URL
   let paymentId: String
+  var checkoutData: PrimerCheckoutData?
 }
 
 @available(iOS 15.0, *)

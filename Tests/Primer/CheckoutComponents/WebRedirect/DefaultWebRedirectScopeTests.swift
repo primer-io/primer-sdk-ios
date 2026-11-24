@@ -399,6 +399,31 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.executeCallCount, 1)
     }
 
+    @MainActor
+    func test_submit_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
+        // Given - the scope holds its checkout scope weakly, so the test keeps it
+        let checkoutScope = makeCheckoutScope()
+        let created = TestData.createdPayment()
+        mockInteractor.errorToThrow = PaymentFailure(
+            error: .failedToResumePayment(paymentMethodType: "ADYEN_IDEAL", description: "timeout"),
+            checkoutData: created
+        )
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_IDEAL",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: mockInteractor,
+            analyticsInteractor: mockAnalytics,
+            repository: mockRepository
+        )
+
+        // When
+        scope.submit()
+
+        // Then
+        let received = try await checkoutDataOfFailure("failed-to-resume-payment", on: checkoutScope)
+        XCTAssertTrue(received === created)
+    }
+
     // MARK: - cancel Tests
 
     @MainActor
