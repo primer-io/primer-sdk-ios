@@ -789,6 +789,35 @@ final class DefaultAchScopeTests: XCTestCase {
         XCTAssertEqual(askCount, 1)
     }
 
+    @MainActor
+    func test_submitUserDetails_twiceWhileTheMerchantDecides_asksOnce() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        let firstAsk = expectation(description: "merchant asked")
+        let secondAsk = expectation(description: "merchant asked again")
+        secondAsk.isInverted = true
+        var askCount = 0
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        let scope = createScopeRetainingCheckout()
+        retainedCheckoutScope?.onBeforePaymentCreate = { _, decisionHandler in
+            askCount += 1
+            decide = decisionHandler
+            (askCount == 1 ? firstAsk : secondAsk).fulfill()
+        }
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+        scope.submitUserDetails()
+        await fulfillment(of: [firstAsk], timeout: 2.0)
+        await fulfillment(of: [secondAsk], timeout: 0.5)
+
+        // Then
+        XCTAssertEqual(askCount, 1)
+        decide?(.abortPaymentCreation())
+    }
+
     // MARK: - Success Subtitle Tests
 
     func test_successSubtitle_stripeAch_isTheDebitAuthorizationMessage() {
