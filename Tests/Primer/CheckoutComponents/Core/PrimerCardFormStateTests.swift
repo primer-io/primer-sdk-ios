@@ -320,4 +320,88 @@ final class PrimerCardFormStateTests: XCTestCase {
         XCTAssertEqual(redacted.data[.cardNumber], "")
         XCTAssertEqual(redacted.data[.cvv], "")
     }
+
+    // MARK: - BIN Data Equality
+
+    func test_equality_sameBinDataValuesInNewInstances_isEqual() {
+        XCTAssertEqual(state(preferred: visa()), state(preferred: visa()))
+    }
+
+    func test_equality_issuerOnlyBinDataChange_isNotEqual() {
+        XCTAssertNotEqual(state(preferred: visa(issuerName: "Bank A")), state(preferred: visa(issuerName: "Bank B")))
+    }
+
+    func test_equality_anyNetworkFieldChange_isNotEqual() {
+        let variants = [
+            PrimerCardNetwork(displayName: "VISA", network: .visa),
+            PrimerCardNetwork(displayName: "Visa", network: .masterCard),
+            visa(issuerCountryCode: "FR"),
+            visa(issuerName: "Bank"),
+            visa(accountFundingType: "DEBIT"),
+            visa(prepaidReloadableIndicator: "RELOADABLE"),
+            visa(productUsageType: "CONSUMER"),
+            visa(productCode: "A"),
+            visa(productName: "Classic"),
+            visa(issuerCurrencyCode: "EUR"),
+            visa(regionalRestriction: "NONE"),
+            visa(accountNumberType: "PAN"),
+        ]
+
+        for (index, network) in variants.enumerated() {
+            XCTAssertNotEqual(state(preferred: visa()), state(preferred: network), "variant \(index)")
+            XCTAssertNotEqual(state(alternatives: [visa()]), state(alternatives: [network]), "alternative variant \(index)")
+        }
+    }
+
+    func test_equality_binDataFirstDigitsChange_isNotEqual() {
+        XCTAssertNotEqual(state(preferred: visa(), firstDigits: "42424242"), state(preferred: visa(), firstDigits: "41111111"))
+    }
+
+    func test_equality_binDataAlternativesChange_isNotEqual() {
+        let cartesBancaires = PrimerCardNetwork(network: .cartesBancaires)
+
+        XCTAssertNotEqual(state(preferred: visa()), state(preferred: visa(), alternatives: [cartesBancaires]))
+    }
+
+    func test_equality_networkMovedFromAlternativesToPreferred_isNotEqual() {
+        XCTAssertNotEqual(state(alternatives: [visa()]), state(preferred: visa()))
+    }
+
+    private func visa(
+        issuerCountryCode: String? = nil,
+        issuerName: String? = nil,
+        accountFundingType: String? = nil,
+        prepaidReloadableIndicator: String? = nil,
+        productUsageType: String? = nil,
+        productCode: String? = nil,
+        productName: String? = nil,
+        issuerCurrencyCode: String? = nil,
+        regionalRestriction: String? = nil,
+        accountNumberType: String? = nil
+    ) -> PrimerCardNetwork {
+        PrimerCardNetwork(
+            displayName: "Visa",
+            network: .visa,
+            issuerCountryCode: issuerCountryCode,
+            issuerName: issuerName,
+            accountFundingType: accountFundingType,
+            prepaidReloadableIndicator: prepaidReloadableIndicator,
+            productUsageType: productUsageType,
+            productCode: productCode,
+            productName: productName,
+            issuerCurrencyCode: issuerCurrencyCode,
+            regionalRestriction: regionalRestriction,
+            accountNumberType: accountNumberType
+        )
+    }
+
+    private func state(
+        preferred: PrimerCardNetwork? = nil,
+        alternatives: [PrimerCardNetwork] = [],
+        firstDigits: String? = "42424242"
+    ) -> PrimerCardFormState {
+        PrimerCardFormState(
+            binData: PrimerBinData(preferred: preferred, alternatives: alternatives, status: .complete, firstDigits: firstDigits)
+        )
+    }
 }
