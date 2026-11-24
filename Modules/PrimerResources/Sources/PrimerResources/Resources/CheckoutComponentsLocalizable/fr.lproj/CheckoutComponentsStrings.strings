@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Nous n'utiliserons ceci que pour vous tenir informé de votre paiement";
 "primer_ach_button_continue" = "Continuer";
 "primer_ach_mandate_title" = "Autorisation";
-"primer_ach_mandate_button_accept" = "J'accepte";
+"primer_ach_mandate_button_accept" = "Accepter";
 "primer_ach_mandate_button_decline" = "Annuler";
-"primer_ach_mandate_template" = "En cliquant sur \"J'accepte\", vous autorisez %1$@ à débiter le compte bancaire spécifié ci-dessus pour tout montant dû au titre des frais résultant de votre utilisation des services de %1$@ et/ou de l'achat de produits auprès de %1$@, conformément au site web et aux conditions de %1$@, jusqu'à révocation de cette autorisation. Vous pouvez modifier ou annuler cette autorisation à tout moment en notifiant %1$@ avec un préavis de 30 (trente) jours.";
+"primer_ach_mandate_template" = "En cliquant sur Accepter, vous autorisez %1$@ à prélever sur le compte bancaire sélectionné tout montant dû au titre de frais résultant de votre utilisation des services de %1$@ et/ou de l'achat de produits auprès de %1$@, conformément au site web et aux conditions de %1$@, jusqu'à révocation de cette autorisation. Vous pouvez modifier ou annuler cette autorisation à tout moment en en informant %1$@ avec un préavis de 30 (trente) jours.\n\nSi vous utilisez périodiquement les services de %1$@ ou achetez des produits supplémentaires conformément aux conditions de %1$@, vous autorisez %1$@ à prélever périodiquement sur votre compte bancaire. Les paiements ne relevant pas des prélèvements réguliers autorisés ci-dessus ne seront prélevés qu'après obtention de votre autorisation.";
+"primer_ach_success_subtitle" = "Vous avez désormais autorisé le débit de votre compte bancaire. Vous serez averti par e-mail une fois le paiement prélevé avec succès.";
 "accessibility_ach_continue_hint" = "Continuer vers la sélection du compte bancaire";
 "accessibility_ach_mandate_accept_hint" = "Accepter l'autorisation et finaliser le paiement";
 "accessibility_ach_mandate_decline_hint" = "Refuser et annuler le paiement";

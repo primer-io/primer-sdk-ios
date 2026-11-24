@@ -111,10 +111,30 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "Cannot submit user details: validation failed")
       return
     }
+    guard internalState.step == .userDetailsCollection else {
+      logger.warn(message: "Cannot submit user details in current step: \(internalState.step)")
+      return
+    }
 
     logger.debug(message: "Submitting ACH user details")
 
+    internalState = PrimerAchState(
+      step: .loading,
+      userDetails: internalState.userDetails,
+      isSubmitEnabled: false
+    )
+
     Task { [self] in
+      do {
+        // Before the payment is created, so an abort leaves no payment and the merchant's key is sent with it.
+        try await checkoutScope?.invokeBeforePaymentCreate(
+          paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
+        )
+      } catch {
+        handleError(error, context: "before payment create")
+        return
+      }
+
       await patchUserDetailsAndCreateBankCollector()
     }
   }
@@ -129,7 +149,6 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     // Set on the tap, so no close lands before the payment starts.
     checkoutScope?.isCompletingPayment = true
 
-    let mandateState = internalState
     internalState = PrimerAchState(
       step: .processing,
       userDetails: internalState.userDetails,
@@ -139,25 +158,6 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
 
     Task { [self] in
       defer { checkoutScope?.isCompletingPayment = false }
-      do {
-        try await checkoutScope?.invokeBeforePaymentCreate(
-          paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
-        )
-      } catch is CancellationError {
-        internalState = mandateState
-        return
-      } catch {
-        handleError(error, context: "before payment create")
-        return
-      }
-
-      internalState = PrimerAchState(
-        step: .processing,
-        userDetails: internalState.userDetails,
-        mandateText: internalState.mandateText,
-        isSubmitEnabled: false
-      )
-
       await processPayment()
     }
   }
@@ -278,12 +278,6 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "ACH checkout scope was deallocated before patching user details")
       return
     }
-
-    internalState = PrimerAchState(
-      step: .loading,
-      userDetails: internalState.userDetails,
-      isSubmitEnabled: false
-    )
 
     do {
       try await processAchInteractor.patchUserDetails(

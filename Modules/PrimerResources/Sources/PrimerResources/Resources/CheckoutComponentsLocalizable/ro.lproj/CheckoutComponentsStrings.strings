@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Vom folosi aceasta doar pentru a te ține la curent cu plata ta";
 "primer_ach_button_continue" = "Continuă";
 "primer_ach_mandate_title" = "Autorizare";
-"primer_ach_mandate_button_accept" = "Sunt de acord";
+"primer_ach_mandate_button_accept" = "Accept";
 "primer_ach_mandate_button_decline" = "Anulează";
-"primer_ach_mandate_template" = "Făcând clic pe \"Sunt de acord\", autorizați %1$@ să debiteze contul bancar specificat mai sus pentru orice sumă datorată pentru taxele rezultate din utilizarea serviciilor %1$@ și/sau achiziționarea de produse de la %1$@, conform site-ului web și termenilor %1$@, până când această autorizare este revocată. Puteți modifica sau anula această autorizare în orice moment, notificând %1$@ cu 30 (treizeci) de zile în avans.";
+"primer_ach_mandate_template" = "Făcând clic pe Accept, autorizezi %1$@ să debiteze contul bancar selectat cu orice sumă datorată pentru taxe rezultate din utilizarea de către tine a serviciilor %1$@ și/sau din achiziționarea de produse de la %1$@, în conformitate cu site-ul web și termenii %1$@, până la revocarea acestei autorizații. Poți modifica sau anula această autorizație în orice moment, notificând %1$@ cu 30 (treizeci) de zile în avans.\n\nDacă utilizezi periodic serviciile %1$@ sau achiziționezi periodic produse suplimentare în conformitate cu termenii %1$@, autorizezi %1$@ să debiteze periodic contul tău bancar. Plățile care nu se încadrează în debitele regulate autorizate mai sus vor fi debitate numai după obținerea autorizației tale.";
+"primer_ach_success_subtitle" = "Ai autorizat acum debitarea contului tău bancar. Vei fi notificat prin e-mail imediat ce plata a fost colectată cu succes.";
 "accessibility_ach_continue_hint" = "Continuați la selectarea contului bancar";
 "accessibility_ach_mandate_accept_hint" = "Acceptați autorizarea și finalizați plata";
 "accessibility_ach_mandate_decline_hint" = "Refuzați și anulați plata";

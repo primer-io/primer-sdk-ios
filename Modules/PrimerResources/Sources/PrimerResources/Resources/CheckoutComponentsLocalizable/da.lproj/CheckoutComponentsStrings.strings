@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Vi bruger kun dette til at holde dig opdateret om din betaling";
 "primer_ach_button_continue" = "Fortsæt";
 "primer_ach_mandate_title" = "Autorisation";
-"primer_ach_mandate_button_accept" = "Jeg accepterer";
+"primer_ach_mandate_button_accept" = "Accepter";
 "primer_ach_mandate_button_decline" = "Annuller";
-"primer_ach_mandate_template" = "Ved at klikke på \"Jeg accepterer\" giver du %1$@ tilladelse til at hæve ethvert skyldigt beløb fra ovenstående bankkonto for gebyrer, der opstår som følge af din brug af %1$@s tjenester og/eller køb af produkter fra %1$@, i henhold til %1$@s hjemmeside og vilkår, indtil denne autorisation tilbagekaldes. Du kan ændre eller annullere denne autorisation når som helst ved at give %1$@ besked med 30 (tredive) dages varsel.";
+"primer_ach_mandate_template" = "Ved at klikke på Accepter giver du %1$@ tilladelse til at hæve ethvert skyldigt beløb fra den valgte bankkonto for gebyrer, der opstår som følge af din brug af %1$@s tjenester og/eller køb af produkter fra %1$@, i overensstemmelse med %1$@s hjemmeside og vilkår, indtil denne tilladelse tilbagekaldes. Du kan til enhver tid ændre eller annullere denne tilladelse ved at give %1$@ 30 (tredive) dages varsel.\n\nHvis du bruger %1$@s tjenester eller køber yderligere produkter periodisk i henhold til %1$@s vilkår, giver du %1$@ tilladelse til periodisk at hæve din bankkonto. Betalinger, der falder uden for de ovenfor godkendte regelmæssige hævninger, vil kun blive hævet, når din tilladelse er indhentet.";
+"primer_ach_success_subtitle" = "Du har nu godkendt, at dit bankkonto kan hæves. Du vil blive underrettet via e-mail, når betalingen er blevet opkrævet.";
 "accessibility_ach_continue_hint" = "Fortsæt til valg af bankkonto";
 "accessibility_ach_mandate_accept_hint" = "Accepter godkendelsen og gennemfør betalingen";
 "accessibility_ach_mandate_decline_hint" = "Afvis og annuller betalingen";

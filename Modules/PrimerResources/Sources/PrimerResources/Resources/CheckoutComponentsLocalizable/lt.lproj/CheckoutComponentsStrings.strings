@@ -225,7 +225,8 @@
 "primer_ach_mandate_title" = "Autorizacija";
 "primer_ach_mandate_button_accept" = "Sutinku";
 "primer_ach_mandate_button_decline" = "Atšaukti";
-"primer_ach_mandate_template" = "Spustelėdami \"Sutinku\", jūs įgaliojate %1$@ nurašyti iš aukščiau nurodytos banko sąskaitos bet kokią sumą, skirtą mokesčiams, atsirandantiems dėl %1$@ paslaugų naudojimo ir/ar produktų įsigijimo iš %1$@, pagal %1$@ svetainę ir sąlygas, kol šis įgaliojimas bus atšauktas. Šį įgaliojimą galite pakeisti arba atšaukti bet kuriuo metu, pranešdami %1$@ prieš 30 (trisdešimt) dienų.";
+"primer_ach_mandate_template" = "Spustelėję Sutinku, jūs įgaliojate %1$@ nurašyti iš pasirinktos banko sąskaitos bet kokią mokėtiną sumą, atsirandančią dėl jūsų naudojimosi %1$@ paslaugomis ir (arba) produktų pirkimo iš %1$@, vadovaujantis %1$@ svetaine ir sąlygomis, kol šis įgaliojimas bus atšauktas. Galite bet kada pakeisti ar atšaukti šį įgaliojimą, pranešdami apie tai %1$@ prieš 30 (trisdešimt) dienų.\n\nJei periodiškai naudojatės %1$@ paslaugomis arba perkate papildomus produktus pagal %1$@ sąlygas, jūs įgaliojate %1$@ periodiškai nurašyti lėšas iš jūsų banko sąskaitos. Mokėjimai, nepatenkantys į aukščiau nurodytus reguliarius nurašymus, bus nurašyti tik gavus jūsų įgaliojimą.";
+"primer_ach_success_subtitle" = "Dabar suteikėte leidimą nurašyti lėšas iš jūsų banko sąskaitos. Kai mokėjimas bus sėkmingai gautas, būsite informuoti el. paštu.";
 "accessibility_ach_continue_hint" = "Tęsti banko sąskaitos pasirinkimą";
 "accessibility_ach_mandate_accept_hint" = "Priimti autorizaciją ir užbaigti mokėjimą";
 "accessibility_ach_mandate_decline_hint" = "Atmesti ir atšaukti mokėjimą";

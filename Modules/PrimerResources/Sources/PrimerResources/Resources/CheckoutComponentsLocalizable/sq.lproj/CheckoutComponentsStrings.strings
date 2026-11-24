@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Ne do ta përdorim këtë vetëm për t'ju mbajtur të informuar për pagesën tuaj";
 "primer_ach_button_continue" = "Vazhdo";
 "primer_ach_mandate_title" = "Autorizim";
-"primer_ach_mandate_button_accept" = "Pranoj";
+"primer_ach_mandate_button_accept" = "Prano";
 "primer_ach_mandate_button_decline" = "Anulo";
-"primer_ach_mandate_template" = "Duke klikuar \"Pranoj\", ju autorizoni %1$@ të debitojë llogarinë bankare të specifikuar më sipër për çdo shumë të detyruar për tarifa që rrjedhin nga përdorimi juaj i shërbimeve të %1$@ dhe/ose blerja e produkteve nga %1$@, sipas faqes së internetit dhe kushteve të %1$@, derisa ky autorizim të revokohet. Ju mund ta ndryshoni ose anuloni këtë autorizim në çdo kohë duke njoftuar %1$@ me 30 (tridhjetë) ditë njoftim paraprak.";
+"primer_ach_mandate_template" = "Duke klikuar \"Prano\", ju autorizoni %1$@ të debitojë llogarinë bankare të zgjedhur për çdo shumë të detyruar për tarifa që rrjedhin nga përdorimi juaj i shërbimeve të %1$@ dhe/ose blerja e produkteve nga %1$@, sipas faqes së internetit dhe kushteve të %1$@, derisa ky autorizim të revokohet. Ju mund ta ndryshoni ose anuloni këtë autorizim në çdo kohë duke njoftuar %1$@ me 30 (tridhjetë) ditë njoftim paraprak.\n\nNëse i përdorni shërbimet e %1$@ ose blini produkte shtesë periodikisht sipas kushteve të %1$@, ju autorizoni %1$@ të debitojë periodikisht llogarinë tuaj bankare. Pagesat që nuk përfshihen në debitimet e rregullta të autorizuara më sipër do të debitohen vetëm pasi të merret autorizimi juaj.";
+"primer_ach_success_subtitle" = "Tani keni autorizuar debitimin e llogarisë suaj bankare. Do të njoftoheni me email sapo pagesa të jetë mbledhur me sukses.";
 "accessibility_ach_continue_hint" = "Vazhdo te zgjedhja e llogarisë bankare";
 "accessibility_ach_mandate_accept_hint" = "Prano autorizimin dhe përfundo pagesën";
 "accessibility_ach_mandate_decline_hint" = "Refuzo dhe anulo pagesën";

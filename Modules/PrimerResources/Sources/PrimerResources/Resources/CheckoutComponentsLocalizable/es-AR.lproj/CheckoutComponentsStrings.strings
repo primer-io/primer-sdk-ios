@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Solo usaremos esto para mantenerte informado sobre tu pago";
 "primer_ach_button_continue" = "Continuar";
 "primer_ach_mandate_title" = "Autorización";
-"primer_ach_mandate_button_accept" = "Acepto";
+"primer_ach_mandate_button_accept" = "Aceptar";
 "primer_ach_mandate_button_decline" = "Cancelar";
-"primer_ach_mandate_template" = "Al hacer clic en \"Acepto\", autorizás a %1$@ a debitar de la cuenta bancaria especificada anteriormente cualquier monto adeudado por cargos derivados del uso de los servicios de %1$@ y/o la compra de productos de %1$@, de acuerdo con el sitio web y los términos de %1$@, hasta que se revoque esta autorización. Podés modificar o cancelar esta autorización en cualquier momento notificando a %1$@ con 30 (treinta) días de anticipación.";
+"primer_ach_mandate_template" = "Al hacer clic en Aceptar, autorizás a %1$@ a debitar de la cuenta bancaria seleccionada cualquier monto adeudado por cargos derivados de tu uso de los servicios de %1$@ y/o la compra de productos de %1$@, de acuerdo con el sitio web y los términos de %1$@, hasta que esta autorización sea revocada. Podés modificar o cancelar esta autorización en cualquier momento notificando a %1$@ con 30 (treinta) días de anticipación.\n\nSi usás los servicios de %1$@ o comprás productos adicionales de forma periódica conforme a los términos de %1$@, autorizás a %1$@ a debitar tu cuenta bancaria periódicamente. Los pagos que no correspondan a los débitos regulares autorizados anteriormente solo se debitarán una vez obtenida tu autorización.";
+"primer_ach_success_subtitle" = "Ahora autorizaste que se debite tu cuenta bancaria. Te notificaremos por correo electrónico una vez que el pago se haya cobrado con éxito.";
 "accessibility_ach_continue_hint" = "Continuar a la selección de cuenta bancaria";
 "accessibility_ach_mandate_accept_hint" = "Aceptar la autorización y completar el pago";
 "accessibility_ach_mandate_decline_hint" = "Rechazar y cancelar el pago";

@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Buni faqat to'lovingiz haqida sizni xabardor qilish uchun foydalanamiz";
 "primer_ach_button_continue" = "Davom etish";
 "primer_ach_mandate_title" = "Avtorizatsiya";
-"primer_ach_mandate_button_accept" = "Roziman";
+"primer_ach_mandate_button_accept" = "Qabul qilish";
 "primer_ach_mandate_button_decline" = "Bekor qilish";
-"primer_ach_mandate_template" = "\"Roziman\" tugmasini bosish orqali siz %1$@ga yuqorida koʻrsatilgan bank hisobidan %1$@ xizmatlaridan foydalanish va/yoki %1$@dan mahsulotlar sotib olish natijasida yuzaga keladigan toʻlovlar uchun qarzdor boʻlgan har qanday summani, %1$@ veb-sayti va shartlariga muvofiq, ushbu avtorizatsiya bekor qilinmaguncha yechib olish huquqini berasiz. Siz ushbu avtorizatsiyani istalgan vaqtda %1$@ga 30 (oʻttiz) kun oldin xabar berib oʻzgartirishingiz yoki bekor qilishingiz mumkin.";
+"primer_ach_mandate_template" = "\"Qabul qilish\" tugmasini bosish orqali siz %1$@ga tanlangan bank hisobidan %1$@ xizmatlaridan foydalanish va/yoki %1$@dan mahsulotlar sotib olish natijasida yuzaga keladigan toʻlovlar uchun qarzdor boʻlgan har qanday summani, %1$@ veb-sayti va shartlariga muvofiq, ushbu avtorizatsiya bekor qilinmaguncha yechib olish huquqini berasiz. Siz ushbu avtorizatsiyani istalgan vaqtda %1$@ga 30 (oʻttiz) kun oldin xabar berib oʻzgartirishingiz yoki bekor qilishingiz mumkin.\n\nAgar siz %1$@ xizmatlaridan davriy ravishda foydalansangiz yoki %1$@ shartlariga muvofiq qoʻshimcha mahsulotlarni davriy ravishda sotib olsangiz, %1$@ga bank hisobingizdan davriy ravishda mablagʻ yechib olish huquqini berasiz. Yuqorida ruxsat berilgan muntazam yechib olishlardan tashqari toʻlovlar faqat sizning ruxsatingiz olingandan keyingina yechib olinadi.";
+"primer_ach_success_subtitle" = "Endi siz bank hisobingizdan mablagʻ yechib olinishiga ruxsat berdingiz. Toʻlov muvaffaqiyatli undirilgach, sizga elektron pochta orqali xabar beriladi.";
 "accessibility_ach_continue_hint" = "Bank hisobini tanlashga o'ting";
 "accessibility_ach_mandate_accept_hint" = "Avtorizatsiyani qabul qiling va to'lovni yakunlang";
 "accessibility_ach_mandate_decline_hint" = "Rad eting va to'lovni bekor qiling";

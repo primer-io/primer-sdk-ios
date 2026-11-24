@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Usaremos isto apenas para mantê-lo atualizado sobre o seu pagamento";
 "primer_ach_button_continue" = "Continuar";
 "primer_ach_mandate_title" = "Autorização";
-"primer_ach_mandate_button_accept" = "Concordo";
+"primer_ach_mandate_button_accept" = "Aceitar";
 "primer_ach_mandate_button_decline" = "Cancelar";
-"primer_ach_mandate_template" = "Ao clicar em \"Concordo\", autoriza %1$@ a debitar a conta bancária especificada acima por qualquer montante devido por encargos decorrentes da utilização dos serviços de %1$@ e/ou compra de produtos de %1$@, de acordo com o website e os termos de %1$@, até que esta autorização seja revogada. Pode alterar ou cancelar esta autorização a qualquer momento, notificando %1$@ com 30 (trinta) dias de antecedência.";
+"primer_ach_mandate_template" = "Ao clicar em Aceitar, autoriza a %1$@ a debitar da conta bancária selecionada qualquer montante devido por encargos decorrentes da utilização dos serviços da %1$@ e/ou da compra de produtos da %1$@, nos termos do website e das condições da %1$@, até que esta autorização seja revogada. Pode alterar ou cancelar esta autorização a qualquer momento, notificando a %1$@ com um pré-aviso de 30 (trinta) dias.\n\nSe utilizar os serviços da %1$@ ou adquirir produtos adicionais periodicamente nos termos da %1$@, autoriza a %1$@ a debitar a sua conta bancária periodicamente. Os pagamentos que não se enquadrem nos débitos regulares acima autorizados só serão debitados após a obtenção da sua autorização.";
+"primer_ach_success_subtitle" = "Agora autorizou que a sua conta bancária seja debitada. Será notificado por e-mail assim que o pagamento tiver sido cobrado com êxito.";
 "accessibility_ach_continue_hint" = "Continuar para a seleção de conta bancária";
 "accessibility_ach_mandate_accept_hint" = "Aceitar a autorização e concluir o pagamento";
 "accessibility_ach_mandate_decline_hint" = "Recusar e cancelar o pagamento";

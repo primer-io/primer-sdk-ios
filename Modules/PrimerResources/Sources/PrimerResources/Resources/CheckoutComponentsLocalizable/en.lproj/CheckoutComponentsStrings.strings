@@ -230,9 +230,10 @@
 "primer_ach_email_disclaimer" = "We'll only use this to keep you updated about your payment";
 "primer_ach_button_continue" = "Continue";
 "primer_ach_mandate_title" = "Authorization";
-"primer_ach_mandate_button_accept" = "I Agree";
+"primer_ach_mandate_button_accept" = "Accept";
 "primer_ach_mandate_button_decline" = "Cancel";
-"primer_ach_mandate_template" = "By clicking \"I Agree\", you authorize %1$@ to debit the bank account specified above for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "You have now authorized your bank account to be debited. You will be notified via email once the payment has been collected successfully.";
 "accessibility_ach_continue_hint" = "Continue to bank account selection";
 "accessibility_ach_mandate_accept_hint" = "Accept the authorization and complete payment";
 "accessibility_ach_mandate_decline_hint" = "Decline and cancel the payment";

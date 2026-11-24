@@ -26,6 +26,7 @@ final class DefaultAchScopeTests: XCTestCase {
     override func tearDown() {
         mockInteractor = nil
         retainedCheckoutScope = nil
+        PrimerInternal.shared.currentIdempotencyKey = nil
         super.tearDown()
     }
 
@@ -507,6 +508,36 @@ final class DefaultAchScopeTests: XCTestCase {
     }
 
     @MainActor
+    func test_achBankCollectorDidSucceed_templateMandate_matchesLegacyText() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.stripeDataToReturn = AchTestData.defaultStripeData
+        mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        mockInteractor.mandateResultToReturn = AchTestData.templateMandateResult
+        let scope = createScope()
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+        scope.submitUserDetails()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
+
+        // When
+        scope.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
+
+        // Then
+        let state = try await awaitValue(scope.state, matching: { $0.mandateText != nil })
+        XCTAssertEqual(state.mandateText, """
+        By clicking Accept, you authorize Test Merchant to debit the selected bank account for any amount owed for charges \
+        arising from your use of Test Merchant's services and/or purchase of products from Test Merchant, pursuant to \
+        Test Merchant's website and terms, until this authorization is revoked. You may amend or cancel this authorization \
+        at any time by providing notice to Test Merchant with 30 (thirty) days notice.
+
+        If you use Test Merchant's services or purchase additional products periodically pursuant to Test Merchant's terms, \
+        you authorize Test Merchant to debit your bank account periodically. Payments that fall outside the regular debits \
+        authorized above will only be debited after your authorization is obtained.
+        """)
+    }
+
+    @MainActor
     func test_achBankCollectorDidCancel_clearsBankCollectorViewController() async throws {
         // Given
         mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
@@ -647,6 +678,131 @@ final class DefaultAchScopeTests: XCTestCase {
 
         // Then
         XCTAssertEqual(mockInteractor.completePaymentCallCount, 1)
+    }
+
+    // MARK: - Before Payment Create Tests
+
+    @MainActor
+    func test_submitUserDetails_asksTheMerchantBeforeThePaymentIsCreated() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.stripeDataToReturn = AchTestData.defaultStripeData
+        mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        let interactor = mockInteractor!
+        var callsWhenAsked: [Int]?
+        let scope = createScopeRetainingCheckout()
+        retainedCheckoutScope?.onBeforePaymentCreate = { _, decide in
+            callsWhenAsked = [interactor.patchUserDetailsCallCount, interactor.startPaymentAndGetStripeDataCallCount]
+            decide(.continuePaymentCreation())
+        }
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
+
+        // Then
+        XCTAssertEqual(callsWhenAsked, [0, 0])
+    }
+
+    @MainActor
+    func test_submitUserDetails_merchantAbort_createsNoPayment() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.stripeDataToReturn = AchTestData.defaultStripeData
+        mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        let scope = createScopeRetainingCheckout()
+        let checkoutScope = try XCTUnwrap(retainedCheckoutScope)
+        checkoutScope.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation()) }
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+        _ = try await awaitValue(checkoutScope.navigationStateStream, matching: {
+            if case .failure(.merchantError, _) = $0 { true } else { false }
+        })
+
+        // Then
+        XCTAssertEqual(mockInteractor.patchUserDetailsCallCount, 0)
+        XCTAssertEqual(mockInteractor.startPaymentAndGetStripeDataCallCount, 0)
+    }
+
+    @MainActor
+    func test_submitUserDetails_merchantKey_isSetWhenThePaymentIsCreated() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        var keyAtCreation: String?
+        mockInteractor.onStartPaymentAndGetStripeData = {
+            keyAtCreation = PrimerInternal.shared.currentIdempotencyKey
+            return AchTestData.defaultStripeData
+        }
+        let scope = createScopeRetainingCheckout()
+        retainedCheckoutScope?.onBeforePaymentCreate = { _, decide in
+            decide(.continuePaymentCreation(withIdempotencyKey: "order-123"))
+        }
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
+
+        // Then
+        XCTAssertEqual(keyAtCreation, "order-123")
+    }
+
+    @MainActor
+    func test_fullFlow_asksTheMerchantOnce() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.stripeDataToReturn = AchTestData.defaultStripeData
+        mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        mockInteractor.mandateResultToReturn = AchTestData.fullMandateResult
+        let completeExpectation = expectation(description: "complete payment called")
+        mockInteractor.onCompletePayment = { _ in
+            completeExpectation.fulfill()
+            return AchTestData.successPaymentResult
+        }
+        var askCount = 0
+        let scope = createScopeRetainingCheckout()
+        retainedCheckoutScope?.onBeforePaymentCreate = { _, decide in
+            askCount += 1
+            decide(.continuePaymentCreation())
+        }
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
+        let askedBeforeMandate = askCount
+        scope.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
+        _ = try await awaitValue(scope.state, matching: { $0.step == .mandateAcceptance })
+        scope.acceptMandate()
+        await fulfillment(of: [completeExpectation], timeout: 2.0)
+
+        // Then
+        XCTAssertEqual(askedBeforeMandate, 1)
+        XCTAssertEqual(askCount, 1)
+    }
+
+    // MARK: - Success Subtitle Tests
+
+    func test_successSubtitle_stripeAch_isTheDebitAuthorizationMessage() {
+        XCTAssertEqual(
+            CheckoutComponentsStrings.successSubtitle(for: PrimerPaymentMethodType.stripeAch.rawValue),
+            "You have now authorized your bank account to be debited. "
+                + "You will be notified via email once the payment has been collected successfully."
+        )
+    }
+
+    func test_successSubtitle_otherMethods_isTheRedirectMessage() {
+        let redirect = CheckoutComponentsStrings.redirectConfirmationMessage
+        XCTAssertEqual(CheckoutComponentsStrings.successSubtitle(for: PrimerPaymentMethodType.paymentCard.rawValue), redirect)
+        XCTAssertEqual(CheckoutComponentsStrings.successSubtitle(for: nil), redirect)
     }
 
     @MainActor

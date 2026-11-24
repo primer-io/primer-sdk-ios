@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Toto použijeme pouze k tomu, abychom vás informovali o vaší platbě";
 "primer_ach_button_continue" = "Pokračovat";
 "primer_ach_mandate_title" = "Autorizace";
-"primer_ach_mandate_button_accept" = "Souhlasím";
+"primer_ach_mandate_button_accept" = "Přijmout";
 "primer_ach_mandate_button_decline" = "Zrušit";
-"primer_ach_mandate_template" = "Kliknutím na \"Souhlasím\" opravňujete %1$@ k inkasu z výše uvedeného bankovního účtu jakékoli dlužné částky za poplatky vzniklé v souvislosti s používáním služeb %1$@ a/nebo nákupem produktů od %1$@, v souladu s webovými stránkami a podmínkami %1$@, dokud nebude toto oprávnění odvoláno. Toto oprávnění můžete kdykoli změnit nebo zrušit oznámením %1$@ s 30 (třiceti) denní výpovědní lhůtou.";
+"primer_ach_mandate_template" = "Kliknutím na Přijmout opravňujete %1$@ k odepsání jakékoli dlužné částky z vybraného bankovního účtu za poplatky vzniklé v souvislosti s vaším používáním služeb společnosti %1$@ a/nebo nákupem produktů od %1$@, v souladu s webovými stránkami a podmínkami %1$@, dokud nebude toto oprávnění odvoláno. Toto oprávnění můžete kdykoli změnit nebo zrušit oznámením společnosti %1$@ s 30 (třicetidenní) výpovědní lhůtou.\n\nPokud pravidelně využíváte služby %1$@ nebo nakupujete další produkty v souladu s podmínkami %1$@, opravňujete %1$@ k pravidelnému odepisování z vašeho bankovního účtu. Platby, které nespadají do výše schválených pravidelných inkas, budou odepsány až po získání vašeho souhlasu.";
+"primer_ach_success_subtitle" = "Nyní jste autorizovali odepsání částky z vašeho bankovního účtu. Jakmile bude platba úspěšně vybrána, budete o tom informováni e-mailem.";
 "accessibility_ach_continue_hint" = "Pokračovat k výběru bankovního účtu";
 "accessibility_ach_mandate_accept_hint" = "Přijmout autorizaci a dokončit platbu";
 "accessibility_ach_mandate_decline_hint" = "Odmítnout a zrušit platbu";

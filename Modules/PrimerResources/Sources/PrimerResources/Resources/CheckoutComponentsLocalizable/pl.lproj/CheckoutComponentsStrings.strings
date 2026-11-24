@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Użyjemy tego tylko po to, aby informować Cię o Twojej płatności";
 "primer_ach_button_continue" = "Kontynuuj";
 "primer_ach_mandate_title" = "Autoryzacja";
-"primer_ach_mandate_button_accept" = "Zgadzam się";
+"primer_ach_mandate_button_accept" = "Akceptuję";
 "primer_ach_mandate_button_decline" = "Anuluj";
-"primer_ach_mandate_template" = "Klikając \"Zgadzam się\", upoważniasz %1$@ do obciążania wskazanego powyżej konta bankowego dowolną kwotą należną za opłaty wynikające z korzystania z usług %1$@ i/lub zakupu produktów od %1$@, zgodnie ze stroną internetową i warunkami %1$@, do czasu odwołania tego upoważnienia. Możesz zmienić lub anulować to upoważnienie w dowolnym momencie, powiadamiając %1$@ z wyprzedzeniem 30 (trzydziestu) dni.";
+"primer_ach_mandate_template" = "Klikając Akceptuję, upoważniasz %1$@ do obciążenia wybranego rachunku bankowego dowolną kwotą należną z tytułu opłat wynikających z korzystania przez Ciebie z usług %1$@ i/lub zakupu produktów od %1$@, zgodnie ze stroną internetową i warunkami %1$@, do czasu odwołania tego upoważnienia. Możesz zmienić lub anulować to upoważnienie w dowolnym momencie, powiadamiając %1$@ z 30 (trzydziestodniowym) wyprzedzeniem.\n\nJeśli okresowo korzystasz z usług %1$@ lub kupujesz dodatkowe produkty zgodnie z warunkami %1$@, upoważniasz %1$@ do okresowego obciążania Twojego rachunku bankowego. Płatności wykraczające poza regularne obciążenia autoryzowane powyżej zostaną pobrane dopiero po uzyskaniu Twojego upoważnienia.";
+"primer_ach_success_subtitle" = "Autoryzowałeś obciążenie Twojego konta bankowego. Otrzymasz e-mail, gdy płatność zostanie pomyślnie pobrana.";
 "accessibility_ach_continue_hint" = "Przejdź do wyboru konta bankowego";
 "accessibility_ach_mandate_accept_hint" = "Zaakceptuj autoryzację i zakończ płatność";
 "accessibility_ach_mandate_decline_hint" = "Odrzuć i anuluj płatność";
