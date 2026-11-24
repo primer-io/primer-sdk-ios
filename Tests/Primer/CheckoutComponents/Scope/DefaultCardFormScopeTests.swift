@@ -1220,6 +1220,68 @@ final class DefaultCardFormScopeTests: XCTestCase {
         }
     }
 
+    // MARK: - Cardholder Name Option
+
+    func test_cardholderNameOptionFalse_omitsFieldAndIsValidWithoutName() async throws {
+        let container = try await createTestContainer()
+
+        await DIContainer.withContainer(container) {
+            let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+            let scope = createCardFormScope(
+                checkoutScope: checkoutScope,
+                configurationService: cardInformationConfiguration(#"{"cardHolderName":false}"#)
+            )
+
+            fillValidCardWithoutName(scope)
+
+            XCTAssertEqual(scope.getFormConfiguration().cardFields, [.cardNumber, .expiryDate, .cvv])
+            XCTAssertTrue(scope.structuredState.isValid)
+            XCTAssertFalse(scope.structuredState.hasError(for: .cardholderName))
+        }
+    }
+
+    func test_cardholderNameOptionTrue_keepsTheNameRequired() async throws {
+        try await assertNameRequired(cardInformationConfiguration(#"{"cardHolderName":true}"#))
+    }
+
+    func test_cardInformationModuleWithoutOptions_keepsTheNameRequired() async throws {
+        let configuration = MockConfigurationService.withDefaultConfiguration()
+        configuration.checkoutModules = [.init(type: "CARD_INFORMATION", requestUrlStr: nil, options: nil)]
+
+        try await assertNameRequired(configuration)
+    }
+
+    private func assertNameRequired(_ configuration: MockConfigurationService) async throws {
+        let container = try await createTestContainer()
+
+        await DIContainer.withContainer(container) {
+            let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope, configurationService: configuration)
+
+            fillValidCardWithoutName(scope)
+
+            XCTAssertEqual(scope.getFormConfiguration().cardFields, [.cardNumber, .expiryDate, .cvv, .cardholderName])
+            XCTAssertFalse(scope.structuredState.isValid)
+        }
+    }
+
+    private func fillValidCardWithoutName(_ scope: DefaultCardFormScope) {
+        scope.updateCardNumber(TestData.CardNumbers.validVisa)
+        scope.updateCvv("123")
+        scope.updateExpiryDate("12/30")
+        scope.updateValidationState(cardNumber: true, cvv: true, expiry: true, cardholderName: false)
+    }
+
+    private func cardInformationConfiguration(_ optionsJSON: String) -> MockConfigurationService {
+        let configuration = MockConfigurationService.withDefaultConfiguration()
+        let options = try? JSONDecoder().decode(
+            PrimerAPIConfiguration.CheckoutModule.CardInformationOptions.self,
+            from: Data(optionsJSON.utf8)
+        )
+        configuration.checkoutModules = [.init(type: "CARD_INFORMATION", requestUrlStr: nil, options: options)]
+        return configuration
+    }
+
     private func billingAddressConfiguration(
         firstName: Bool? = true,
         lastName: Bool? = true,

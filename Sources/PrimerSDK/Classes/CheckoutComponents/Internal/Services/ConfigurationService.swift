@@ -30,6 +30,13 @@ extension ConfigurationService {
     apiConfiguration.map(PrimerClientSession.init(from:))
   }
 
+  /// Only an explicit `false` in the dashboard turns the name off, the same rule the payment validator applies.
+  var isCardholderNameEnabled: Bool {
+    let options = checkoutModules?.first { $0.type == "CARD_INFORMATION" }?.options
+      as? PrimerAPIConfiguration.CheckoutModule.CardInformationOptions
+    return options?.cardHolderName != false
+  }
+
   func formattedAmount(_ amount: Int) -> String? {
     currency.map { amount.toCurrencyString(currency: $0, locale: locale) }
   }
