@@ -7,6 +7,7 @@
 import Foundation
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
+@_spi(PrimerInternal) @testable import PrimerNetworking
 @testable import PrimerSDK
 
 @available(iOS 15.0, *)
@@ -195,6 +196,29 @@ enum FormRedirectTestData {
             paymentId: Constants.paymentId,
             status: .failed,
             statusUrl: nil
+        )
+    }
+
+    /// What the payment service throws for a decline the backend did not opt in to.
+    static var declinedPaymentError: PrimerError {
+        .paymentFailed(paymentMethodType: Constants.blikPaymentMethodType, paymentId: Constants.paymentId, orderId: nil, status: "FAILED")
+    }
+
+    // MARK: - API Payment Response
+
+    static func apiPayment(
+        status: Response.Body.Payment.Status,
+        showSuccessCheckoutOnPendingPayment: Bool? = nil,
+        checkoutOutcome: Response.Body.Payment.CheckoutOutcome? = nil
+    ) -> Response.Body.Payment {
+        Response.Body.Payment(
+            id: Constants.paymentId,
+            paymentId: Constants.paymentId,
+            amount: 100,
+            currencyCode: "PLN",
+            status: status,
+            showSuccessCheckoutOnPendingPayment: showSuccessCheckoutOnPendingPayment,
+            checkoutOutcome: checkoutOutcome
         )
     }
 
