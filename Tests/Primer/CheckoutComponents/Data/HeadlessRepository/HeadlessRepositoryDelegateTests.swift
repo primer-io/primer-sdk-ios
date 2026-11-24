@@ -179,10 +179,19 @@ final class UpdateCardNumberTests: XCTestCase {
     /// detection stream after the seed value has been consumed.
     private func seededNetworkStream() async throws -> AsyncStream<[CardNetwork]> {
         let stream = repository.getNetworkDetectionStream()
+        try deliverMetadata([.visa], for: "4242424242424242")
+        // Consume the seed emission so later assertions observe only update-driven values.
+        let seededNetworks = try await awaitValue(stream, equalTo: [.visa])
+        XCTAssertEqual(seededNetworks, [.visa])
+        return stream
+    }
+
+    /// Drives the metadata delegate as a finished network detection for `cardNumber` does.
+    private func deliverMetadata(_ networks: [CardNetwork], for cardNumber: String) throws {
         let metadata = PrimerCardNumberEntryMetadata(
             source: .local,
             selectableCardNetworks: nil,
-            detectedCardNetworks: [PrimerCardNetwork(displayName: "Visa", network: .visa)]
+            detectedCardNetworks: networks.map { PrimerCardNetwork(displayName: $0.displayName, network: $0) }
         )
         let rawDataManager = try PrimerHeadlessUniversalCheckout.RawDataManager(
             paymentMethodType: "PAYMENT_CARD"
@@ -190,12 +199,8 @@ final class UpdateCardNumberTests: XCTestCase {
         repository.primerRawDataManager(
             rawDataManager,
             didReceiveMetadata: metadata,
-            forState: PrimerCardNumberEntryState(cardNumber: "4242424242424242")
+            forState: PrimerCardNumberEntryState(cardNumber: cardNumber)
         )
-        // Consume the seed emission so later assertions observe only update-driven values.
-        let seededNetworks = try await awaitValue(stream, equalTo: [.visa])
-        XCTAssertEqual(seededNetworks, [.visa])
-        return stream
     }
 
     /// Asserts the stream emits no further value within `window`. Used to prove a card-number update
@@ -286,6 +291,47 @@ final class UpdateCardNumberTests: XCTestCase {
         // Then - the first below-threshold update clears the seeded networks
         let clearedNetworks = try await awaitValue(stream, equalTo: [])
         XCTAssertEqual(clearedNetworks, [])
+    }
+
+    func testUpdateCardNumber_WithNewBinOverAFullNumber_ClearsDetectedNetworks() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424242424242")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validMastercard)
+
+        let clearedNetworks = try await awaitValue(stream, equalTo: [])
+        XCTAssertEqual(clearedNetworks, [])
+    }
+
+    func testUpdateCardNumber_WithNewNumberOverAShortOne_ClearsDetectedNetworks() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validMastercard)
+
+        let clearedNetworks = try await awaitValue(stream, equalTo: [])
+        XCTAssertEqual(clearedNetworks, [])
+    }
+
+    func testUpdateCardNumber_TypingPastTheBin_KeepsDetectedNetworks() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager("42424242")
+        await repository.updateCardNumberInRawDataManager("4242424242424242")
+
+        await assertNoFurtherEmission(stream)
+    }
+
+    func testMetadata_ForANumberSinceReplaced_IsIgnored() async throws {
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validVisaAlternate)
+        let stream = repository.getNetworkDetectionStream()
+
+        try deliverMetadata([.cartesBancaires], for: TestData.CardNumbers.coBadgedCartesBancairesVisa)
+
+        // Local detection still reports the current number's own network, so only the stale one is ruled out.
+        let staleNetworks = try? await awaitValue(stream, matching: { $0.contains(.cartesBancaires) }, timeout: 0.3)
+        XCTAssertNil(staleNetworks)
     }
 }
 

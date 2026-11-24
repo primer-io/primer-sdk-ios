@@ -83,6 +83,7 @@ struct CardNumberInputField: View, LogReporter {
             errorMessage: $errorMessage,
             isFocused: $isFocused,
             scope: scope,
+            availableNetworks: availableNetworks,
             placeholder: placeholder,
             validationService: validationService,
             tokens: tokens,

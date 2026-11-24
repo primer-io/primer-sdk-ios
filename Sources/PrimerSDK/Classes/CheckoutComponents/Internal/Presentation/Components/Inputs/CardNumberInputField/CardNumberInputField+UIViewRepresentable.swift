@@ -18,6 +18,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
   @Binding var isFocused: Bool
 
   let scope: any CardFormFieldScopeInternal
+  let availableNetworks: [CardNetwork]
   let placeholder: String
   let validationService: ValidationService
   let tokens: DesignTokens?
@@ -55,6 +56,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
     }
 
     textField.applyAccessibility(accessibility)
+    context.coordinator.availableNetworksDidChange(availableNetworks)
   }
 
   func makeCoordinator() -> Coordinator {
@@ -82,6 +84,12 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
     private let validationService: ValidationService
     private var validationTimer: Timer?
     private var hasLeftField = false
+    private var lastAvailableNetworks: [CardNetwork] = []
+
+    /// BIN detection's networks for the number, which decide whether the card is allowed.
+    private var detectedNetworks: [CardNetwork] {
+      scope.currentState.availableNetworks.map(\.network)
+    }
 
     init(
       scope: any CardFormFieldScopeInternal,
@@ -343,7 +351,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
       let network = CardNetwork(cardNumber: number)
       if network != .unknown, let validation = network.validation,
         validation.lengths.contains(number.count) {
-        let validationResult = validationService.validateCardNumber(number)
+        let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
         if validationResult.isValid {
           isValid = true
           errorMessage = nil
@@ -354,7 +362,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
           scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
         }
       } else if number.count >= 16 {
-        let validationResult = validationService.validateCardNumber(number)
+        let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
         if validationResult.isValid {
           isValid = true
           errorMessage = nil
@@ -382,7 +390,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
         return
       }
 
-      let validationResult = validationService.validateCardNumber(number)
+      let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
       isValid = validationResult.isValid
       if validationResult.isValid {
         errorMessage = nil
@@ -397,6 +405,22 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
         scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
       }
     }
+
+    /// Re-checks the number when BIN detection reports other networks for it.
+    func availableNetworksDidChange(_ networks: [CardNetwork]) {
+      guard networks != lastAvailableNetworks else { return }
+      lastAvailableNetworks = networks
+      // Called from updateUIView, which can neither change view state nor read the current number.
+      DispatchQueue.main.async { [self] in
+        guard cardNumber.count >= 13 else { return }
+        if hasLeftField {
+          validateCardNumberFully(cardNumber)
+        } else {
+          validateCardNumberWhileTyping(cardNumber)
+        }
+      }
+    }
+
     deinit {
       validationTimer?.invalidate()
     }

@@ -17,6 +17,11 @@ final class CardNumberRule: ValidationRule {
   }
 
   func validate(_ value: String) -> ValidationResult {
+    validate(value, detectedNetworks: [])
+  }
+
+  /// `detectedNetworks` are the card's networks from BIN detection; without them the leading digits decide.
+  func validate(_ value: String, detectedNetworks: [CardNetwork]) -> ValidationResult {
     let cleanedNumber = value.replacingOccurrences(of: " ", with: "")
 
     if cleanedNumber.isEmpty {
@@ -47,7 +52,9 @@ final class CardNumberRule: ValidationRule {
       return .invalid(error: error)
     }
 
-    if !allowedCardNetworks.isEmpty, !allowedCardNetworks.contains(detectedNetwork) {
+    // A co-badged card is supported when any of its networks is allowed.
+    let cardNetworks = detectedNetworks.isEmpty ? [detectedNetwork] : detectedNetworks
+    if !allowedCardNetworks.isEmpty, allowedCardNetworks.isDisjoint(with: cardNetworks) {
       let error = ValidationError(
         inputElementType: .cardNumber,
         errorId: "unsupported_card_type",

@@ -56,7 +56,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   private var vaultPaymentCompletionHandler: PaymentCompletionHandler?
   private var cardPaymentCompletionHandler: PaymentCompletionHandler?
 
-  private var rawCardData = PrimerCardData(
+  // Read by the RawDataManager delegate extension (separate file), so the getter is not `private`.
+  private(set) var rawCardData = PrimerCardData(
     cardNumber: "", expiryDate: "", cvv: "", cardholderName: "")
   // swiftformat:disable:next wrap
   // Accessed by the RawDataManager delegate extension (separate file), so not `private`.
@@ -325,11 +326,11 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     }
 
     let sanitizedCardNumber = cardNumber.replacingOccurrences(of: " ", with: "")
+    let previousBin = rawCardData.cardNumber.prefix(8)
     rawCardData.cardNumber = sanitizedCardNumber
 
-    // If card number is too short for BIN lookup (< 8 digits) and we have cached networks, clear them
-    // This ensures the picker disappears when user deletes below the BIN lookup threshold
-    if sanitizedCardNumber.count < 8, !lastDetectedNetworks.isEmpty {
+    // Below the BIN length, or once the BIN changes (a paste), the old networks no longer describe the number.
+    if sanitizedCardNumber.count < 8 || !sanitizedCardNumber.hasPrefix(previousBin), !lastDetectedNetworks.isEmpty {
       lastDetectedNetworks = []
       networkDetectionContinuation.yield([])
     }

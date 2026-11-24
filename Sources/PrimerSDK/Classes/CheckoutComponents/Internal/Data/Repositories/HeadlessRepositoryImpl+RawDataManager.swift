@@ -33,10 +33,14 @@ extension HeadlessRepositoryImpl: @preconcurrency PrimerHeadlessUniversalCheckou
     forState cardState: PrimerValidationState
   ) {
     guard let metadataModel = metadata as? PrimerCardNumberEntryMetadata,
-      cardState is PrimerCardNumberEntryState
+      let cardState = cardState as? PrimerCardNumberEntryState
     else {
       return
     }
+
+    // A late lookup for a number the shopper has since replaced must not bring back its networks.
+    let bin = cardState.cardNumber.prefix(8), currentBin = rawCardData.cardNumber.prefix(8)
+    guard bin.hasPrefix(currentBin) || currentBin.hasPrefix(bin) else { return }
 
     // Extract networks following traditional SDK pattern
     let primerNetworks: [PrimerCardNetwork] = if metadataModel.source == .remote,
