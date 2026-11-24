@@ -22,8 +22,16 @@ extension PaymentFailure: RemoteLogErrorWrapping {
 extension PaymentFailure {
   /// Splits a thrown error into the `PrimerError` and any payment carried alongside it.
   init(unwrapping error: Error) {
-    self = error as? PaymentFailure
-      ?? PaymentFailure(error: error as? PrimerError ?? .unknown(message: error.localizedDescription), checkoutData: nil)
+    self = error as? PaymentFailure ?? PaymentFailure(error: Self.primerError(from: error), checkoutData: nil)
+  }
+
+  /// A lone field error keeps its details, as legacy Headless reports it.
+  private static func primerError(from error: Error) -> PrimerError {
+    switch error {
+    case let error as PrimerError: error
+    case is PrimerValidationError: .underlyingErrors(errors: [error])
+    default: .unknown(message: error.localizedDescription)
+    }
   }
 }
 

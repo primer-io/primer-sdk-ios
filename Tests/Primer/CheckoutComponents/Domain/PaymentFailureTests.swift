@@ -75,6 +75,18 @@ final class PaymentFailureTests: XCTestCase {
         XCTAssertEqual(PaymentFailure(unwrapping: error).error.errorId, "unknown")
     }
 
+    func test_paymentFailure_validationError_keepsItInUnderlyingErrors() {
+        let error: Error = PrimerValidationError.invalidCvv(message: "CVV cannot be blank.", diagnosticsId: "diag-1")
+
+        guard case let .underlyingErrors(errors, _) = PaymentFailure(unwrapping: error).error else {
+            return XCTFail("Expected underlyingErrors")
+        }
+        let validationError = errors.first as? PrimerValidationError
+        XCTAssertEqual(errors.count, 1)
+        XCTAssertEqual(validationError?.errorId, "invalid-cvv")
+        XCTAssertEqual(validationError?.diagnosticsId, "diag-1")
+    }
+
     // MARK: - PaymentCompletionHandler
 
     func test_completionHandler_didFail_forwardsCheckoutData() {
@@ -92,6 +104,19 @@ final class PaymentFailureTests: XCTestCase {
 
         XCTAssertNotNil(failure)
         XCTAssertNil(failure?.checkoutData)
+    }
+
+    func test_completionHandler_didFail_validationError_keepsItInUnderlyingErrors() {
+        makeHandler().primerHeadlessUniversalCheckoutDidFail(
+            withError: PrimerValidationError.invalidCvv(message: "CVV cannot be blank."),
+            checkoutData: nil
+        )
+
+        guard case let .failure(error) = result,
+              case let .underlyingErrors(errors, _) = (error as? PaymentFailure)?.error else {
+            return XCTFail("Expected a PaymentFailure with underlyingErrors")
+        }
+        XCTAssertEqual((errors.first as? PrimerValidationError)?.errorId, "invalid-cvv")
     }
 
     // MARK: - DefaultCheckoutScope.handlePaymentError
