@@ -17,6 +17,26 @@ final class PrimerStepOrchestratorTests: XCTestCase {
         try await startWith(terminal: "success")
     }
     
+    func testASuccessfulFlowReportsItFinished() async throws {
+        let sut = makeSUT(startResult: terminal("success"))
+        var finished = 0
+        sut.onFlowFinished = { finished += 1 }
+
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+
+        XCTAssertEqual(finished, 1)
+    }
+
+    func testAFailedFlowDoesNotReportItFinished() async {
+        let sut = makeSUT(startResult: terminal("error"))
+        var finished = 0
+        sut.onFlowFinished = { finished += 1 }
+
+        try? await sut.start(rawSchema: "{}", initialState: .object([:]))
+
+        XCTAssertEqual(finished, 0)
+    }
+
     func testTerminalCancelledThrowsCancellation() async {
         let sut = makeSUT(startResult: terminal("cancelled"))
 

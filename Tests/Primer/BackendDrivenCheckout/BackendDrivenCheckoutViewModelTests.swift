@@ -288,13 +288,17 @@ private extension BackendDrivenCheckoutViewModelTests {
 @MainActor
 final class MockBDCStepOrchestrator: StepOrchestrating {
     var onURLOpen: (() -> Void)?
+    var onFlowFinished: (@MainActor () async -> Void)?
     var startCallCount = 0
     var startError: Error?
     var pollsReturn = false
+    var finishesFlowOnStart = false
+    var onWaitToPoll: (() -> Void)?
     
     func start(rawSchema: String, initialState: CodableValue) async throws {
         startCallCount += 1
         if let startError { throw startError }
+        if finishesFlowOnStart { await onFlowFinished?() }
     }
     
     func applyEvent(_ value: PrimerFoundation.CodableValue) async throws {
@@ -304,6 +308,7 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
     func leave() async -> Bool { true }
 
     func waitToPoll(milliseconds: Int) async throws {
+        onWaitToPoll?()
         guard pollsReturn else { throw CancellationError() }
     }
 }

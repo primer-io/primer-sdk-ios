@@ -101,12 +101,51 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         XCTAssertEqual(mountCount, 2)
     }
 
-    private func makeSUT() throws -> BackendDrivenCheckoutFlow {
+    func testTheSchemaIsHiddenWhenTheFlowFinishesBeforeSetupCompletes() async throws {
+        let stepOrchestrator = MockBDCStepOrchestrator()
+        stepOrchestrator.finishesFlowOnStart = true
+        let sut = try makeSUT(stepOrchestrator: stepOrchestrator)
+        var isSchemaShown = false
+        var shownWhileWaitingForSetup: Bool?
+        stepOrchestrator.onWaitToPoll = { shownWhileWaitingForSetup = shownWhileWaitingForSetup ?? isSchemaShown }
+
+        _ = await sut.run(host: BackendDrivenCheckoutFlow.Host(
+            willCreatePayment: {},
+            presentUI: {
+                isSchemaShown = true
+                return true
+            },
+            dismissUI: { isSchemaShown = false }
+        ))
+
+        XCTAssertEqual(shownWhileWaitingForSetup, false)
+    }
+
+    func testTheSchemaStaysWhileTheFlowIsStillRunning() async throws {
+        let stepOrchestrator = MockBDCStepOrchestrator()
+        let sut = try makeSUT(stepOrchestrator: stepOrchestrator)
+        var isSchemaShown = false
+        var shownWhileWaitingForSetup: Bool?
+        stepOrchestrator.onWaitToPoll = { shownWhileWaitingForSetup = shownWhileWaitingForSetup ?? isSchemaShown }
+
+        _ = await sut.run(host: BackendDrivenCheckoutFlow.Host(
+            willCreatePayment: {},
+            presentUI: {
+                isSchemaShown = true
+                return true
+            },
+            dismissUI: { isSchemaShown = false }
+        ))
+
+        XCTAssertEqual(shownWhileWaitingForSetup, true)
+    }
+
+    private func makeSUT(stepOrchestrator: MockBDCStepOrchestrator? = nil) throws -> BackendDrivenCheckoutFlow {
+        let stepOrchestrator = stepOrchestrator ?? MockBDCStepOrchestrator()
         let config = try JSONDecoder().decode(PrimerPaymentMethod.self, from: Data("""
         {"id": "mock_bdc_id", "implementationType": "NATIVE_SDK", "type": "MOCK_BDC", "name": "Mock BDC", "setupStart": "ON_SELECT"}
         """.utf8))
         XCTAssertTrue(config.entry.requiresSetup)
-        let stepOrchestrator = MockBDCStepOrchestrator()
         stepOrchestrator.pollsReturn = true
         return BackendDrivenCheckoutFlow(
             config: config,

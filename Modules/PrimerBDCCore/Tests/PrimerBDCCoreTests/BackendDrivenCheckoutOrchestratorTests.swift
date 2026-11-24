@@ -14,6 +14,28 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
     private let payment = PaymentInfo(id: "pay_1", orderId: "ord_1", status: "SUCCESS")
     private let failedPayment = PaymentInfo(id: "pay_1", orderId: "ord_1", status: "FAILED")
 
+    func testCancellingDuringASlowSetupPollEndsTheSetupAtOnce() async {
+        let stepOrchestrator = MockStepOrchestrator()
+        stepOrchestrator.pollWakes = 1
+        let provider = MockInstructionProvider([])
+        provider.setupStateDelayNanoseconds = 30_000_000_000
+        let sut = BackendDrivenCheckoutOrchestrator(stepOrchestrator: stepOrchestrator)
+
+        let setup = Task { try await sut.runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider) }
+        while provider.fetchCount < 2 { await Task.yield() }
+        let cancelledAt = Date()
+        setup.cancel()
+
+        do {
+            _ = try await setup.value
+            XCTFail("Expected the setup to be cancelled")
+        } catch is CancellationError {
+            XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), 1)
+        } catch {
+            XCTFail("Expected CancellationError, got \(error)")
+        }
+    }
+
     func testEndCompleteReturnsSuccess() async throws {
         try await assertRun(
             [.end(outcome: .complete, payment: payment)],
