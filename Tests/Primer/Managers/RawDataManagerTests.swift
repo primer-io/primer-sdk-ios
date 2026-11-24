@@ -7,6 +7,7 @@
 import PrimerFoundation
 @_spi(PrimerInternal) @testable import PrimerNetworking
 @_spi(PrimerInternal) @testable import PrimerSDK
+import SafariServices
 import XCTest
 
 final class RawDataManagerTests: XCTestCase {
@@ -260,7 +261,54 @@ final class RawDataManagerTests: XCTestCase {
 
         waitForExpectations(timeout: 5.0)
     }
-    
+
+    // Checkout Components keeps its sheet open on its error screen, so the session stays; Headless ends it.
+    func testCancelledRedirect_underCheckoutComponents_keepsTheLegacyCheckoutSession() throws {
+        try submitAndCancelTheRedirect(underProduct: .checkoutComponents)
+
+        XCTAssertTrue(Primer.shared.checkoutSessionIsActive())
+    }
+
+    func testCancelledRedirect_underHeadless_endsTheLegacyCheckoutSession() throws {
+        try submitAndCancelTheRedirect(underProduct: .headless)
+
+        XCTAssertFalse(Primer.shared.checkoutSessionIsActive())
+    }
+
+    private func submitAndCancelTheRedirect(underProduct product: PrimerSDKIntegrationType) throws {
+        PollingModule.apiClient = PendingPollable()
+        PrimerInternal.shared.sdkIntegrationProduct = product
+        PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+        addTeardownBlock {
+            PrimerInternal.shared.sdkIntegrationProduct = nil
+            PrimerInternal.shared.checkoutSessionId = nil
+        }
+
+        headlessCheckoutDelegate.onWillCreatePaymentWithData = { _, decisionHandler in
+            decisionHandler(.continuePaymentCreation())
+        }
+        tokenizationService.onTokenize = { _ in .success(self.tokenizationResponseBody) }
+        createResumePaymentService.onCreatePayment = { _ in self.paymentResponseBodyWithRedirectAction }
+        let expectDidFail = expectation(description: "Did fail after the shopper closed the redirect")
+        headlessCheckoutDelegate.onDidFail = { _ in expectDidFail.fulfill() }
+
+        // Closing the web view does nothing until polling has started, so it repeats until the flow fails.
+        let closeWebView = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [sut] _ in
+            sut?.safariViewControllerDidFinish(SFSafariViewController(url: URL(string: "https://localhost/redirect")!))
+        }
+        defer { closeWebView.invalidate() }
+
+        sut.rawData = PrimerCardData(
+            cardNumber: "4111 1111 1111 1111",
+            expiryDate: "03/2030",
+            cvv: "123",
+            cardholderName: "John Appleseed"
+        )
+        sut.submit()
+
+        waitForExpectations(timeout: 10.0)
+    }
+
     func testNoRawDataSubmit() {
 
         let expectDidFail = expectation(description: "Did fail")
@@ -487,5 +535,12 @@ final class RawDataManagerTests: XCTestCase {
             orderId: "order_id",
             status: .success
         )
+    }
+}
+
+/// Keeps the status poll pending, so only a closed web view ends it.
+private final class PendingPollable: Pollable {
+    func poll(clientToken: DecodedJWTToken?, url: String, retryConfig: RetryConfig?, completion: @escaping APICompletion<PollingResponse>) {
+        completion(.success(PollingResponse(status: .pending, id: "0", source: "src")))
     }
 }

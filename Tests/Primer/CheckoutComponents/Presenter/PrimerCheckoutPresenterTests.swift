@@ -111,6 +111,15 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
     }
 
+    func test_handleCheckoutDismiss_endsTheLegacyCheckoutSessionBeforeTheCallback() {
+        PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+        defer { PrimerInternal.shared.checkoutSessionId = nil }
+
+        sut.handleCheckoutDismiss()
+
+        XCTAssertEqual(mockDelegate.sessionWasActiveOnDismiss, false)
+    }
+
     // MARK: - dismiss
 
     func test_dismiss_withNoActiveController_callsCompletionImmediately() {

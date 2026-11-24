@@ -240,6 +240,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     func handleCheckoutDismiss() {
         guard !hasDeliveredResult else { return }
         hasDeliveredResult = true
+        // Ended before the callback, as Drop-in does before primerDidDismiss.
+        PrimerInternal.shared.checkoutSessionId = nil
         delegate?.primerCheckoutPresenterDidDismiss()
     }
 

@@ -96,6 +96,8 @@ final class CheckoutSDKInitializer {
 
   /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it.
   func cleanup(keepingClientToken: Bool = false) {
+    // Ends the session Primer.shared.checkoutSessionIsActive() reports, as Drop-in dismiss and Headless cleanUp() do.
+    PrimerInternal.shared.checkoutSessionId = nil
     // Only this checkout's token goes, so a checkout started since keeps its own.
     if !keepingClientToken, AppState.current.clientToken == clientToken {
       PrimerAPIConfigurationModule.resetSession()

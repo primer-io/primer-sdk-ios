@@ -24,6 +24,7 @@ final class PrimerCheckoutSessionTests: XCTestCase {
   override func tearDown() async throws {
     await ContainerTestHelpers.resetSharedContainer()
     SDKSessionHelper.tearDown()
+    PrimerInternal.shared.checkoutSessionId = nil
     try await super.tearDown()
   }
 
@@ -42,6 +43,22 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     // No client session yet means no currency, and a guessed one is worse than nothing.
     let sut = PrimerCheckoutSession(clientToken: token)
     XCTAssertNil(sut.formatAmount(1000))
+  }
+
+  func test_cancel_endsTheLegacyCheckoutSession() {
+    let sut = PrimerCheckoutSession(clientToken: token)
+    sut.initializer = CheckoutSDKInitializer(
+      clientToken: token,
+      primerSettings: PrimerSettings(),
+      navigator: CheckoutNavigator(),
+      presentationContext: .fromPaymentSelection,
+      configurationModule: FailingConfigurationModule()
+    )
+    PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+
+    sut.cancel()
+
+    XCTAssertFalse(Primer.shared.checkoutSessionIsActive())
   }
 
   func test_cancel_beforeStart_isSafeAndIdempotent() {
