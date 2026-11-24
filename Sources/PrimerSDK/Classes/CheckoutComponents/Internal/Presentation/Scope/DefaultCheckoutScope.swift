@@ -197,6 +197,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     lastPaymentAttempt = nil
     paymentMethodScopeCache.removeAll()
     availablePaymentMethods = []
+    // The refreshed configuration can add or drop web-redirect and backend-driven types.
+    registerPaymentMethods()
 
     guard await setupInteractors() else { return }
     await loadPaymentMethods()
