@@ -77,16 +77,16 @@ private struct CustomCardFields: View {
     var body: some View {
         let state = cardForm.state
         VStack(alignment: .leading, spacing: 16) {
-            field("Card Number", placeholder: "4242 4242 4242 4242", text: cardNumber)
+            field("Card Number", placeholder: "4242 4242 4242 4242", text: cardNumber, for: .cardNumber)
                 .keyboardType(.numberPad)
 
-            HStack(spacing: 12) {
-                field("Expiry", placeholder: "MM/YY", text: expiry).keyboardType(.numberPad)
-                field("CVV", placeholder: "123", text: cvv).keyboardType(.numberPad)
+            HStack(alignment: .top, spacing: 12) {
+                field("Expiry", placeholder: "MM/YY", text: expiry, for: .expiryDate).keyboardType(.numberPad)
+                field("CVV", placeholder: "123", text: cvv, for: .cvv).keyboardType(.numberPad)
             }
 
             if state.configuration.cardFields.contains(.cardholderName) {
-                field("Cardholder Name", placeholder: "John Doe", text: cardholderName)
+                field("Cardholder Name", placeholder: "John Doe", text: cardholderName, for: .cardholderName)
             }
 
             Text(state.isValid ? "Form is valid" : "Please complete all fields")
@@ -108,11 +108,22 @@ private struct CustomCardFields: View {
         }
     }
 
-    private func field(_ label: String, placeholder: String, text: Binding<String>) -> some View {
-        TextField(placeholder, text: text)
-            .textFieldStyle(.roundedBorder)
-            .autocorrectionDisabled()
-            .accessibilityLabel(label)
+    /// The setters validate, so each field shows the error the session reports for it.
+    private func field(
+        _ label: String,
+        placeholder: String,
+        text: Binding<String>,
+        for type: PrimerInputElementType
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField(placeholder, text: text)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .accessibilityLabel(label)
+            if let error = cardForm.state.errorMessage(for: type) {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+        }
     }
 
     private var cardNumber: Binding<String> {
