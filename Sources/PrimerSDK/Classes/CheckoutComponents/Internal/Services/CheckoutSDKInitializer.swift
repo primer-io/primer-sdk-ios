@@ -91,6 +91,8 @@ final class CheckoutSDKInitializer {
   /// Re-fetches the API configuration from the backend (the same fetch performed during
   /// `initialize()`), so `PrimerCheckoutSession.refresh()` picks up server-side changes.
   func refreshConfiguration() async throws {
+    // A cached read would return the configuration from before the merchant's server-side update.
+    ConfigurationCache.shared.clearCache()
     try await initializeAPIConfiguration()
   }
 
