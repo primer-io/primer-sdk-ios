@@ -765,6 +765,13 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     vaultManager.setEditing(editing)
   }
 
+  /// Back to the list, or to selection once no saved method is left to show there.
+  func finishVaultedPaymentMethodDelete() {
+    guard vaultedPaymentMethods.isEmpty else { return navigator.navigateBack() }
+    paymentMethodSelectionInternal.showOtherWaysToPay()
+    updateNavigationState(.paymentMethodSelection)
+  }
+
   /// Edit mode outlives the list's view, so leaving the vault flow any way (a sheet swipe too) ends it here.
   private func endVaultEditing(unlessShowing state: CheckoutNavigationState) {
     switch state {

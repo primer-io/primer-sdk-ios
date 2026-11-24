@@ -14,6 +14,8 @@ struct DeleteVaultedPaymentMethodConfirmationScreen: View, LogReporter {
   let vaultedPaymentMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod
   let navigator: CheckoutNavigator
   let scope: any PaymentMethodSelectionScopeInternal
+  /// Runs once the delete ends; where the shopper lands depends on what is still saved.
+  let onFinished: () -> Void
   /// Done ends editing as well as closing the question; Back and Cancel return to the list still editing.
   var onDone: () -> Void = {}
 
@@ -49,6 +51,8 @@ struct DeleteVaultedPaymentMethodConfirmationScreen: View, LogReporter {
         navigator.navigateBack()
       })
     )
+    // Leaving mid-delete would skip where the delete sends the shopper.
+    .disabled(isDeleting)
   }
 
   // MARK: - Payment Method Card (Read-only)
@@ -102,6 +106,7 @@ struct DeleteVaultedPaymentMethodConfirmationScreen: View, LogReporter {
     ) {
       Text(CheckoutComponentsStrings.cancelButton)
     }
+    .disabled(isDeleting)
   }
 
   // MARK: - Delete Button
@@ -137,7 +142,7 @@ struct DeleteVaultedPaymentMethodConfirmationScreen: View, LogReporter {
 
       if Task.isCancelled { return }
       isDeleting = false
-      navigator.navigateBack()
+      onFinished()
     }
   }
 }
