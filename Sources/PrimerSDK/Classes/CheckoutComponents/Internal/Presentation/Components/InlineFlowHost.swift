@@ -29,6 +29,7 @@ struct InlineFlowHost: View, LogReporter {
 
   private let theme: PrimerCheckoutTheme
   private let appearanceMode: PrimerAppearanceMode
+  private let showsPaymentStatusSheet: Bool
   @State private var sheetItem: FlowSheetItem?
   @Environment(\.bridgeController) private var bridgeController
   @StateObject private var designTokensManager = DesignTokensManager()
@@ -37,11 +38,13 @@ struct InlineFlowHost: View, LogReporter {
   init(
     scope: any CheckoutScopeInternal,
     theme: PrimerCheckoutTheme = PrimerCheckoutTheme(),
-    appearanceMode: PrimerAppearanceMode = .system
+    appearanceMode: PrimerAppearanceMode = .system,
+    showsPaymentStatusSheet: Bool = true
   ) {
     self.scope = scope
     self.theme = theme
     self.appearanceMode = appearanceMode
+    self.showsPaymentStatusSheet = showsPaymentStatusSheet
   }
 
   var body: some View {
@@ -93,7 +96,8 @@ struct InlineFlowHost: View, LogReporter {
   /// truth — driving `.sheet(item:)` keeps presentation and content in lockstep, so the first
   /// selection never lands on a stale loading splash.
   private func handle(_ state: CheckoutNavigationState) {
-    sheetItem = state.presentsInlineFlowSheet ? FlowSheetItem(navigationState: state) : nil
+    let presents = state.presentsInlineFlowSheet(isSheetOpen: sheetItem != nil, showsPaymentStatusSheet: showsPaymentStatusSheet)
+    sheetItem = presents ? FlowSheetItem(navigationState: state) : nil
   }
 
   /// Programmatic dismissal once the success / failure screen finishes. The merchant `onCompletion`
@@ -117,7 +121,8 @@ struct InlineFlowHost: View, LogReporter {
   /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
   func handleSheetWillClose() {
     // A sheet the SDK closes for an outcome or a screen change is not the shopper leaving a decision.
-    guard scope.currentNavigationState.presentsInlineFlowSheet, !showsNoDecision else { return }
+    let isSheetState = scope.currentNavigationState.presentsInlineFlowSheet(isSheetOpen: sheetItem != nil, showsPaymentStatusSheet: showsPaymentStatusSheet)
+    guard isSheetState, !showsNoDecision else { return }
     scope.checkoutWillClose()
   }
 

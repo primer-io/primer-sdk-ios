@@ -90,6 +90,8 @@ struct CheckoutView: View {
 }
 ```
 
+The SDK shows processing, success and failure in a sheet over your layout. To show your own instead, create the session with `PrimerCheckoutSession(clientToken: token, showsPaymentStatusSheet: false)`; the outcome still arrives in `onCompletion`.
+
 ### Theme Customization
 
 Visual styling is token-driven via `PrimerCheckoutTheme`. `colors` applies in light mode and `darkColors` in dark mode, which does not fall back to `colors`:

@@ -71,6 +71,8 @@ Dynamic payment method registration system:
 
 Paying with a saved method is `PrimerSelectionSession.selectVaulted(_:)`, which marks then charges, matching Android's `PrimerVaultedPaymentMethodsController.select(method)`. It is the pay verb, so it belongs on a pay button rather than a row tap, and merchants keep their own highlight. On the SDK's own payment list, the CVV field opens inside the saved card (`VaultSection`). `selectVaulted(_:)` raises the SDK's own CVV screen (`CheckoutNavigationState.cvvRecapture`), since a merchant's own list has nowhere to put the field.
 
+`PrimerCheckoutSession(showsPaymentStatusSheet: false)` is the iOS-only no-sheet mode (Android's `PrimerCheckoutHost` has no flag and never opens its overlay for a card-form payment). `InlineFlowHost` asks `CheckoutNavigationState.presentsInlineFlowSheet(isSheetOpen:showsPaymentStatusSheet:)`: `.processing`, `.success` and `.failure` open no sheet, but keep one that is already open, because closing it runs `handleSheetDismiss` and returns navigation to `.paymentMethodSelection` mid-payment. Without a sheet, navigation stays at `.failure` after a decline; the next `.processing` replaces it.
+
 ### Delegation, works only with UIKit Integration
 **PrimerCheckoutPresenterDelegate** protocol (PrimerCheckoutPresenter.swift:11):
 - `primerCheckoutPresenterDidCompleteWithSuccess(_:)`: Payment successful

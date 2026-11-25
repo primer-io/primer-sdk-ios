@@ -31,10 +31,14 @@ enum CheckoutNavigationState: Equatable {
   ///
   /// `loading`, `paymentMethodSelection` and `dismissed` stay out: those are rendered by the
   /// merchant's own embedded content.
-  var presentsInlineFlowSheet: Bool {
+  ///
+  /// Without the status sheet, processing and its outcome only keep a sheet that is already open:
+  /// closing it mid-payment would send navigation back to the merchant's list.
+  func presentsInlineFlowSheet(isSheetOpen: Bool, showsPaymentStatusSheet: Bool) -> Bool {
     switch self {
-    case .paymentMethod, .processing, .success, .failure,
-         .vaultedPaymentMethods, .deleteVaultedPaymentMethodConfirmation, .cvvRecapture:
+    case .processing, .success, .failure:
+      showsPaymentStatusSheet || isSheetOpen
+    case .paymentMethod, .vaultedPaymentMethods, .deleteVaultedPaymentMethodConfirmation, .cvvRecapture:
       true
     case .loading, .paymentMethodSelection, .dismissed:
       false

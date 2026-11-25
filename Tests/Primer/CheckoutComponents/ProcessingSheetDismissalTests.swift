@@ -222,6 +222,48 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertEqual(modality, [false, true, false, false])
     }
 
+    // The merchant shows the payment, so a decline, its retry and the success open no SDK sheet.
+    func test_inlineHost_withoutPaymentStatusSheet_processingAndOutcomesPresentNothing() async throws {
+        let scope = try await makeScope()
+        scope.updateNavigationState(.paymentMethodSelection)
+        let host = show(InlineFlowHost(scope: scope, showsPaymentStatusSheet: false))
+        let attempts: [CheckoutNavigationState] = [
+            .processing,
+            .failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil)),
+            .processing,
+            .success(PaymentResult(paymentId: "pay_1", status: .success))
+        ]
+
+        for state in attempts {
+            scope.updateNavigationState(state)
+            let sheet = try await presentedSheet(from: host, within: 0.5)
+            XCTAssertNil(sheet, "\(state)")
+        }
+
+        // A screen that needs the shopper still opens the sheet.
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        let sheet = try await presentedSheet(from: host, within: 2)
+        XCTAssertNotNil(sheet)
+    }
+
+    // Closing an open sheet mid-payment would send the scope back to the merchant's list.
+    func test_inlineHost_withoutPaymentStatusSheet_keepsAnOpenSheetUntilTheOutcome() async throws {
+        let scope = try await makeScope()
+        scope.updateNavigationState(.paymentMethodSelection)
+        let host = show(InlineFlowHost(scope: scope, showsPaymentStatusSheet: false))
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        let presented = try await presentedSheet(from: host, within: 2)
+        let sheet = try XCTUnwrap(presented)
+        let states: [CheckoutNavigationState] = [.processing, .failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil))]
+
+        for state in states {
+            scope.updateNavigationState(state)
+            try await Task.sleep(nanoseconds: 500_000_000)
+            XCTAssertTrue(host.presentedViewController === sheet, "\(state)")
+            XCTAssertEqual(scope.navigationState, state)
+        }
+    }
+
     private func inlineMethodSheetIsModal(dismissalMechanism: [DismissalMechanism]) async throws -> Bool {
         let scope = try await makeScope(dismissalMechanism: dismissalMechanism)
         let host = show(InlineFlowHost(scope: scope))
@@ -294,6 +336,14 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         window.isHidden = false
         self.window = window
         return host
+    }
+
+    private func presentedSheet(from host: UIViewController, within seconds: TimeInterval) async throws -> UIViewController? {
+        let deadline = Date().addingTimeInterval(seconds)
+        while host.presentedViewController == nil, Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return host.presentedViewController
     }
 
     private func presentedSheetIsModal(from host: UIViewController, alreadyModal: Bool = false) async throws -> Bool {
