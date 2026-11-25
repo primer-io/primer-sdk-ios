@@ -4,8 +4,8 @@ Guidance for Claude Code (claude.ai/code) and other AI agents working in this re
 
 ## What this is
 
-Primer iOS SDK — Universal Checkout SDK for Primer's payment platform. iOS 13.0+
-(CheckoutComponents: iOS 15.0+), Swift 6.0+. This is the flagship iOS SDK.
+Primer iOS SDK — Universal Checkout SDK for Primer's payment platform. iOS 15.0+,
+Swift 5 language mode. This is the flagship iOS SDK.
 
 See @PrimerSDK.podspec for the current version.
 
@@ -15,13 +15,14 @@ The SDK is a modular codebase:
 
 - `Modules/` — independently-scoped modules, each with its own podspec:
   - `PrimerFoundation`, `PrimerCore`, `PrimerNetworking`, `PrimerResources`,
-    `PrimerUI`, `PrimerStepResolver`, `PrimerBDCCore`, `PrimerBDCEngine`
+    `PrimerUI`, `PrimerStepResolver`, `PrimerBDCCore`, `PrimerBDCEngine`, `PrimerBDCUI`
 - `Sources/PrimerSDK/` — umbrella SDK (`Classes/` has `Core`, `Services`, `Data Models`,
   `User Interface`, `PCI`, `BackendDrivenCheckout`, `CheckoutComponents`,
-  `Extensions & Utilities`, `Error Handler`)
+  `Extensions & Utilities`, `Error Handler`, `Modules`)
 - `Tests/` — unit/integration tests for the SDK
 - `Debug App/` — example/host app used for manual + UI testing (bundle ID `com.primerapi.PrimerSDKExample`)
-- `Packages/`, `Package*.swift` — SPM manifests (vanilla + optional integrations: 3DS, Klarna, NolPay, Stripe)
+- `Package*.swift` — SPM manifests at the repo root (vanilla + optional integrations: 3DS, Klarna, NolPay, Stripe).
+  `Packages/` holds only a shared Xcode scheme, no manifest.
 - Podspecs: `PrimerSDK.podspec` (umbrella) + one per module
 
 **Release-managed — don't hand-edit:**
@@ -55,7 +56,8 @@ it. Klarna, NolPay and Stripe on SPM are covered by the `Package.<Wrapper>.swift
 ## Tests
 
 Unit tests run via the `PrimerSDKTests` scheme; test plans live in `Debug App/Tests/`
-(`UnitTestsTestPlan.xctestplan`, `DebugAppTestPlan.xctestplan`).
+(`UnitTestsTestPlan.xctestplan`, `DebugAppTestPlan.xctestplan`). CI runs two schemes,
+`PrimerSDKTests` and `DebugAppTests` (lane `test_sdk_and_debug_app` in `fastlane/Fastfile`).
 
 ```bash
 # All unit tests
@@ -84,8 +86,10 @@ screenshots (`xcrun simctl io booted screenshot`) to verify visually.
 Danger runs on every PR (`Dangerfile.swift`) and is the main gate:
 
 - **Conventional PR title** — Danger hard-fails titles that don't start with a conventional
-  prefix (`fix`, `feat`, `chore`, `ci`, `refactor`, `docs`, `perf`, `test`, `build`, `revert`, `style`).
-- **SwiftLint** — Danger lints changed files inline against `Debug App/.swiftlint.yml`.
+  prefix (`fix`, `feat`, `chore`, `ci`, `refactor`, `docs`, `perf`, `test`, `build`, `revert`, `style`,
+  `BREAKING CHANGE`). PRs from `release*` branches are exempt.
+- **SwiftLint** — Danger lints changed Swift files outside `Tests/` and `Debug App/` inline against
+  `Debug App/.swiftlint.yml`.
   Key limits: line 150, file 500/800, function body 60/100, cyclomatic 12/20.
 - **SwiftFormat** — CI-enforced, config `BuildTools/.swiftformat` (`--swift-version 5.9`).
 - **Unit tests** green.
@@ -138,7 +142,7 @@ is the full guide.
 
 ## Context rules
 
-- Swift coding style: `.claude/rules/coding-style.md` (loaded when working with `*.swift` files)
+- Swift coding style: `.claude/rules/coding-style.md` (loaded for Swift files in `Sources/`, `Tests/` and `Debug App/`)
 - Architecture, error handling, and public API patterns: `.claude/rules/architecture.md` (loaded when working in Sources)
 - Testing patterns, mocks, and utilities: `.claude/rules/testing.md` (loaded when working in Tests)
 - Accessibility and CheckoutComponents patterns: `.claude/rules/accessibility.md`, `.claude/rules/checkout-components.md` (loaded when working in CheckoutComponents)
@@ -151,7 +155,6 @@ CheckoutComponents localization files: `Modules/PrimerResources/Sources/PrimerRe
 ## Where to find more
 
 `README.md`, `Contributing.md`, the PR template in `.github/`, and the `Makefile`.
-Per-module details live alongside each module under `Modules/`.
 
 ---
 
