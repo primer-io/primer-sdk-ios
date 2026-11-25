@@ -180,7 +180,8 @@ final class ApplePayFunnelConformanceTests: XCTestCase {
         sut = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
-            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+            canPayWithApplePay: { true }
         )
         // Replaces the registration the scope's init just made, before its load task preloads the method scopes.
         PaymentMethodRegistry.shared.register(

@@ -155,19 +155,22 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// `PrimerCheckout` path. Inline embedding must not auto-route to a single payment method on
   /// launch (the merchant's own view owns that).
   private let isInlineFlow: Bool
+  private let canPayWithApplePay: () -> Bool
 
   init(
     clientToken: String,
     settings: PrimerSettings,
     navigator: CheckoutNavigator,
     presentationContext: PresentationContext = .fromPaymentSelection,
-    isInlineFlow: Bool = false
+    isInlineFlow: Bool = false,
+    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() }
   ) {
     self.clientToken = clientToken
     self.settings = settings
     self.navigator = navigator
     self.presentationContext = presentationContext
     self.isInlineFlow = isInlineFlow
+    self.canPayWithApplePay = canPayWithApplePay
 
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
@@ -241,7 +244,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       let configService = try await container.resolve(ConfigurationService.self)
       configurationService = configService
       paymentMethodsInteractor = CheckoutComponentsPaymentMethodsBridge(
-        configurationService: configService)
+        configurationService: configService, canPayWithApplePay: canPayWithApplePay)
 
       analyticsInteractor = try? await container.resolve(
         CheckoutComponentsAnalyticsInteractorProtocol.self)

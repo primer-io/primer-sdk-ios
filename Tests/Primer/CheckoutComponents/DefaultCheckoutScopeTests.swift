@@ -1045,11 +1045,13 @@ final class DefaultCheckoutScopeReloadTests: XCTestCase {
 
     // MARK: - Single payment method with saved methods
 
-    /// One configured card, and a repository that returns `vaulted` for the shopper.
+    /// One configured card unless `paymentMethods` says otherwise, and a repository that returns `vaulted` for the shopper.
     private func makeSingleMethodScope(
-        vaulted: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]
+        vaulted: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod],
+        paymentMethods: [PrimerPaymentMethod]? = nil,
+        canPayWithApplePay: Bool = true
     ) async throws -> DefaultCheckoutScope {
-        SDKSessionHelper.setUp()
+        SDKSessionHelper.setUp(withPaymentMethods: paymentMethods)
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
         let repository = MockHeadlessRepository()
@@ -1060,7 +1062,8 @@ final class DefaultCheckoutScopeReloadTests: XCTestCase {
         let scope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(paymentHandling: .auto, uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
-            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+            canPayWithApplePay: { canPayWithApplePay }
         )
         try await withTimeout(3.0) {
             while scope.navigationState == .loading { await Task.yield() }
@@ -1123,6 +1126,20 @@ final class DefaultCheckoutScopeReloadTests: XCTestCase {
         defer { SDKSessionHelper.tearDown() }
 
         XCTAssertEqual(sut.navigationState, .paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+    }
+
+    // Hiding Apple Pay leaves the card as the only method, so the modal opens it.
+    func test_applePayAndCard_whenDeviceCannotPayWithApplePay_opensTheCard() async throws {
+        sut = try await makeSingleMethodScope(
+            vaulted: [],
+            paymentMethods: [ApplePayTestData.applePayPaymentMethod, Mocks.PaymentMethods.paymentCardPaymentMethod],
+            canPayWithApplePay: false
+        )
+        defer { SDKSessionHelper.tearDown() }
+
+        let card = PrimerPaymentMethodType.paymentCard.rawValue
+        XCTAssertEqual(sut.availablePaymentMethods.map(\.type), [card])
+        XCTAssertEqual(sut.navigationState, .paymentMethod(card))
     }
 }
 

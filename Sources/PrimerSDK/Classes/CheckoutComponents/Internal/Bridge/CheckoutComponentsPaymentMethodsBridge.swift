@@ -13,9 +13,14 @@ import Foundation
 final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor, LogReporter {
 
   private let configurationService: ConfigurationService
+  private let canPayWithApplePay: () -> Bool
 
-  init(configurationService: ConfigurationService) {
+  init(
+    configurationService: ConfigurationService,
+    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() }
+  ) {
     self.configurationService = configurationService
+    self.canPayWithApplePay = canPayWithApplePay
   }
 
   func execute() async throws -> [InternalPaymentMethod] {
@@ -96,6 +101,14 @@ final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor,
     return convertedMethods
   }
 
+  private func withoutUnusableApplePay(_ methods: [PrimerPaymentMethod]) -> [PrimerPaymentMethod] {
+    let others = methods.filter { $0.type != PrimerPaymentMethodType.applePay.rawValue }
+    // Alone it stays, so its screen tells the shopper why rather than the checkout failing.
+    guard others.count < methods.count, !others.isEmpty, !canPayWithApplePay() else { return methods }
+    logger.debug(message: "[PaymentMethodsBridge] Filtering out APPLE_PAY: the device cannot pay with it")
+    return others
+  }
+
   private func filterPaymentMethodsBySupport(_ paymentMethods: [PrimerPaymentMethod]) async
     -> [PrimerPaymentMethod] {
       let registeredTypes = Set(await PaymentMethodRegistry.shared.registeredTypes)
@@ -115,6 +128,6 @@ final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor,
           "[PaymentMethodsBridge] Filtered \(paymentMethods.count) payment methods to \(filtered.count) registered types"
       )
 
-      return filtered
+      return withoutUnusableApplePay(filtered)
   }
 }
