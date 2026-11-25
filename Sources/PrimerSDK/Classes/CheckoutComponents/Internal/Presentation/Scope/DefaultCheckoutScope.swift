@@ -247,6 +247,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     #if canImport(PrimerKlarnaSDK)
       KlarnaPaymentMethod.register()
     #endif
+    if IPay88PaymentMethod.isSDKLinked {
+      IPay88PaymentMethod.register()
+    }
     AdyenKlarnaPaymentMethod.register()
     AchPaymentMethod.register()
     FormRedirectPaymentMethod.register()

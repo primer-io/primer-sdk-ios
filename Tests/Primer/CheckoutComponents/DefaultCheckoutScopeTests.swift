@@ -217,6 +217,22 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .dismissed)
     }
 
+    func test_onDismiss_stopsTheRunningPaymentMethod() async throws {
+        sut = try await makeSettledSut()
+        let repository = MockWebRedirectRepository()
+        sut.paymentMethodScopeCache["ADYEN_SOFORT"] = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_SOFORT",
+            checkoutScope: sut,
+            processWebRedirectInteractor: MockProcessWebRedirectPaymentInteractor(),
+            repository: repository
+        )
+        sut.updateNavigationState(.paymentMethod("ADYEN_SOFORT"))
+
+        sut.onDismiss()
+
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
     // MARK: - updateNavigationState Tests
 
     func test_updateNavigationState_loading_navigatesToLoading() {

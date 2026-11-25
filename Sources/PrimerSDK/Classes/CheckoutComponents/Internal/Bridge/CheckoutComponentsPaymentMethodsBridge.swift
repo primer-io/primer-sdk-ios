@@ -116,13 +116,14 @@ final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor,
       let registeredTypes = Set(await PaymentMethodRegistry.shared.registeredTypes)
 
       logger.debug(message: "[PaymentMethodsBridge] Registered payment method types: \(registeredTypes)")
+      OptionalSDKModule.missingWarnings(for: paymentMethods.map(\.type)).forEach { logger.warn(message: $0) }
 
       let filtered = paymentMethods.filter { method in
         let isRegistered = registeredTypes.contains(method.type)
         if !isRegistered {
           logger.debug(message: "[PaymentMethodsBridge] Filtering out unregistered payment method: \(method.type)")
         }
-        return isRegistered
+        return isRegistered && canPresent(method)
       }
 
       logger.debug(
@@ -131,5 +132,17 @@ final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor,
       )
 
       return withoutUnusableApplePay(filtered)
+  }
+
+  private func canPresent(_ method: PrimerPaymentMethod) -> Bool {
+    guard method.type == IPay88PaymentMethod.paymentMethodType else { return true }
+    let missing = IPay88PaymentMethod.missingValues(
+      for: method, in: configurationService.apiConfiguration?.clientSession, amount: configurationService.amount)
+    guard !missing.isEmpty else { return true }
+    logger.warn(message: """
+    \(method.type) configuration has been found, but it cannot be presented. \
+    Missing or invalid values: \(missing.joined(separator: ", ")).
+    """)
+    return false
   }
 }
