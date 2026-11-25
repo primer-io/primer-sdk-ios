@@ -61,6 +61,14 @@ struct ApplePayRequestBuilder {
     )
   }
 
+  /// The SHIPPING module's options as the client session holds them now, the selected one first, since
+  /// Apple shows the first option of a resent list as selected. Nil without the module.
+  static func legacyShippingMethods() -> [PKShippingMethod]? {
+    guard let methods = getShippingMethods(mode: .legacy).methods else { return nil }
+    let selected = legacyShippingOptions?.selectedShippingMethod
+    return methods.filter { $0.identifier == selected } + methods.filter { $0.identifier != selected }
+  }
+
   /// Maps the merchant's options onto the sheet. Apple renders the amount itself, so unlike Google Pay
   /// there is nothing to fold into the label.
   static func shippingMethods(from options: [PrimerShippingOption]) -> [PKShippingMethod] {
@@ -144,6 +152,12 @@ struct ApplePayRequestBuilder {
     let selectedItem: ApplePayOrderItem?
   }
 
+  private static var legacyShippingOptions: Response.Body.Configuration.CheckoutModule.ShippingMethodOptions? {
+    PrimerAPIConfigurationModule.apiConfiguration?.checkoutModules?
+      .first(where: { $0.type == "SHIPPING" })?
+      .options as? Response.Body.Configuration.CheckoutModule.ShippingMethodOptions
+  }
+
   private static func getShippingMethods(mode: ApplePayShippingSession.Mode) -> ShippingMethodsInfo {
     // In callback mode Primer stores no option list, and the shipping line is whatever the merchant's
     // PATCH committed. The sheet's options arrive from the merchant callback instead.
@@ -161,13 +175,7 @@ struct ApplePayRequestBuilder {
       return ShippingMethodsInfo(methods: nil, selectedItem: selectedItem)
     }
 
-    guard
-      let options = PrimerAPIConfigurationModule
-        .apiConfiguration?
-        .checkoutModules?
-        .first(where: { $0.type == "SHIPPING" })?
-        .options as? Response.Body.Configuration.CheckoutModule.ShippingMethodOptions
-    else {
+    guard let options = legacyShippingOptions else {
       return ShippingMethodsInfo(methods: nil, selectedItem: nil)
     }
 

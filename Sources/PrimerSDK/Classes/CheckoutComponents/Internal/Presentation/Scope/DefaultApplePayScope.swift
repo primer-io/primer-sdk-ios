@@ -183,6 +183,7 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       let applePayRequest = try applePayRequestFactory(session.mode)
 
       let coordinator = authorizationCoordinatorFactory(session)
+      coordinator.clientSessionActions = clientSessionActions
 
       // A checkout closed while the payment got ready opens no sheet, so the shopper cannot pay unseen.
       guard let state = checkoutScope?.currentState, state != .dismissed else {
@@ -201,6 +202,14 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       let applePay = PrimerPaymentMethodType.applePay.rawValue
       await analyticsInteractor?.trackProcessingStarted(applePay)
       await analyticsInteractor?.trackSubmitted(applePay)
+
+      // Before tokenization, so a failed write fails the attempt with nothing charged.
+      for actions in ApplePayContactActions.requests(
+        for: ApplePayContactActions.make(billingContact: payment.billingContact, shippingContact: payment.shippingContact),
+        sessionHasCustomer: PrimerAPIConfigurationModule.apiConfiguration?.clientSession?.customer != nil
+      ) {
+        try await clientSessionActions.dispatch(actions: actions)
+      }
 
       var interactor = processPaymentInteractor
       if interactor == nil {
