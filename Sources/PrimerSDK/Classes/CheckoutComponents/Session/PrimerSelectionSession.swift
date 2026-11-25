@@ -59,6 +59,12 @@ public final class PrimerSelectionSession: ObservableObject {
   // MARK: - Selection
 
   /// Selects a payment method, starting its flow.
+  ///
+  /// A method that cannot start opens no SDK screen and does not reach `onBeforePaymentCreate`. Instead
+  /// `onCompletion` receives `.failure`: `unableToPresentPaymentMethod` for a method the session does not
+  /// offer (including Apple Pay hidden on a device that cannot pay), `invalidMerchantIdentifier` for Apple Pay
+  /// without `applePayOptions`, and `invalidValue(key: "urlScheme")` for PayPal without a valid `urlScheme`.
+  /// Pick the method from ``state`` rather than building one by hand.
   public func select(_ method: CheckoutPaymentMethod) {
     scope.onPaymentMethodSelected(paymentMethod: method)
   }

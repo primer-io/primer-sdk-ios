@@ -315,6 +315,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
         // The modal flow opens its only method the way a row tap does, so the method starts and is selected too.
         if !hasAlternativeToCurrentMethod, !isInlineFlow,
           let singlePaymentMethod = availablePaymentMethods.first {
+          guard !rejectsStart(of: singlePaymentMethod.type) else { return }
           // The card form selects on the shopper's first input.
           if singlePaymentMethod.type != PrimerPaymentMethodType.paymentCard.rawValue {
             trackInOrder { await $0.analyticsInteractor?.trackMethodSelected(singlePaymentMethod.type) }
@@ -537,6 +538,18 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     navigationObservationTask = nil
 
     navigator.dismiss()
+  }
+
+  /// Fails a method that cannot start before any of its UI shows. Not a payment attempt, so no funnel event.
+  /// - Returns: true when the method cannot start.
+  func rejectsStart(of type: String) -> Bool {
+    guard let error = PaymentMethodStartCheck.error(starting: type, offered: availablePaymentMethods) else { return false }
+    logger.warn(message: "[Checkout] \(type) cannot start: \(error.localizedDescription)")
+    if case .dismissed = internalState { return true }
+    internalState = .failure(error)
+    // Inline, the error screen would open a sheet over the merchant's view.
+    if !isInlineFlow { updateNavigationState(.failure(error)) }
+    return true
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {

@@ -38,6 +38,7 @@ final class PayPalFunnelConformanceTests: XCTestCase {
         PrimerInternal.shared.sdkIntegrationType = integrationType
         PrimerInternal.shared.intent = intent
         SDKSessionHelper.tearDown()
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
         await ContainerTestHelpers.resetSharedContainer()
         try await super.tearDown()
     }
@@ -134,6 +135,10 @@ final class PayPalFunnelConformanceTests: XCTestCase {
 
     private func makeSettledScope(paymentMethods: [PrimerPaymentMethod]) async throws -> DefaultCheckoutScope {
         SDKSessionHelper.setUp(withPaymentMethods: paymentMethods)
+        // PayPal starts only with a URL scheme to return to.
+        DependencyContainer.register(
+            PrimerSettings(paymentMethodOptions: PrimerPaymentMethodOptions(urlScheme: "testapp://payment")) as PrimerSettingsProtocol
+        )
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
             analyticsInteractor: funnel

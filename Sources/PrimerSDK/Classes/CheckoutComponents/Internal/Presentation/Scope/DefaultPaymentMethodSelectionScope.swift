@@ -105,7 +105,11 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     }
 
     for await checkoutState in checkoutScope.state {
-      if case .ready = checkoutState {
+      var isLoaded = false
+      if case .ready = checkoutState { isLoaded = true }
+      // A failure after loading, such as a rejected start, still leaves the methods to list.
+      if case .failure = checkoutState, !checkoutScope.availablePaymentMethods.isEmpty { isLoaded = true }
+      if isLoaded {
         let paymentMethods = checkoutScope.availablePaymentMethods
 
         let mapper: PaymentMethodMapper
@@ -150,6 +154,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   // MARK: - Public Methods
 
   func onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod) {
+    guard checkoutScope?.rejectsStart(of: paymentMethod.type) != true else { return }
     internalState.selectedPaymentMethod = paymentMethod
 
     let selectionMessage = CheckoutComponentsStrings.a11yPaymentMethodSelected(paymentMethod.name)

@@ -8,6 +8,7 @@ import Foundation
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @testable import PrimerSDK
+import XCTest
 
 @available(iOS 15.0, *)
 enum ContainerTestHelpers {
@@ -137,5 +138,20 @@ enum ContainerTestHelpers {
             }
         }
         return scope
+    }
+}
+
+@available(iOS 15.0, *)
+@MainActor
+extension XCTestCase {
+    /// Selecting starts only what the session offers, and Apple Pay and PayPal only with their settings.
+    func offer(_ methods: CheckoutPaymentMethod..., on scope: DefaultCheckoutScope) {
+        scope.availablePaymentMethods = methods.map { InternalPaymentMethod(id: $0.id, type: $0.type, name: $0.name) }
+        let options = PrimerPaymentMethodOptions(
+            urlScheme: "testapp://payment",
+            applePayOptions: PrimerApplePayOptions(merchantIdentifier: "merchant.test", merchantName: nil)
+        )
+        DependencyContainer.register(PrimerSettings(paymentMethodOptions: options) as PrimerSettingsProtocol)
+        addTeardownBlock { DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol) }
     }
 }
