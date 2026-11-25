@@ -140,38 +140,38 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
       let methods = ApplePayRequestBuilder.legacyShippingMethods()
       // As Drop-in does: an address without options must not authorize when the merchant requires one.
       let unserviceable = error == nil && methods?.isEmpty != false && Self.requiresShippingMethod
-      return PKPaymentRequestShippingContactUpdate(
+      return withMerchantTokenRequests(PKPaymentRequestShippingContactUpdate(
         errors: unserviceable ? [PKPaymentError(.shippingAddressUnserviceableError)] : error.map { [$0] },
         paymentSummaryItems: currentSummaryItems(),
         shippingMethods: unserviceable ? [] : methods ?? requestShippingMethods
-      )
+      ))
     }
 
     do {
       try await shippingSession.handleShippingAddressChange(Self.address(from: contact))
 
       if shippingSession.isAddressUnserviceable {
-        return PKPaymentRequestShippingContactUpdate(
+        return withMerchantTokenRequests(PKPaymentRequestShippingContactUpdate(
           errors: [PKPaymentError(.shippingAddressUnserviceableError)],
           paymentSummaryItems: currentSummaryItems(),
           shippingMethods: []
-        )
+        ))
       }
 
-      return PKPaymentRequestShippingContactUpdate(
+      return withMerchantTokenRequests(PKPaymentRequestShippingContactUpdate(
         errors: nil,
         paymentSummaryItems: currentSummaryItems(),
         shippingMethods: ApplePayRequestBuilder.shippingMethods(from: shippingSession.options)
-      )
+      ))
     } catch {
       logger.error(message: "Apple Pay shipping address change failed: \(error.localizedDescription)")
       // An in-sheet error keeps the session alive so the shopper can correct the address, rather than
       // tearing the sheet down on a merchant-side hiccup.
-      return PKPaymentRequestShippingContactUpdate(
+      return withMerchantTokenRequests(PKPaymentRequestShippingContactUpdate(
         errors: [error],
         paymentSummaryItems: currentSummaryItems(),
         shippingMethods: ApplePayRequestBuilder.shippingMethods(from: shippingSession.options)
-      )
+      ))
     }
   }
 
@@ -183,7 +183,7 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
       let error = await writeLegacyShipping(shippingMethod.identifier.map {
         .selectShippingMethodActionWithParameters(["shipping_method_id": $0])
       })
-      let update = PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems())
+      let update = withMerchantTokenRequests(PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems()))
       // Apple keeps the shopper's pick selected unless the list comes back with the held option first.
       if error != nil { update.shippingMethods = ApplePayRequestBuilder.legacyShippingMethods() ?? requestShippingMethods }
       return update
@@ -191,11 +191,11 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
 
     do {
       try await shippingSession.handleShippingOptionChange(optionId: shippingMethod.identifier)
-      return PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems())
+      return withMerchantTokenRequests(PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems()))
     } catch {
       logger.error(message: "Apple Pay shipping option change failed: \(error.localizedDescription)")
       // A failed update makes Apple close the sheet, so resend the options with the held one first.
-      let update = PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems())
+      let update = withMerchantTokenRequests(PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems()))
       update.shippingMethods = ApplePayRequestBuilder.shippingMethods(from: shippingSession.options)
       return update
     }
@@ -225,6 +225,29 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
   private func currentSummaryItems() -> [PKPaymentSummaryItem] {
     let mode = shippingSession?.mode ?? .legacy
     return ((try? ApplePayRequestBuilder.orderItems(mode: mode)) ?? []).map(\.applePayItem)
+  }
+
+  /// Re-read per update, because a shipping commit can change the billing amount the requests carry.
+  private func withMerchantTokenRequests<Update: PKPaymentRequestUpdate>(
+    _ makeUpdate: @autoclosure () -> Update
+  ) -> Update {
+    let update = makeUpdate()
+    guard let options = ApplePayRequestBuilder.getApplePayOptions(), let currency = AppState.current.currency else {
+      return update
+    }
+    do {
+      try options.updatePKPaymentRequestUpdate(
+        update,
+        orderAmount: AppState.current.amount,
+        currency: currency,
+        descriptor: PrimerAPIConfigurationModule.apiConfiguration?.clientSession?.paymentMethod?.descriptor
+      )
+      return update
+    } catch {
+      logger.error(message: "Apple Pay update sent without merchant token requests: \(error.localizedDescription)")
+      // A throw can leave the requests mapped before it on the update.
+      return makeUpdate()
+    }
   }
 
   /// Apple redacts the shipping contact until the payment is authorized, so most fields arrive nil.
