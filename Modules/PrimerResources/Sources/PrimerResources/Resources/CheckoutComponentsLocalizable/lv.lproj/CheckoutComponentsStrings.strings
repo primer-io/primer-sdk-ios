@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Ievadiet 6 ciparu kodu no savas bankas lietotnes";
 "accessibility_form_redirect_otp_label" = "6 ciparu BLIK kods, obligāti";
 "accessibility_form_redirect_phone_hint" = "Ievadiet tālruņa numuru, kas reģistrēts MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Ievadiet tālruņa numuru, kas reģistrēts OVO";
 "accessibility_form_redirect_phone_label" = "Tālruņa numurs, obligāti";
 "primer_form_redirect_blik_otp_helper" = "Atveriet savu bankas lietotni un ģenerējiet BLIK kodu.";
 "primer_form_redirect_blik_otp_label" = "6 ciparu kods";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Maksāt ar BLIK";
 "primer_form_redirect_mbway_pending_message" = "Pabeidziet maksājumu MB WAY lietotnē";
 "primer_form_redirect_mbway_submit_button" = "Maksāt ar MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Pabeidziet maksājumu OVO lietotnē";
+"primer_form_redirect_ovo_submit_button" = "Maksāt ar OVO";
 "primer_form_redirect_otp_code_invalid" = "Ievadiet derīgu 6 ciparu kodu";
 "primer_form_redirect_otp_code_required" = "OTP kods ir obligāts";
 "primer_form_redirect_pending_message" = "Pabeidziet maksājumu lietotnē";

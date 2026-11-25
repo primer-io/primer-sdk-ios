@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Ingresa el código de 6 dígitos de tu aplicación bancaria";
 "accessibility_form_redirect_otp_label" = "Código BLIK de 6 dígitos, obligatorio";
 "accessibility_form_redirect_phone_hint" = "Ingresa tu número de teléfono registrado en MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Ingresa tu número de teléfono registrado en OVO";
 "accessibility_form_redirect_phone_label" = "Número de teléfono, obligatorio";
 "primer_form_redirect_blik_otp_helper" = "Abre tu aplicación bancaria y genera un código BLIK.";
 "primer_form_redirect_blik_otp_label" = "Código de 6 dígitos";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Pagar con BLIK";
 "primer_form_redirect_mbway_pending_message" = "Completa tu pago en la aplicación MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Pagar con MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Completa tu pago en la aplicación OVO";
+"primer_form_redirect_ovo_submit_button" = "Pagar con OVO";
 "primer_form_redirect_otp_code_invalid" = "Ingresa un código válido de 6 dígitos";
 "primer_form_redirect_otp_code_required" = "El código OTP es obligatorio";
 "primer_form_redirect_pending_message" = "Completa tu pago en la aplicación";

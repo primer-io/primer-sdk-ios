@@ -26,6 +26,7 @@ struct PrimerFormFieldState: Equatable, Identifiable {
   let placeholder: String
   let label: String
   let helperText: String?
+  let accessibilityHint: String?
   let keyboardType: KeyboardType
   let maxLength: Int?
   var value: String
@@ -44,6 +45,7 @@ struct PrimerFormFieldState: Equatable, Identifiable {
     placeholder: String,
     label: String,
     helperText: String? = nil,
+    accessibilityHint: String? = nil,
     keyboardType: KeyboardType = .numberPad,
     maxLength: Int? = nil,
     countryCodePrefix: String? = nil,
@@ -56,6 +58,7 @@ struct PrimerFormFieldState: Equatable, Identifiable {
     self.placeholder = placeholder
     self.label = label
     self.helperText = helperText
+    self.accessibilityHint = accessibilityHint
     self.keyboardType = keyboardType
     self.maxLength = maxLength
     self.countryCodePrefix = countryCodePrefix
@@ -72,6 +75,7 @@ extension PrimerFormFieldState {
       placeholder: CheckoutComponentsStrings.blikOtpPlaceholder,
       label: CheckoutComponentsStrings.blikOtpLabel,
       helperText: CheckoutComponentsStrings.blikOtpHelper,
+      accessibilityHint: CheckoutComponentsStrings.a11yFormRedirectOtpHint,
       maxLength: 6
     )
   }
@@ -81,6 +85,18 @@ extension PrimerFormFieldState {
       fieldType: .phoneNumber,
       placeholder: "",
       label: CheckoutComponentsStrings.phoneNumberLabel,
+      accessibilityHint: CheckoutComponentsStrings.a11yFormRedirectPhoneHint,
+      countryCodePrefix: countryCodePrefix,
+      dialCode: dialCode
+    )
+  }
+
+  static func ovoPhoneField(countryCodePrefix: String, dialCode: String) -> PrimerFormFieldState {
+    PrimerFormFieldState(
+      fieldType: .phoneNumber,
+      placeholder: "",
+      label: CheckoutComponentsStrings.phoneNumberLabel,
+      accessibilityHint: CheckoutComponentsStrings.a11yFormRedirectOvoPhoneHint,
       countryCodePrefix: countryCodePrefix,
       dialCode: dialCode
     )

@@ -131,6 +131,8 @@ extension PrimerPaymentMethodType {
       UIImage(primerResource: "paynow-icon-colored")
     case .fintechtureSmartTransfer, .fintechtureImmediateTransfer:
       UIImage(primerResource: "fintecture-icon")
+    case .xenditOvo:
+      UIImage(primerResource: "ovo-icon")
 
     // Fallback
     default:

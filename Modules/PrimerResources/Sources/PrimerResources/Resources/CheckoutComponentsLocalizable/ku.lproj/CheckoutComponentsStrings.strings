@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Koda 6 hejmaran ji serilêvê bankayê xwe binivîsîne";
 "accessibility_form_redirect_otp_label" = "Koda BLIK a 6 hejmaran, pêdivî";
 "accessibility_form_redirect_phone_hint" = "Jimara telefona ku li MBWay hat tomar kirin binivîsîne";
+"accessibility_form_redirect_ovo_phone_hint" = "Jimara telefona ku li OVO hat tomar kirin binivîsîne";
 "accessibility_form_redirect_phone_label" = "Jimara telefonê, pêdivî";
 "primer_form_redirect_blik_otp_helper" = "Serilêvê bankayê xwe veke û kodek BLIK çêbike.";
 "primer_form_redirect_blik_otp_label" = "Koda 6 hejmaran";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Bi BLIK bide";
 "primer_form_redirect_mbway_pending_message" = "Dayina xwe di serilêvê MB WAY de temam bike";
 "primer_form_redirect_mbway_submit_button" = "Bi MB WAY bide";
+"primer_form_redirect_ovo_pending_message" = "Dayina xwe di serilêvê OVO de temam bike";
+"primer_form_redirect_ovo_submit_button" = "Bi OVO bide";
 "primer_form_redirect_otp_code_invalid" = "Kodek 6 hejmaran a derbasdar binivîsîne";
 "primer_form_redirect_otp_code_required" = "Koda OTP pêdivî ye";
 "primer_form_redirect_pending_message" = "Dayina xwe di serilêvê de temam bike";

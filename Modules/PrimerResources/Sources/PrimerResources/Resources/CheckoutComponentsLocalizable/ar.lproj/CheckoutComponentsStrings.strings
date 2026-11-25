@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "أدخل الرمز المكون من 6 أرقام من تطبيق البنك";
 "accessibility_form_redirect_otp_label" = "رمز BLIK المكون من 6 أرقام، مطلوب";
 "accessibility_form_redirect_phone_hint" = "أدخل رقم هاتفك المسجل في MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "أدخل رقم هاتفك المسجل في OVO";
 "accessibility_form_redirect_phone_label" = "رقم الهاتف، مطلوب";
 "primer_form_redirect_blik_otp_helper" = "افتح تطبيق البنك وأنشئ رمز BLIK.";
 "primer_form_redirect_blik_otp_label" = "رمز مكون من 6 أرقام";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "الدفع عبر BLIK";
 "primer_form_redirect_mbway_pending_message" = "أكمل الدفع في تطبيق MB WAY";
 "primer_form_redirect_mbway_submit_button" = "الدفع عبر MB WAY";
+"primer_form_redirect_ovo_pending_message" = "أكمل الدفع في تطبيق OVO";
+"primer_form_redirect_ovo_submit_button" = "الدفع عبر OVO";
 "primer_form_redirect_otp_code_invalid" = "أدخل رمزاً صالحاً مكوناً من 6 أرقام";
 "primer_form_redirect_otp_code_required" = "رمز OTP مطلوب";
 "primer_form_redirect_pending_message" = "أكمل الدفع في التطبيق";

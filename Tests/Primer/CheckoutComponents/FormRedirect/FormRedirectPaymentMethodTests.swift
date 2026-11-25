@@ -54,6 +54,29 @@ final class FormRedirectPaymentMethodTests: XCTestCase {
         XCTAssertTrue(types.contains(PrimerPaymentMethodType.adyenMBWay.rawValue))
     }
 
+    func test_register_registersXenditOvo() {
+        FormRedirectPaymentMethod.register()
+
+        XCTAssertTrue(PaymentMethodRegistry.shared.registeredTypes.contains(PrimerPaymentMethodType.xenditOvo.rawValue))
+    }
+
+    func test_ovo_register_createsFormRedirectScope_viaRegistry() async throws {
+        // Given — register after scope creation since init calls reset()
+        await registerFormRedirectDependencies()
+        let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+        FormRedirectPaymentMethod.register()
+
+        // When
+        let scope = try await PaymentMethodRegistry.shared.createScope(
+            for: PrimerPaymentMethodType.xenditOvo.rawValue,
+            checkoutScope: checkoutScope,
+            diContainer: container
+        )
+
+        // Then
+        XCTAssertEqual((scope as? DefaultFormRedirectScope)?.paymentMethodType, PrimerPaymentMethodType.xenditOvo.rawValue)
+    }
+
     func test_register_canBeCalledMultipleTimes() {
         // When
         FormRedirectPaymentMethod.register()

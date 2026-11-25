@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Introduceți codul de 6 cifre din aplicația bancară";
 "accessibility_form_redirect_otp_label" = "Cod BLIK de 6 cifre, obligatoriu";
 "accessibility_form_redirect_phone_hint" = "Introduceți numărul de telefon înregistrat în MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Introduceți numărul de telefon înregistrat în OVO";
 "accessibility_form_redirect_phone_label" = "Număr de telefon, obligatoriu";
 "primer_form_redirect_blik_otp_helper" = "Deschideți aplicația bancară și generați un cod BLIK.";
 "primer_form_redirect_blik_otp_label" = "Cod de 6 cifre";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Plătiți cu BLIK";
 "primer_form_redirect_mbway_pending_message" = "Finalizați plata în aplicația MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Plătiți cu MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Finalizați plata în aplicația OVO";
+"primer_form_redirect_ovo_submit_button" = "Plătiți cu OVO";
 "primer_form_redirect_otp_code_invalid" = "Introduceți un cod valid de 6 cifre";
 "primer_form_redirect_otp_code_required" = "Codul OTP este obligatoriu";
 "primer_form_redirect_pending_message" = "Finalizați plata în aplicație";

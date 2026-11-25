@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Syötä 6-numeroinen koodi pankkisovelluksestasi";
 "accessibility_form_redirect_otp_label" = "6-numeroinen BLIK-koodi, pakollinen";
 "accessibility_form_redirect_phone_hint" = "Syötä MBWayhin rekisteröity puhelinnumerosi";
+"accessibility_form_redirect_ovo_phone_hint" = "Syötä OVOon rekisteröity puhelinnumerosi";
 "accessibility_form_redirect_phone_label" = "Puhelinnumero, pakollinen";
 "primer_form_redirect_blik_otp_helper" = "Avaa pankkisovelluksesi ja luo BLIK-koodi.";
 "primer_form_redirect_blik_otp_label" = "6-numeroinen koodi";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Maksa BLIKillä";
 "primer_form_redirect_mbway_pending_message" = "Viimeistele maksusi MB WAY -sovelluksessa";
 "primer_form_redirect_mbway_submit_button" = "Maksa MB WAYllä";
+"primer_form_redirect_ovo_pending_message" = "Viimeistele maksusi OVO-sovelluksessa";
+"primer_form_redirect_ovo_submit_button" = "Maksa OVOlla";
 "primer_form_redirect_otp_code_invalid" = "Syötä kelvollinen 6-numeroinen koodi";
 "primer_form_redirect_otp_code_required" = "OTP-koodi vaaditaan";
 "primer_form_redirect_pending_message" = "Viimeistele maksusi sovelluksessa";

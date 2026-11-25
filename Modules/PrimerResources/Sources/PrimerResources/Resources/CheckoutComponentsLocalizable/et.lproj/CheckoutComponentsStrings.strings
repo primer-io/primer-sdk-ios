@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Sisestage 6-kohaline kood oma pangarakendusest";
 "accessibility_form_redirect_otp_label" = "6-kohaline BLIK kood, kohustuslik";
 "accessibility_form_redirect_phone_hint" = "Sisestage MBWay-s registreeritud telefoninumber";
+"accessibility_form_redirect_ovo_phone_hint" = "Sisestage OVO-s registreeritud telefoninumber";
 "accessibility_form_redirect_phone_label" = "Telefoninumber, kohustuslik";
 "primer_form_redirect_blik_otp_helper" = "Avage oma pangarakendus ja genereerige BLIK kood.";
 "primer_form_redirect_blik_otp_label" = "6-kohaline kood";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Maksa BLIK-iga";
 "primer_form_redirect_mbway_pending_message" = "Lõpetage makse MB WAY rakenduses";
 "primer_form_redirect_mbway_submit_button" = "Maksa MB WAY-ga";
+"primer_form_redirect_ovo_pending_message" = "Lõpetage makse OVO rakenduses";
+"primer_form_redirect_ovo_submit_button" = "Maksa OVO-ga";
 "primer_form_redirect_otp_code_invalid" = "Sisestage kehtiv 6-kohaline kood";
 "primer_form_redirect_otp_code_required" = "OTP kood on kohustuslik";
 "primer_form_redirect_pending_message" = "Lõpetage makse rakenduses";

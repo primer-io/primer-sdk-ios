@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Voer de 6-cijferige code uit uw bank-app in";
 "accessibility_form_redirect_otp_label" = "6-cijferige BLIK-code, verplicht";
 "accessibility_form_redirect_phone_hint" = "Voer uw telefoonnummer in dat is geregistreerd bij MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Voer uw telefoonnummer in dat is geregistreerd bij OVO";
 "accessibility_form_redirect_phone_label" = "Telefoonnummer, verplicht";
 "primer_form_redirect_blik_otp_helper" = "Open uw bank-app en genereer een BLIK-code.";
 "primer_form_redirect_blik_otp_label" = "6-cijferige code";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Betalen met BLIK";
 "primer_form_redirect_mbway_pending_message" = "Voltooi uw betaling in de MB WAY-app";
 "primer_form_redirect_mbway_submit_button" = "Betalen met MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Voltooi uw betaling in de OVO-app";
+"primer_form_redirect_ovo_submit_button" = "Betalen met OVO";
 "primer_form_redirect_otp_code_invalid" = "Voer een geldige 6-cijferige code in";
 "primer_form_redirect_otp_code_required" = "OTP-code is verplicht";
 "primer_form_redirect_pending_message" = "Voltooi uw betaling in de app";

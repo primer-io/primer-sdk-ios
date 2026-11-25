@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Մուտքագրեք 6 նիշանոց կոդը ձեր բանկային հավելվածից";
 "accessibility_form_redirect_otp_label" = "6 նիշանոց BLIK կոդ, պարտադիր";
 "accessibility_form_redirect_phone_hint" = "Մուտքագրեք MBWay-ում գրանցված ձեր հեռախոսահամարը";
+"accessibility_form_redirect_ovo_phone_hint" = "Մուտքագրեք OVO-ում գրանցված ձեր հեռախոսահամարը";
 "accessibility_form_redirect_phone_label" = "Հեռախոսահամար, պարտադիր";
 "primer_form_redirect_blik_otp_helper" = "Բացեք ձեր բանկային հավելվածը և ստեղծեք BLIK կոդը։";
 "primer_form_redirect_blik_otp_label" = "6 նիշանոց կոդ";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Վճարել BLIK-ով";
 "primer_form_redirect_mbway_pending_message" = "Ավարտեք վճարումը MB WAY հավելվածում";
 "primer_form_redirect_mbway_submit_button" = "Վճարել MB WAY-ով";
+"primer_form_redirect_ovo_pending_message" = "Ավարտեք վճարումը OVO հավելվածում";
+"primer_form_redirect_ovo_submit_button" = "Վճարել OVO-ով";
 "primer_form_redirect_otp_code_invalid" = "Մուտքագրեք գործող 6 նիշանոց կոդ";
 "primer_form_redirect_otp_code_required" = "OTP կոդը պարտադիր է";
 "primer_form_redirect_pending_message" = "Ավարտեք վճարումը հավելվածում";

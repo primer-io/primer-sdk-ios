@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Adja meg a 6 jegyű kódot a banki alkalmazásából";
 "accessibility_form_redirect_otp_label" = "6 jegyű BLIK kód, kötelező";
 "accessibility_form_redirect_phone_hint" = "Adja meg az MBWay-ben regisztrált telefonszámát";
+"accessibility_form_redirect_ovo_phone_hint" = "Adja meg az OVO-ban regisztrált telefonszámát";
 "accessibility_form_redirect_phone_label" = "Telefonszám, kötelező";
 "primer_form_redirect_blik_otp_helper" = "Nyissa meg a banki alkalmazását és generáljon egy BLIK kódot.";
 "primer_form_redirect_blik_otp_label" = "6 jegyű kód";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Fizetés BLIK-kel";
 "primer_form_redirect_mbway_pending_message" = "Fejezze be a fizetést az MB WAY alkalmazásban";
 "primer_form_redirect_mbway_submit_button" = "Fizetés MB WAY-jel";
+"primer_form_redirect_ovo_pending_message" = "Fejezze be a fizetést az OVO alkalmazásban";
+"primer_form_redirect_ovo_submit_button" = "Fizetés OVO-val";
 "primer_form_redirect_otp_code_invalid" = "Adjon meg egy érvényes 6 jegyű kódot";
 "primer_form_redirect_otp_code_required" = "Az OTP kód megadása kötelező";
 "primer_form_redirect_pending_message" = "Fejezze be a fizetést az alkalmazásban";

@@ -16,6 +16,9 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     static let blikOtpLength = 6
     static let defaultDialCode = "+351"
     static let defaultCountryFlag = "🇵🇹"
+    static let ovoDialCode = "+62"
+    // The 2.53.1 OVO rule without the +62.
+    static let ovoNationalNumberPattern = #"^8\d{8,10}$"#
   }
 
   let paymentMethodType: String
@@ -151,6 +154,9 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     case PrimerPaymentMethodType.adyenMBWay.rawValue:
       configureMBWayField()
 
+    case PrimerPaymentMethodType.xenditOvo.rawValue:
+      configureOvoField()
+
     default:
       logger.error(message: "Unsupported form redirect payment method type: \(paymentMethodType)")
       let errorMessage = "Unsupported payment method type: \(paymentMethodType)"
@@ -183,6 +189,15 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     internalState.pendingMessage = CheckoutComponentsStrings.formRedirectMBWayPendingMessage
   }
 
+  // OVO takes Indonesian numbers only, so the prefix does not follow the order country.
+  private func configureOvoField() {
+    let dialCode = Constants.ovoDialCode
+    internalState.fields = [.ovoPhoneField(countryCodePrefix: "\(CountryCode.id.flag) \(dialCode)", dialCode: dialCode)]
+    internalState.pendingMessage = CheckoutComponentsStrings.formRedirectOvoPendingMessage
+  }
+
+  private var isOvo: Bool { paymentMethodType == PrimerPaymentMethodType.xenditOvo.rawValue }
+
   private func filterInput(_ input: String, for fieldType: PrimerFormFieldState.FieldType) -> String {
     let numericOnly = input.filter(\.isNumber)
 
@@ -191,8 +206,15 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
       return String(numericOnly.prefix(Constants.blikOtpLength))
 
     case .phoneNumber:
-      return nationalNumber(from: input, digits: numericOnly)
+      let national = nationalNumber(from: input, digits: numericOnly)
+      return isOvo ? ovoNationalNumber(national) : national
     }
+  }
+
+  /// Indonesian mobile numbers start with 8, so a trunk 0 or a 62 typed without the plus is dropped.
+  private func ovoNationalNumber(_ digits: String) -> String {
+    guard let prefix = ["0", "62"].first(where: { digits.hasPrefix($0 + "8") }) else { return digits }
+    return String(digits.dropFirst(prefix.count))
   }
 
   /// Submit prepends the session's dialling code, so a pasted number that carries the same one drops it here.
@@ -213,12 +235,16 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
       return (false, nil)
     }
 
+    // Submit button is disabled when invalid, so error messages are not needed
+    guard !isOvo else {
+      return (value.range(of: Constants.ovoNationalNumberPattern, options: .regularExpression) != nil, nil)
+    }
+
     let inputType: PrimerInputElementType = switch fieldType {
     case .otpCode: .otp
     case .phoneNumber: .phoneNumber
     }
 
-    // Submit button is disabled when invalid, so error messages are not needed
     let result = validationService.validateField(type: inputType, value: value)
     return (result.isValid, nil)
   }
@@ -279,7 +305,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
         locale: PrimerSettings.current.localeData.localeCode
       )
 
-    case PrimerPaymentMethodType.adyenMBWay.rawValue:
+    case PrimerPaymentMethodType.adyenMBWay.rawValue, PrimerPaymentMethodType.xenditOvo.rawValue:
       let phoneField = internalState.phoneField
       let dialCode = phoneField?.dialCode ?? ""
       let phoneNumber = phoneField?.value ?? ""

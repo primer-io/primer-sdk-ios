@@ -37,6 +37,8 @@ struct FormRedirectScreen: View {
             CheckoutComponentsStrings.payWithBlik
         case PrimerPaymentMethodType.adyenMBWay.rawValue:
             CheckoutComponentsStrings.payWithMBWay
+        case PrimerPaymentMethodType.xenditOvo.rawValue:
+            CheckoutComponentsStrings.payWithOvo
         default:
             CheckoutComponentsStrings.payButton
         }
@@ -175,7 +177,7 @@ private struct FormFieldView: View {
                 config: AccessibilityConfiguration(
                     identifier: accessibilityIdentifier,
                     label: accessibilityLabel,
-                    hint: accessibilityHint,
+                    hint: field.accessibilityHint,
                     value: field.errorMessage,
                     traits: []
                 ),
@@ -238,15 +240,6 @@ private struct FormFieldView: View {
         case .phoneNumber:
             [CheckoutComponentsStrings.a11yFormRedirectPhoneLabel, field.countryCodePrefix]
                 .compactMap { $0 }.joined(separator: ", ")
-        }
-    }
-
-    private var accessibilityHint: String {
-        switch field.fieldType {
-        case .otpCode:
-            CheckoutComponentsStrings.a11yFormRedirectOtpHint
-        case .phoneNumber:
-            CheckoutComponentsStrings.a11yFormRedirectPhoneHint
         }
     }
 }

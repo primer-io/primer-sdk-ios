@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "銀行アプリから6桁のコードを入力してください";
 "accessibility_form_redirect_otp_label" = "6桁のBLIKコード、必須";
 "accessibility_form_redirect_phone_hint" = "MBWayに登録されている電話番号を入力してください";
+"accessibility_form_redirect_ovo_phone_hint" = "OVOに登録されている電話番号を入力してください";
 "accessibility_form_redirect_phone_label" = "電話番号、必須";
 "primer_form_redirect_blik_otp_helper" = "銀行アプリを開いてBLIKコードを生成してください。";
 "primer_form_redirect_blik_otp_label" = "6桁のコード";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "BLIKで支払う";
 "primer_form_redirect_mbway_pending_message" = "MB WAYアプリでお支払いを完了してください";
 "primer_form_redirect_mbway_submit_button" = "MB WAYで支払う";
+"primer_form_redirect_ovo_pending_message" = "OVOアプリでお支払いを完了してください";
+"primer_form_redirect_ovo_submit_button" = "OVOで支払う";
 "primer_form_redirect_otp_code_invalid" = "有効な6桁のコードを入力してください";
 "primer_form_redirect_otp_code_required" = "OTPコードが必要です";
 "primer_form_redirect_pending_message" = "アプリでお支払いを完了してください";

@@ -218,6 +218,104 @@ final class DefaultFormRedirectScopeTests: XCTestCase {
         XCTAssertEqual((mockInteractor.executeSessionInfo as? InputPhonenumberSessionInfo)?.phoneNumber, "+351912345678")
     }
 
+    // MARK: - OVO Tests
+
+    @MainActor
+    func test_init_ovo_configuresIndonesianPhoneField() async throws {
+        let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.ovoPaymentMethodType)
+
+        let state = try await awaitFirst(scope.state)
+        XCTAssertEqual(state.status, .ready)
+        XCTAssertEqual(state.fields.count, 1)
+        XCTAssertEqual(state.fields.first?.fieldType, .phoneNumber)
+        XCTAssertEqual(state.fields.first?.dialCode, "+62")
+        XCTAssertEqual(state.fields.first?.countryCodePrefix, "🇮🇩 +62")
+        XCTAssertEqual(state.pendingMessage, CheckoutComponentsStrings.formRedirectOvoPendingMessage)
+    }
+
+    @MainActor
+    func test_init_eachMethod_setsItsVoiceOverHint() async throws {
+        for (type, hint) in [
+            (FormRedirectTestData.Constants.blikPaymentMethodType, CheckoutComponentsStrings.a11yFormRedirectOtpHint),
+            (FormRedirectTestData.Constants.mbwayPaymentMethodType, CheckoutComponentsStrings.a11yFormRedirectPhoneHint),
+            (FormRedirectTestData.Constants.ovoPaymentMethodType, CheckoutComponentsStrings.a11yFormRedirectOvoPhoneHint)
+        ] {
+            let scope = createScope(paymentMethodType: type)
+
+            let state = try await awaitFirst(scope.state)
+            XCTAssertEqual(state.fields.first?.accessibilityHint, hint, type)
+        }
+    }
+
+    @MainActor
+    func test_updateField_ovo_validNationalNumber_enablesSubmit() async throws {
+        for number in ["812345678", FormRedirectTestData.Constants.validOvoNumber] {
+            let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.ovoPaymentMethodType)
+
+            scope.updateField(.phoneNumber, value: number)
+
+            let state = try await awaitValue(scope.state, matching: { $0.fields.first?.value == number })
+            XCTAssertTrue(state.isSubmitEnabled, number)
+        }
+    }
+
+    @MainActor
+    func test_updateField_ovo_numberNotStartingWith8_isInvalid() async throws {
+        for number in ["71234567890", "812345", "81234567", "812345678901"] {
+            let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.ovoPaymentMethodType)
+
+            scope.updateField(.phoneNumber, value: number)
+
+            let state = try await awaitValue(scope.state, matching: { $0.fields.first?.value == number })
+            XCTAssertFalse(state.isSubmitEnabled, number)
+        }
+    }
+
+    /// Each value is the whole text field after a keystroke or a paste.
+    @MainActor
+    func test_updateField_ovo_dropsTrunkZeroAndCountryCode() async throws {
+        for (typed, national) in [
+            ("0", "0"), ("08", "8"), ("081234567890", "81234567890"),
+            ("6", "6"), ("62", "62"), ("628", "8"), ("6281234567890", "81234567890"),
+            ("+62 812 3456 7890", "81234567890"), ("0062 812 3456 7890", "81234567890"), ("+62 0812 3456 7890", "81234567890")
+        ] {
+            let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.ovoPaymentMethodType)
+
+            scope.updateField(.phoneNumber, value: typed)
+
+            let state = try await awaitValue(scope.state, matching: { $0.fields.first?.value.isEmpty == false })
+            XCTAssertEqual(state.fields.first?.value, national, typed)
+        }
+    }
+
+    @MainActor
+    func test_updateField_mbway_keepsLeadingZeroAndCountryDigits() async throws {
+        for typed in ["0912345678", "62912345678"] {
+            let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.mbwayPaymentMethodType)
+
+            scope.updateField(.phoneNumber, value: typed)
+
+            let state = try await awaitValue(scope.state, matching: { $0.fields.first?.value.isEmpty == false })
+            XCTAssertEqual(state.fields.first?.value, typed)
+        }
+    }
+
+    @MainActor
+    func test_submit_ovo_passesPlus62SessionInfo() async throws {
+        let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.ovoPaymentMethodType)
+        scope.start()
+        scope.updateField(.phoneNumber, value: FormRedirectTestData.Constants.validOvoNumber)
+        _ = try await awaitValue(scope.state, matching: { $0.isSubmitEnabled })
+
+        scope.submit()
+        try await withTimeout(2.0) { [self] in
+            while mockInteractor.executeSessionInfo == nil { await Task.yield() }
+        }
+
+        XCTAssertEqual(mockInteractor.executePaymentMethodType, FormRedirectTestData.Constants.ovoPaymentMethodType)
+        XCTAssertEqual((mockInteractor.executeSessionInfo as? InputPhonenumberSessionInfo)?.phoneNumber, "+6281234567890")
+    }
+
     @MainActor
     func test_updateField_nonExistentFieldType_isIgnored() async throws {
         let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType)

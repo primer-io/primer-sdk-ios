@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Zadejte 6místný kód z vaší bankovní aplikace";
 "accessibility_form_redirect_otp_label" = "6místný BLIK kód, povinné";
 "accessibility_form_redirect_phone_hint" = "Zadejte telefonní číslo registrované v MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Zadejte telefonní číslo registrované v OVO";
 "accessibility_form_redirect_phone_label" = "Telefonní číslo, povinné";
 "primer_form_redirect_blik_otp_helper" = "Otevřete svou bankovní aplikaci a vygenerujte BLIK kód.";
 "primer_form_redirect_blik_otp_label" = "6místný kód";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Zaplatit pomocí BLIK";
 "primer_form_redirect_mbway_pending_message" = "Dokončete platbu v aplikaci MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Zaplatit pomocí MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Dokončete platbu v aplikaci OVO";
+"primer_form_redirect_ovo_submit_button" = "Zaplatit pomocí OVO";
 "primer_form_redirect_otp_code_invalid" = "Zadejte platný 6místný kód";
 "primer_form_redirect_otp_code_required" = "OTP kód je povinný";
 "primer_form_redirect_pending_message" = "Dokončete platbu v aplikaci";

@@ -138,6 +138,32 @@ struct MBWayPaymentMethod: PaymentMethodProtocol {
 }
 
 @available(iOS 15.0, *)
+struct OvoPaymentMethod: PaymentMethodProtocol {
+
+  static let paymentMethodType: String = PrimerPaymentMethodType.xenditOvo.rawValue
+
+  @MainActor
+  static func createScope(
+    checkoutScope: PrimerCheckoutScope,
+    diContainer: any ContainerProtocol
+  ) async throws -> any PrimerPaymentMethodScope {
+    let (scope, context) = try DefaultCheckoutScope.validated(from: checkoutScope)
+    return try await FormRedirectPaymentMethodHelper.createScopeForPaymentMethodType(
+      paymentMethodType,
+      checkoutScope: scope,
+      presentationContext: context,
+      diContainer: diContainer
+    )
+  }
+
+  @MainActor
+  static func createView(checkoutScope: any PrimerCheckoutScope) -> AnyView? {
+    FormRedirectPaymentMethodHelper.createView(checkoutScope: checkoutScope)
+  }
+
+}
+
+@available(iOS 15.0, *)
 enum FormRedirectPaymentMethod {
 
   @MainActor
@@ -151,6 +177,11 @@ enum FormRedirectPaymentMethod {
       forKey: MBWayPaymentMethod.paymentMethodType,
       scopeCreator: MBWayPaymentMethod.createScope,
       viewCreator: MBWayPaymentMethod.createView
+    )
+    PaymentMethodRegistry.shared.register(
+      forKey: OvoPaymentMethod.paymentMethodType,
+      scopeCreator: OvoPaymentMethod.createScope,
+      viewCreator: OvoPaymentMethod.createView
     )
   }
 }
