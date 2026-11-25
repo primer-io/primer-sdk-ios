@@ -25,6 +25,7 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     await ContainerTestHelpers.resetSharedContainer()
     SDKSessionHelper.tearDown()
     PrimerInternal.shared.checkoutSessionId = nil
+    PrimerDelegateProxy.clientSessionObserver = nil
     try await super.tearDown()
   }
 
@@ -521,6 +522,54 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     XCTAssertEqual(sut.phase, .initializing)
     XCTAssertNil(sut.selection)
     XCTAssertNil(sut.cardForm)
+  }
+
+  // MARK: - Live client session
+
+  // Every SDK-sent update ends in this proxy call, so the test drives it without the global token.
+  func test_clientSession_publishesEachDidUpdateFromTheDelegateProxy() async throws {
+    // Given
+    let (sut, task) = try await driveToReady()
+    defer { task.cancel() }
+    let integrationType = PrimerInternal.shared.sdkIntegrationType
+    defer { PrimerInternal.shared.sdkIntegrationType = integrationType }
+    XCTAssertNil(sut.clientSession?.totalAmount)
+    XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === sut)
+
+    // Inside CheckoutComponents the integration type reads either value.
+    for (type, total) in [(PrimerSDKIntegrationType.checkoutComponents, 1100), (.headless, 1200)] {
+      // When
+      PrimerInternal.shared.sdkIntegrationType = type
+      await didUpdateClientSession(totalOrderAmount: total)
+
+      // Then
+      XCTAssertEqual(sut.clientSession?.totalAmount, total, "sdkIntegrationType \(type)")
+    }
+  }
+
+  func test_clientSession_ignoresUpdatesAfterCancel() async throws {
+    // Given
+    let (sut, task) = try await driveToReady()
+    sut.cancel()
+    await task.value
+    XCTAssertNil(PrimerDelegateProxy.clientSessionObserver)
+
+    // When
+    await didUpdateClientSession(totalOrderAmount: 1100)
+
+    // Then
+    XCTAssertNil(sut.clientSession)
+
+    // A late update that still reaches it must not write either.
+    PrimerDelegateProxy.clientSessionObserver = sut
+    await didUpdateClientSession(totalOrderAmount: 1200)
+    XCTAssertNil(sut.clientSession)
+  }
+
+  private func didUpdateClientSession(totalOrderAmount: Int) async {
+    await PrimerDelegateProxy.primerClientSessionDidUpdate(
+      PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: totalOrderAmount))
+    )
   }
 }
 

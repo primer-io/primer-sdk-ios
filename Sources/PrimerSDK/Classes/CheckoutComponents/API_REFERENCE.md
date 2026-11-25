@@ -38,7 +38,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   public enum Phase: Equatable { case initializing, ready }
   @Published public private(set) var phase: Phase
 
-  /// Amount, currency, order, line items, fees and customer. Non-nil from `.ready` onwards.
+  /// Amount, currency, order, line items, fees and customer. Non-nil from `.ready` onwards, and
+  /// republished after each client-session update the SDK makes mid-checkout.
   @Published public private(set) var clientSession: PrimerClientSession?
 
   public var onBeforePaymentCreate: BeforePaymentCreateHandler?
@@ -309,8 +310,9 @@ initializing -> ready -> success | failure -> dismissed
 ```
 
 `.ready` carries a snapshot taken when the checkout initializes, and again after `refresh()`. A
-client-session update triggered mid-checkout (surcharge, billing address) does not re-emit it.
-When switching on this enum, include a `default` case so future additions do not break the build.
+client-session update triggered mid-checkout (surcharge, billing address) does not re-emit it,
+but `PrimerCheckoutSession.clientSession` follows it. When switching on this enum, include a
+`default` case so future additions do not break the build.
 
 ```swift
 public enum PrimerCheckoutState: Equatable {

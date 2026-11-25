@@ -19,6 +19,8 @@ final class AchRepositoryImplTests: XCTestCase {
     override func tearDown() {
         sut = nil
         SDKSessionHelper.tearDown()
+        PrimerAPIConfigurationModule.apiClient = nil
+        PrimerDelegateProxy.clientSessionObserver = nil
         super.tearDown()
     }
 
@@ -200,6 +202,28 @@ final class AchRepositoryImplTests: XCTestCase {
         } catch {
             XCTAssertTrue(error is PrimerError)
         }
+    }
+
+    func test_patchUserDetails_notifiesClientSessionObserver() async throws {
+        // Given
+        sut = makeSUT()
+        setUpACHSession()
+        let apiClient = MockPrimerAPIClient()
+        apiClient.mockedNetworkDelay = 0
+        apiClient.fetchConfigurationWithActionsResult = (TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1100), nil)
+        PrimerAPIConfigurationModule.apiClient = apiClient
+        let observer = MockClientSessionObserver()
+        PrimerDelegateProxy.clientSessionObserver = observer
+
+        // When
+        try await sut.patchUserDetails(
+            firstName: AchTestData.Constants.firstName,
+            lastName: AchTestData.Constants.lastName,
+            emailAddress: AchTestData.Constants.emailAddress
+        )
+
+        // Then
+        XCTAssertEqual(observer.updates.map(\.totalAmount), [1100])
     }
 
     // MARK: - validate — With Token But No Payment Method

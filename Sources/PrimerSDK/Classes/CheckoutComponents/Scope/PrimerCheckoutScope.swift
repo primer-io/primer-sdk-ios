@@ -173,7 +173,8 @@ public enum PrimerCheckoutState: Equatable {
   ///
   /// The payload is a snapshot taken when the checkout initializes, and again after `refresh()`.
   /// A client-session update triggered mid-checkout (surcharge, billing address) does not re-emit
-  /// `.ready`, so the snapshot can go stale.
+  /// `.ready`, so the snapshot can go stale. ``PrimerCheckoutSession/clientSession`` follows those
+  /// updates.
   /// - Parameter clientSession: Amount, currency, order, line items, fees and customer for the
   ///   current session.
   case ready(clientSession: PrimerClientSession)

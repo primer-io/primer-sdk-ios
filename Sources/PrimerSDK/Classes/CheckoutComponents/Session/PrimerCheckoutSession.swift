@@ -33,8 +33,10 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// Client session backing the current checkout — amount, currency, order, line items, fees and
   /// customer. Non-nil from `.ready` onwards, refreshed by `refresh()`, `nil` again after `cancel()`.
   ///
-  /// This is the value the checkout initialized with. A client-session update triggered mid-checkout
-  /// (surcharge, billing address) does not refresh it.
+  /// Publishes the backend's response after every client-session update the SDK makes mid-checkout,
+  /// such as a card network or payment method selection (which can add a surcharge), a billing
+  /// address, or an Apple Pay shipping change. Each update publishes a new value, even when nothing
+  /// in it changed. An update your backend makes on its own needs `refresh()`.
   @Published public private(set) var clientSession: PrimerClientSession?
 
   /// Called before a payment is created. Use the decision handler to provide an idempotency key or
@@ -156,6 +158,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     scope.onShippingOptionChange = onShippingOptionChange
     scope.idempotencyKeyProvider = idempotencyKey
     checkoutScope = scope
+    PrimerDelegateProxy.clientSessionObserver = self
 
     for await checkoutState in scope.state {
       // `cancel()` detaches the scope before its `.dismissed` arrives; this loop must not deliver it
@@ -262,6 +265,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     lastFailureId = nil
     clientSession = nil
     phase = .initializing
+    // A newer session may hold the slot by now.
+    if PrimerDelegateProxy.clientSessionObserver === self { PrimerDelegateProxy.clientSessionObserver = nil }
   }
 
   /// The card-form sub-session, lazily created and cached. Non-nil only once `phase == .ready`.
@@ -317,5 +322,14 @@ public final class PrimerCheckoutSession: ObservableObject {
   private enum Cache {
     static let cardForm = "cardForm"
     static let selection = "selection"
+  }
+}
+
+@available(iOS 15.0, *)
+extension PrimerCheckoutSession: ClientSessionObserver {
+  // During refresh() or after cancel(), the next `.ready` sets the value.
+  func clientSessionDidUpdate(_ clientSession: PrimerClientSession) {
+    guard case .ready = phase, checkoutScope != nil else { return }
+    self.clientSession = clientSession
   }
 }

@@ -77,6 +77,10 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
 
     let updateRequest = ClientSessionUpdateRequest(actions: ClientSessionAction(actions: actions))
     try await achClientSessionService.patchClientSession(with: updateRequest)
+    // Not through the delegate proxy, so headless delegates get no new callbacks.
+    if let configuration = PrimerAPIConfigurationModule.apiConfiguration {
+      PrimerDelegateProxy.clientSessionObserver?.clientSessionDidUpdate(PrimerClientSession(from: configuration))
+    }
   }
 
   func validate() async throws {
