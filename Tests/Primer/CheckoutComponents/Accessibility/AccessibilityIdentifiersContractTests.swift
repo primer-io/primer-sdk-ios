@@ -64,6 +64,13 @@ final class AccessibilityIdentifiersContractTests: XCTestCase {
         (Ids.AdyenKlarna.optionList, "primer_checkout_components_adyen_klarna_option_list"),
         (Ids.AdyenKlarna.backButton, "primer_checkout_components_adyen_klarna_back_button"),
         (Ids.AdyenKlarna.cancelButton, "primer_checkout_components_adyen_klarna_cancel_button"),
+        // BankSelector
+        (Ids.BankSelector.container, "primer_checkout_components_bank_selector_container"),
+        (Ids.BankSelector.title, "primer_checkout_components_bank_selector_title"),
+        (Ids.BankSelector.searchField, "primer_checkout_components_bank_selector_search_field"),
+        (Ids.BankSelector.bankList, "primer_checkout_components_bank_selector_bank_list"),
+        (Ids.BankSelector.backButton, "primer_checkout_components_bank_selector_back_button"),
+        (Ids.BankSelector.cancelButton, "primer_checkout_components_bank_selector_cancel_button"),
         // Klarna
         (Ids.Klarna.container, "primer_checkout_components_klarna_container"),
         (Ids.Klarna.logo, "primer_checkout_components_klarna_logo"),
@@ -164,6 +171,10 @@ final class AccessibilityIdentifiersContractTests: XCTestCase {
         XCTAssertEqual(
             Ids.AdyenKlarna.optionButton("PAY_LATER"),
             "primer_checkout_components_adyen_klarna_option_pay_later_button"
+        )
+        XCTAssertEqual(
+            Ids.BankSelector.bankButton("66"),
+            "primer_checkout_components_bank_selector_bank_66_button"
         )
         XCTAssertEqual(
             Ids.Klarna.categoryButton("PAY_NOW"),

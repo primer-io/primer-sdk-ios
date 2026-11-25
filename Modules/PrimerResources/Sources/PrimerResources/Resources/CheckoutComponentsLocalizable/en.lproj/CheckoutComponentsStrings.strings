@@ -292,5 +292,13 @@
 "primer_adyen_klarna_option_pay_later" = "Pay later";
 "primer_adyen_klarna_option_pay_over_time" = "Pay over time";
 "primer_adyen_klarna_option_pay_now" = "Pay now";
+
+// Bank Selector
+"primer_bank_selector_title" = "Choose your bank";
+"primer_bank_selector_search_placeholder" = "Search bank";
+"primer_bank_selector_no_results" = "No banks found";
+"accessibility_bank_selector_list" = "Banks";
+"accessibility_bank_selector_bank_button" = "Pay with %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direct Debit";
 "accessibility_card_form_billing_address_country_hint" = "Opens a list to select your country";

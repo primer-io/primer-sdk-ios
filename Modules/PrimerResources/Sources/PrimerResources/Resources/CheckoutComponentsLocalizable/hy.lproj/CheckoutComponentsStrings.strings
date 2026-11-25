@@ -286,5 +286,13 @@
 "primer_adyen_klarna_option_pay_later" = "Վճարեք ավելի ուշ";
 "primer_adyen_klarna_option_pay_over_time" = "Վճարեք մասնակի վճարումներով";
 "primer_adyen_klarna_option_pay_now" = "Վճարեք հիմա";
+
+// Bank Selector
+"primer_bank_selector_title" = "Ընտրեք ձեր բանկը";
+"primer_bank_selector_search_placeholder" = "Որոնել բանկ";
+"primer_bank_selector_no_results" = "Բանկեր չեն գտնվել";
+"accessibility_bank_selector_list" = "Բանկեր";
+"accessibility_bank_selector_bank_button" = "Վճարել %@-ով";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Ուղղակի դեբետ";
 "accessibility_card_form_billing_address_country_hint" = "Բացում է ցուցակ ձեր երկիրը ընտրելու համար";

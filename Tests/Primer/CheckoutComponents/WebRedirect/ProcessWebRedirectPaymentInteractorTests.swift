@@ -246,6 +246,22 @@ final class ProcessWebRedirectPaymentInteractorTests: XCTestCase {
         XCTAssertEqual(mockRepository.lastTokenizeSessionInfo?.platform, "IOS")
     }
 
+    // MARK: - Issuer
+
+    func test_execute_withIssuer_tokenizesWithIt() async throws {
+        _ = try await sut.execute(paymentMethodType: PrimerPaymentMethodType.adyenDotPay.rawValue, issuer: "66")
+
+        XCTAssertEqual(mockRepository.lastTokenizeSessionInfo?.issuer, "66")
+        XCTAssertEqual(mockRepository.lastTokenizeSessionInfo?.redirectionUrl, "testapp://payment")
+    }
+
+    func test_execute_withoutIssuer_tokenizesWithoutOne() async throws {
+        _ = try await sut.execute(paymentMethodType: "ADYEN_IDEAL")
+
+        XCTAssertNotNil(mockRepository.lastTokenizeSessionInfo)
+        XCTAssertNil(mockRepository.lastTokenizeSessionInfo?.issuer)
+    }
+
     // MARK: - Merchant Abort Tests
 
     func test_execute_merchantAbortsPayment_throwsMerchantError() async {

@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Betal senere";
 "primer_adyen_klarna_option_pay_over_time" = "Betal over tid";
 "primer_adyen_klarna_option_pay_now" = "Betal nå";
+
+// Bank Selector
+"primer_bank_selector_title" = "Velg banken din";
+"primer_bank_selector_search_placeholder" = "Søk etter bank";
+"primer_bank_selector_no_results" = "Ingen banker funnet";
+"accessibility_bank_selector_list" = "Banker";
+"accessibility_bank_selector_bank_button" = "Betal med %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Avtalegiro";
 "accessibility_card_form_billing_address_country_hint" = "Åpner en liste for å velge land";

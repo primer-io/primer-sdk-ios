@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "გადაიხადე მოგვიანებით";
 "primer_adyen_klarna_option_pay_over_time" = "გადაიხადე განვადებით";
 "primer_adyen_klarna_option_pay_now" = "გადაიხადე ახლა";
+
+// Bank Selector
+"primer_bank_selector_title" = "აირჩიეთ თქვენი ბანკი";
+"primer_bank_selector_search_placeholder" = "ბანკის ძიება";
+"primer_bank_selector_no_results" = "ბანკები ვერ მოიძებნა";
+"accessibility_bank_selector_list" = "ბანკები";
+"accessibility_bank_selector_bank_button" = "გადაიხადეთ %@-ით";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "პირდაპირი დებეტი";
 "accessibility_card_form_billing_address_country_hint" = "ხსნის სიას თქვენი ქვეყნის ასარჩევად";

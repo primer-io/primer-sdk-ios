@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Später zahlen";
 "primer_adyen_klarna_option_pay_over_time" = "In Raten zahlen";
 "primer_adyen_klarna_option_pay_now" = "Jetzt bezahlen";
+
+// Bank Selector
+"primer_bank_selector_title" = "Wählen Sie Ihre Bank";
+"primer_bank_selector_search_placeholder" = "Bank suchen";
+"primer_bank_selector_no_results" = "Keine Banken gefunden";
+"accessibility_bank_selector_list" = "Banken";
+"accessibility_bank_selector_bank_button" = "Mit %@ bezahlen";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Lastschrift";
 "accessibility_card_form_billing_address_country_hint" = "Öffnet eine Liste zur Auswahl Ihres Landes";

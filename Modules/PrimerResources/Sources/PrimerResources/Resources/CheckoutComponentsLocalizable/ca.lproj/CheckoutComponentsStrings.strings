@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Paga més tard";
 "primer_adyen_klarna_option_pay_over_time" = "Paga a terminis";
 "primer_adyen_klarna_option_pay_now" = "Paga ara";
+
+// Bank Selector
+"primer_bank_selector_title" = "Tria el teu banc";
+"primer_bank_selector_search_placeholder" = "Cercar banc";
+"primer_bank_selector_no_results" = "No s'han trobat bancs";
+"accessibility_bank_selector_list" = "Bancs";
+"accessibility_bank_selector_bank_button" = "Paga amb %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Domiciliació bancària";
 "accessibility_card_form_billing_address_country_hint" = "Obre una llista per seleccionar el teu país";

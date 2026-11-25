@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Plătește mai târziu";
 "primer_adyen_klarna_option_pay_over_time" = "Plătește eșalonat";
 "primer_adyen_klarna_option_pay_now" = "Plătește acum";
+
+// Bank Selector
+"primer_bank_selector_title" = "Alegeți banca";
+"primer_bank_selector_search_placeholder" = "Căutați banca";
+"primer_bank_selector_no_results" = "Nu s-au găsit bănci";
+"accessibility_bank_selector_list" = "Bănci";
+"accessibility_bank_selector_bank_button" = "Plătiți cu %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debit direct";
 "accessibility_card_form_billing_address_country_hint" = "Deschide o listă pentru a selecta țara dvs.";

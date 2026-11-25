@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "ادفع لاحقاً";
 "primer_adyen_klarna_option_pay_over_time" = "ادفع بمرور الوقت";
 "primer_adyen_klarna_option_pay_now" = "ادفع الآن";
+
+// Bank Selector
+"primer_bank_selector_title" = "اختر بنكك";
+"primer_bank_selector_search_placeholder" = "ابحث عن البنوك";
+"primer_bank_selector_no_results" = "لم يتم العثور على بنوك";
+"accessibility_bank_selector_list" = "البنوك";
+"accessibility_bank_selector_bank_button" = "الدفع باستخدام %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "الخصم المباشر";
 "accessibility_card_form_billing_address_country_hint" = "يفتح قائمة لاختيار بلدك";

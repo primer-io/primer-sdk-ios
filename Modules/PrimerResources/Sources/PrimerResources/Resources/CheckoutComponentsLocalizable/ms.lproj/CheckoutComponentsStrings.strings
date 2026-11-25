@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Bayar nanti";
 "primer_adyen_klarna_option_pay_over_time" = "Beli sekarang bayar nanti";
 "primer_adyen_klarna_option_pay_now" = "Bayar sekarang";
+
+// Bank Selector
+"primer_bank_selector_title" = "Pilih bank anda";
+"primer_bank_selector_search_placeholder" = "Cari bank";
+"primer_bank_selector_no_results" = "Tiada bank ditemui";
+"accessibility_bank_selector_list" = "Bank";
+"accessibility_bank_selector_bank_button" = "Bayar dengan %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debit Terus";
 "accessibility_card_form_billing_address_country_hint" = "Membuka senarai untuk memilih negara anda";

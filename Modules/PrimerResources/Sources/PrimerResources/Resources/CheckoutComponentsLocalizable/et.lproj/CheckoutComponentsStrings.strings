@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Maksa hiljem";
 "primer_adyen_klarna_option_pay_over_time" = "Maksa järelmaksuga";
 "primer_adyen_klarna_option_pay_now" = "Maksa kohe";
+
+// Bank Selector
+"primer_bank_selector_title" = "Valige oma pank";
+"primer_bank_selector_search_placeholder" = "Otsige panka";
+"primer_bank_selector_no_results" = "Panku ei leitud";
+"accessibility_bank_selector_list" = "Pangad";
+"accessibility_bank_selector_bank_button" = "Maksa %@ abil";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Otsekorraldus";
 "accessibility_card_form_billing_address_country_hint" = "Avab loendi riigi valimiseks";

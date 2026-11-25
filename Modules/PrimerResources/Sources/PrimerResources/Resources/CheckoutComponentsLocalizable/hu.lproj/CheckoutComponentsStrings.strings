@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Későbbi fizetés";
 "primer_adyen_klarna_option_pay_over_time" = "Fizetés idővel";
 "primer_adyen_klarna_option_pay_now" = "Fizetés most";
+
+// Bank Selector
+"primer_bank_selector_title" = "Válassza ki bankját";
+"primer_bank_selector_search_placeholder" = "Bank keresése";
+"primer_bank_selector_no_results" = "Nem található bank";
+"accessibility_bank_selector_list" = "Bankok";
+"accessibility_bank_selector_bank_button" = "Fizetés %@ segítségével";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Csoportos beszedés";
 "accessibility_card_form_billing_address_country_hint" = "Megnyit egy listát az ország kiválasztásához";

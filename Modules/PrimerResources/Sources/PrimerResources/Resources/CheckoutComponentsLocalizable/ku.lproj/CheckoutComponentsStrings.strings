@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Paşê bide";
 "primer_adyen_klarna_option_pay_over_time" = "Bi demê re bide";
 "primer_adyen_klarna_option_pay_now" = "Niha bide";
+
+// Bank Selector
+"primer_bank_selector_title" = "Banka xwe hilbijêre";
+"primer_bank_selector_search_placeholder" = "Li bankê bigere";
+"primer_bank_selector_no_results" = "Tu bank nehat dîtin";
+"accessibility_bank_selector_list" = "Bank";
+"accessibility_bank_selector_bank_button" = "Bi %@ re bidin";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debîta Rasterast";
 "accessibility_card_form_billing_address_country_hint" = "Lîsteyek vedike ji bo hilbijartina welatê te";

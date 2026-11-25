@@ -2228,6 +2228,51 @@ enum CheckoutComponentsStrings {
     default: rawName
     }
   }
+
+  // MARK: - Bank Selector
+
+  static let bankSelectorTitle = NSLocalizedString(
+    "primer_bank_selector_title",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Choose your bank",
+    comment: "Bank selector screen title"
+  )
+
+  static let bankSelectorSearchPlaceholder = NSLocalizedString(
+    "primer_bank_selector_search_placeholder",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Search bank",
+    comment: "Bank selector search field placeholder"
+  )
+
+  static let bankSelectorNoResults = NSLocalizedString(
+    "primer_bank_selector_no_results",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "No banks found",
+    comment: "Message when the bank search returns no results"
+  )
+
+  static let a11yBankSelectorList = NSLocalizedString(
+    "accessibility_bank_selector_list",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Banks",
+    comment: "VoiceOver label for the bank list"
+  )
+
+  static func a11yBankSelectorBankButton(_ bankName: String) -> String {
+    let format = NSLocalizedString(
+      "accessibility_bank_selector_bank_button",
+      tableName: tableName,
+      bundle: .primerResources,
+      value: "Pay with %@",
+      comment: "VoiceOver label for a bank row; the placeholder is the bank name"
+    )
+    return String(format: format, bankName)
+  }
 }
 
 // swiftlint:enable file_length

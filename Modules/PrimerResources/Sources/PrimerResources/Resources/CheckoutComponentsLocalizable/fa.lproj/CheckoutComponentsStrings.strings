@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "بعداً پرداخت کنید";
 "primer_adyen_klarna_option_pay_over_time" = "پرداخت اقساطی";
 "primer_adyen_klarna_option_pay_now" = "همین الان پرداخت کنید";
+
+// Bank Selector
+"primer_bank_selector_title" = "بانک خود را انتخاب کنید";
+"primer_bank_selector_search_placeholder" = "جستجوی بانک";
+"primer_bank_selector_no_results" = "بانکی یافت نشد";
+"accessibility_bank_selector_list" = "بانک‌ها";
+"accessibility_bank_selector_bank_button" = "پرداخت با %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "برداشت مستقیم";
 "accessibility_card_form_billing_address_country_hint" = "فهرستی برای انتخاب کشور شما باز می‌کند";

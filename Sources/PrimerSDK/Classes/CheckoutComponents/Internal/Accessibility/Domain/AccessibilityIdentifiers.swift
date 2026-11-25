@@ -130,6 +130,19 @@ enum AccessibilityIdentifiers {
     }
   }
 
+  enum BankSelector {
+    static let container = "primer_checkout_components_bank_selector_container"
+    static let title = "primer_checkout_components_bank_selector_title"
+    static let searchField = "primer_checkout_components_bank_selector_search_field"
+    static let bankList = "primer_checkout_components_bank_selector_bank_list"
+    static let backButton = "primer_checkout_components_bank_selector_back_button"
+    static let cancelButton = "primer_checkout_components_bank_selector_cancel_button"
+
+    static func bankButton(_ bankId: String) -> String {
+      "primer_checkout_components_bank_selector_bank_\(bankId.lowercased())_button"
+    }
+  }
+
   enum Klarna {
     static let container = "primer_checkout_components_klarna_container"
     static let logo = "primer_checkout_components_klarna_logo"

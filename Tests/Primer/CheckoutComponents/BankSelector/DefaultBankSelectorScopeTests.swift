@@ -1,0 +1,136 @@
+//
+//  DefaultBankSelectorScopeTests.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+@_spi(PrimerInternal) @testable import PrimerCore
+@_spi(PrimerInternal) @testable import PrimerFoundation
+@testable import PrimerSDK
+import XCTest
+
+@available(iOS 15.0, *)
+@MainActor
+final class DefaultBankSelectorScopeTests: XCTestCase {
+
+    private let dotPay = PrimerPaymentMethodType.adyenDotPay.rawValue
+    private var interactor: MockProcessWebRedirectPaymentInteractor!
+    private var repository: MockBankSelectorRepository!
+    private var checkoutScope: DefaultCheckoutScope!
+    private var sut: DefaultBankSelectorScope!
+
+    override func setUp() {
+        super.setUp()
+        interactor = MockProcessWebRedirectPaymentInteractor()
+        repository = MockBankSelectorRepository()
+        let settings = PrimerSettings(paymentMethodOptions: PrimerPaymentMethodOptions(urlScheme: "testapp://payment"))
+        DependencyContainer.register(settings as PrimerSettingsProtocol)
+        checkoutScope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: settings, navigator: CheckoutNavigator())
+        sut = DefaultBankSelectorScope(checkoutScope: checkoutScope, interactor: interactor, repository: repository)
+    }
+
+    override func tearDown() {
+        sut = nil
+        checkoutScope = nil
+        interactor = nil
+        repository = nil
+        SDKSessionHelper.tearDown()
+        super.tearDown()
+    }
+
+    func test_start_fetchesTheBanksOnceAndListsThem() async throws {
+        sut.start()
+        sut.start()
+
+        let state = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+        XCTAssertEqual(state.banks, MockBankSelectorRepository.banks)
+        XCTAssertEqual(repository.fetchBanksCallCount, 1)
+        XCTAssertEqual(repository.lastPaymentMethodType, dotPay)
+    }
+
+    func test_search_ignoresCaseAndDiacritics() async throws {
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+
+        sut.onSearch(query: "slaski")
+        var state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.filteredBanks.map(\.id), ["66"])
+
+        sut.onSearch(query: "BANK")
+        state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.filteredBanks.map(\.id), ["66", "73"])
+
+        sut.onSearch(query: "")
+        state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.filteredBanks, MockBankSelectorRepository.banks)
+    }
+
+    func test_selectBank_paysWithTheBankAsTheIssuer() async throws {
+        interactor.paymentResultToReturn = PaymentResult(paymentId: "pay-123", status: .success)
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+
+        sut.selectBank(MockBankSelectorRepository.banks[0])
+
+        let state = try await awaitValue(sut.state, matching: { $0.status == .success })
+        XCTAssertEqual(state.selectedBank?.id, "66")
+        XCTAssertEqual(interactor.executeCallCount, 1)
+        XCTAssertEqual(interactor.lastPaymentMethodType, dotPay)
+        XCTAssertEqual(interactor.lastIssuer, "66")
+    }
+
+    func test_submit_afterAFailure_paysAgainWithTheSameBank() async throws {
+        interactor.errorToThrow = PrimerError.unknown(message: "declined")
+        sut.selectBank(MockBankSelectorRepository.banks[2])
+        _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
+
+        interactor.errorToThrow = nil
+        interactor.paymentResultToReturn = PaymentResult(paymentId: "pay-123", status: .success)
+        sut.submit()
+
+        _ = try await awaitValue(sut.state, matching: { $0.status == .success })
+        XCTAssertEqual(interactor.executeCallCount, 2)
+        XCTAssertEqual(interactor.lastIssuer, "73")
+    }
+
+    func test_start_fetchFailure_endsInFailure() async throws {
+        repository.fetchBanksResult = .failure(PrimerError.unknown(message: "offline"))
+
+        sut.start()
+
+        _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
+        XCTAssertEqual(interactor.executeCallCount, 0)
+    }
+
+    func test_closingTheBankPage_isNoFailure() async throws {
+        interactor.errorToThrow = PrimerError.cancelled(paymentMethodType: dotPay)
+
+        sut.selectBank(MockBankSelectorRepository.banks[0])
+
+        try await withTimeout(2.0) { [self] in
+            while interactor.executeCallCount < 1 { await Task.yield() }
+        }
+        // why: asserting no failure follows, so give the cancel time to settle
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let state = try await awaitFirst(sut.state)
+        if case .failure = state.status {
+            XCTFail("A closed bank page must not show a failure")
+        }
+        if case let .failure(error, _) = checkoutScope.currentState, case .cancelled = error {
+            XCTFail("A closed bank page must not reach the checkout as a payment error")
+        }
+    }
+
+    func test_start_afterReentry_fetchesAgainWithAClearSearch() async throws {
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+        sut.onSearch(query: "ing")
+
+        sut.prepareForReentry()
+        sut.start()
+
+        let state = try await awaitValue(sut.state, matching: { $0.status == .bankSelection && $0.searchQuery.isEmpty })
+        XCTAssertEqual(repository.fetchBanksCallCount, 2)
+        XCTAssertEqual(state.filteredBanks.count, 3)
+    }
+}

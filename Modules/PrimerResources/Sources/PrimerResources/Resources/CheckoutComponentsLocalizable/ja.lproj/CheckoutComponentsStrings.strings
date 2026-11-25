@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "後で支払う";
 "primer_adyen_klarna_option_pay_over_time" = "分割で支払う";
 "primer_adyen_klarna_option_pay_now" = "今すぐ支払う";
+
+// Bank Selector
+"primer_bank_selector_title" = "銀行を選択";
+"primer_bank_selector_search_placeholder" = "銀行を検索";
+"primer_bank_selector_no_results" = "銀行が見つかりません";
+"accessibility_bank_selector_list" = "銀行";
+"accessibility_bank_selector_bank_button" = "%@で支払う";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "口座振替";
 "accessibility_card_form_billing_address_country_hint" = "国を選択するリストを開きます";

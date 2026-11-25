@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Plati kasnije";
 "primer_adyen_klarna_option_pay_over_time" = "Plati na rate";
 "primer_adyen_klarna_option_pay_now" = "Plati sada";
+
+// Bank Selector
+"primer_bank_selector_title" = "Odaberite svoju banku";
+"primer_bank_selector_search_placeholder" = "Pretražite banku";
+"primer_bank_selector_no_results" = "Nijedna banka nije pronađena";
+"accessibility_bank_selector_list" = "Banke";
+"accessibility_bank_selector_bank_button" = "Platite s %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direktno terećenje";
 "accessibility_card_form_billing_address_country_hint" = "Otvara listu za odabir vaše države";

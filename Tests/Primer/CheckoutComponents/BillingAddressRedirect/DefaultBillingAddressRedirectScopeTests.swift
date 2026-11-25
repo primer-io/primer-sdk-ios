@@ -510,7 +510,7 @@ private final class MockBillingAddressWebRedirectInteractor: ProcessWebRedirectP
   var shouldHold = false
   private var heldExecutions: [CheckedContinuation<Void, Never>] = []
 
-  func execute(paymentMethodType: String) async throws -> PaymentResult {
+  func execute(paymentMethodType: String, issuer: String?) async throws -> PaymentResult {
     executeCallCount += 1
     lastPaymentMethodType = paymentMethodType
     if shouldHold { await withCheckedContinuation { heldExecutions.append($0) } }

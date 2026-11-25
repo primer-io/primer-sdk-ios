@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Плати по-късно";
 "primer_adyen_klarna_option_pay_over_time" = "Плати разсрочено";
 "primer_adyen_klarna_option_pay_now" = "Плати сега";
+
+// Bank Selector
+"primer_bank_selector_title" = "Изберете банката си";
+"primer_bank_selector_search_placeholder" = "Търсене на банка";
+"primer_bank_selector_no_results" = "Няма намерени банки";
+"accessibility_bank_selector_list" = "Банки";
+"accessibility_bank_selector_bank_button" = "Платете с %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Директен дебит";
 "accessibility_card_form_billing_address_country_hint" = "Отваря списък за избор на вашата държава";

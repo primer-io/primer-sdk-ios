@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Magbayad mamaya";
 "primer_adyen_klarna_option_pay_over_time" = "Magbayad sa paglipas ng panahon";
 "primer_adyen_klarna_option_pay_now" = "Magbayad ngayon";
+
+// Bank Selector
+"primer_bank_selector_title" = "Piliin ang iyong bangko";
+"primer_bank_selector_search_placeholder" = "Maghanap ng bangko";
+"primer_bank_selector_no_results" = "Walang nahanap na bangko";
+"accessibility_bank_selector_list" = "Mga bangko";
+"accessibility_bank_selector_bank_button" = "Magbayad gamit ang %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direct Debit";
 "accessibility_card_form_billing_address_country_hint" = "Nagbubukas ng listahan para piliin ang iyong bansa";

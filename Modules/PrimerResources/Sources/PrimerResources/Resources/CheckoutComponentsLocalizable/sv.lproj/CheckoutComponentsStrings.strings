@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Betala senare";
 "primer_adyen_klarna_option_pay_over_time" = "Delbetala";
 "primer_adyen_klarna_option_pay_now" = "Betala nu";
+
+// Bank Selector
+"primer_bank_selector_title" = "Välj din bank";
+"primer_bank_selector_search_placeholder" = "Sök efter bank";
+"primer_bank_selector_no_results" = "Inga banker hittades";
+"accessibility_bank_selector_list" = "Banker";
+"accessibility_bank_selector_bank_button" = "Betala med %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Autogiro";
 "accessibility_card_form_billing_address_country_hint" = "Öppnar en lista för att välja ditt land";
