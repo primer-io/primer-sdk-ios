@@ -43,6 +43,8 @@ final class MockSelectionScopeInternal: PaymentMethodSelectionScopeInternal {
   var vaultedPaymentMethodsStream: AsyncStream<[PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]> {
     vaultStream
   }
+  var vaultedPaymentMethodsError: PrimerError?
+  var vaultedPaymentMethodsErrorStream: AsyncStream<PrimerError?> { AsyncStream { $0.finish() } }
 
   func onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod) { selectedPaymentMethod = paymentMethod }
   func cancel() { cancelCalled = true }

@@ -56,6 +56,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   ) {
     self.checkoutScope = checkoutScope
     self.analyticsInteractor = analyticsInteractor
+    // The vault manager outlives `reload()`, and the session reads the error as soon as this scope exists.
+    checkoutScope.setVaultedPaymentMethodsError(nil)
 
     setupTask = Task { [self] in
       await loadPaymentMethods()
@@ -64,7 +66,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     }
   }
 
-  func refreshVaultedPaymentMethods() async {
+  func refreshVaultedPaymentMethods(reportsFailure: Bool = true) async {
     do {
       guard let container = await DIContainer.current else { return }
       let repository = try await container.resolve(HeadlessRepository.self)
@@ -77,6 +79,9 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
         message: "[Vault] Failed to load vaulted payment methods: \(error.localizedDescription)",
         error: error
       )
+      if reportsFailure {
+        checkoutScope?.setVaultedPaymentMethodsError(error as? PrimerError ?? .underlyingErrors(errors: [error]))
+      }
     }
   }
 
@@ -362,14 +367,24 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   }
 
   var vaultedPaymentMethodsStream: AsyncStream<[PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]> {
+    vaultManagerStream(\.$methods)
+  }
+
+  var vaultedPaymentMethodsError: PrimerError? { checkoutScope?.vaultManager.loadError }
+
+  var vaultedPaymentMethodsErrorStream: AsyncStream<PrimerError?> { vaultManagerStream(\.$loadError) }
+
+  private func vaultManagerStream<Value>(
+    _ publisher: KeyPath<VaultedPaymentMethodManager, Published<Value>.Publisher>
+  ) -> AsyncStream<Value> {
     AsyncStream { continuation in
       guard let vaultManager = checkoutScope?.vaultManager else {
         continuation.finish()
         return
       }
       let task = Task { @MainActor in
-        for await methods in vaultManager.$methods.values {
-          continuation.yield(methods)
+        for await value in vaultManager[keyPath: publisher].values {
+          continuation.yield(value)
         }
         continuation.finish()
       }
@@ -408,7 +423,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
       checkoutScope.setVaultedPaymentMethods(checkoutScope.vaultedPaymentMethods.filter { $0.id != method.id })
       syncSelectedVaultedPaymentMethod()
     }
-    await refreshVaultedPaymentMethods()
+    // The list is already right, so a failed re-fetch is no load error.
+    await refreshVaultedPaymentMethods(reportsFailure: false)
   }
 
 }

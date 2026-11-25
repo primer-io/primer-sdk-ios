@@ -755,6 +755,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     vaultManager.setMethods(methods)
   }
 
+  func setVaultedPaymentMethodsError(_ error: PrimerError?) {
+    vaultManager.setLoadError(error)
+  }
+
   func setSelectedVaultedPaymentMethod(
     _ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?
   ) {

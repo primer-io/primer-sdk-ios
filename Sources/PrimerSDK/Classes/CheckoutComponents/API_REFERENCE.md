@@ -258,6 +258,10 @@ public final class PrimerSelectionSession: ObservableObject {
   /// `delete(_:)` and a delete made on the SDK's saved-methods screen.
   @Published public private(set) var vaultedPaymentMethods: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]
 
+  /// Why the saved methods failed to load, or `nil` while they load and after they load.
+  /// A session without `customer.id` has no saved methods and no error.
+  @Published public private(set) var vaultedPaymentMethodsError: PrimerError?
+
   public func select(_ method: CheckoutPaymentMethod)
   public func cancel()
 
@@ -273,6 +277,13 @@ public final class PrimerSelectionSession: ObservableObject {
 It returns at once and the payment runs on. The outcome arrives through the modifier's
 `onCompletion`. Keep which row looks selected in your own view state. A card that needs CVV
 recapture raises the SDK's CVV screen first, and that screen finishes the payment.
+
+`vaultedPaymentMethodsError` tells a failed load apart from a customer with no saved methods. When the
+load fails, `vaultedPaymentMethods` keeps its value, which is empty on the first load. To retry, call
+`refresh()` on the checkout session: its new selection session clears the error and loads the list again.
+The re-fetch after `delete(_:)` never sets the error. The error does not reach `onCompletion` and does not
+change the checkout state. `PrimerCheckout` and `PrimerCheckoutPresenter` have no `PrimerSelectionSession`,
+so they keep today's behavior: a failed load shows no saved methods.
 
 ---
 

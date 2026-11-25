@@ -16,6 +16,7 @@ final class VaultedPaymentMethodManager: ObservableObject {
 
   @Published private(set) var methods: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod] = []
   @Published private(set) var selectedMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?
+  @Published private(set) var loadError: PrimerError?
 
   /// The saved methods list's edit mode. Kept here because the list screen is rebuilt when the shopper
   /// comes back from the delete confirmation, and Cancel there must leave the list in edit mode.
@@ -43,5 +44,9 @@ final class VaultedPaymentMethodManager: ObservableObject {
 
   func setEditing(_ editing: Bool) {
     isEditing = editing
+  }
+
+  func setLoadError(_ error: PrimerError?) {
+    loadError = error
   }
 }
