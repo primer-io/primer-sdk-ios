@@ -132,6 +132,14 @@ private struct VaultedMethodRowContent: View {
   }
 
   var body: some View {
+    // The fee goes outside the button, whose label VoiceOver reads alone.
+    VStack(spacing: PrimerSpacing.small(tokens: tokens)) {
+      makeRow()
+      SurchargeFeeRow(method: method)
+    }
+  }
+
+  private func makeRow() -> some View {
     Button(action: onSelect) {
       HStack(spacing: PrimerSpacing.medium(tokens: tokens)) {
         if let brandIcon = method.displayData.brandIcon {

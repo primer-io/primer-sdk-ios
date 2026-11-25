@@ -335,11 +335,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// A failed fetch counts as none: the shopper can still pay with the configured method.
   private func fetchVaultedPaymentMethods() async {
-    guard let container = await DIContainer.current,
-          let repository = try? await container.resolve(HeadlessRepository.self),
-          let methods = try? await repository.fetchVaultedPaymentMethods()
-    else { return }
-    setVaultedPaymentMethods(methods)
+    do {
+      guard let container = await DIContainer.current else { return }
+      let repository = try await container.resolve(HeadlessRepository.self)
+      setVaultedPaymentMethods(try await repository.fetchVaultedPaymentMethods())
+    } catch {
+      logger.error(message: "[Vault] Failed to load vaulted payment methods: \(error.localizedDescription)", error: error)
+      setVaultedPaymentMethodsError(error as? PrimerError ?? .underlyingErrors(errors: [error]))
+    }
   }
 
   /// Another configured method or a saved one, so the shopper has somewhere to go back to.
