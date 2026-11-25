@@ -14,7 +14,8 @@ struct NolPayScreen: View {
     let scope: DefaultNolPayScope
 
     @Environment(\.designTokens) private var tokens
-    @State private var nolState = PrimerNolPayState()
+    // Nil until the scope's state arrives, so the first frame never shows a step the scope is not on.
+    @State private var nolState: PrimerNolPayState?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,7 +27,11 @@ struct NolPayScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: PrimerSpacing.large(tokens: tokens)) {
-                    makeContent()
+                    if let nolState {
+                        makeContent(nolState)
+                    } else {
+                        makeProgress()
+                    }
                 }
                 .padding(PrimerSpacing.large(tokens: tokens))
             }
@@ -44,57 +49,57 @@ struct NolPayScreen: View {
     }
 
     @ViewBuilder
-    private func makeContent() -> some View {
-        switch nolState.step {
+    private func makeContent(_ state: PrimerNolPayState) -> some View {
+        switch state.step {
         case .nfcUnavailable:
             makeMessage(CheckoutComponentsStrings.nolPayNfcUnavailable)
         case .phoneNumber:
             makeTitle(CheckoutComponentsStrings.nolPayPhoneTitle)
             NolPayInputField(
                 label: CheckoutComponentsStrings.phoneNumberLabel,
-                text: nolState.phoneNumber,
-                errorMessage: nolState.errorMessage,
+                text: state.phoneNumber,
+                errorMessage: state.errorMessage,
                 identifier: AccessibilityIdentifiers.NolPay.phoneField,
                 keyboardType: .phonePad,
                 contentType: .telephoneNumber,
                 onChange: scope.updatePhoneNumber,
                 onSubmit: scope.submit
             )
-            makeSubmitButton(isEnabled: !nolState.phoneNumber.isEmpty)
+            makeSubmitButton(isEnabled: !state.phoneNumber.isEmpty, isLoading: state.isLoading)
         case .cards:
-            makeCards()
+            makeCards(state)
         case .otp:
-            makeTitle(CheckoutComponentsStrings.nolPayOtpTitle(nolState.phoneNumber))
+            makeTitle(CheckoutComponentsStrings.nolPayOtpTitle(state.phoneNumber))
             NolPayInputField(
                 label: CheckoutComponentsStrings.otpLabel,
-                text: nolState.otpCode,
-                errorMessage: nolState.errorMessage,
+                text: state.otpCode,
+                errorMessage: state.errorMessage,
                 identifier: AccessibilityIdentifiers.NolPay.otpField,
                 keyboardType: .numberPad,
                 contentType: .oneTimeCode,
                 onChange: scope.updateOtpCode,
                 onSubmit: scope.submit
             )
-            makeSubmitButton(isEnabled: !nolState.otpCode.isEmpty)
+            makeSubmitButton(isEnabled: !state.otpCode.isEmpty, isLoading: state.isLoading)
         default:
             makeProgress()
         }
     }
 
     @ViewBuilder
-    private func makeCards() -> some View {
+    private func makeCards(_ state: PrimerNolPayState) -> some View {
         makeTitle(CheckoutComponentsStrings.nolPayCardsTitle)
-        if let errorMessage = nolState.errorMessage {
+        if let errorMessage = state.errorMessage {
             Text(errorMessage)
                 .primerTypography(.body, tokens: tokens)
                 .foregroundColor(CheckoutColors.textNegative(tokens: tokens))
                 .accessibilityIdentifier(AccessibilityIdentifiers.NolPay.errorMessage)
         }
-        if nolState.cards.isEmpty {
+        if state.cards.isEmpty {
             makeMessage(CheckoutComponentsStrings.nolPayNoCards)
         } else {
             VStack(spacing: 0) {
-                ForEach(Array(nolState.cards.enumerated()), id: \.offset) { index, card in
+                ForEach(Array(state.cards.enumerated()), id: \.offset) { index, card in
                     makeCardRow(card, index: index)
                 }
             }
@@ -155,16 +160,16 @@ struct NolPayScreen: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.NolPay.message)
     }
 
-    private func makeSubmitButton(isEnabled: Bool) -> some View {
+    private func makeSubmitButton(isEnabled: Bool, isLoading: Bool) -> some View {
         PrimerCheckoutButton(
             CheckoutComponentsStrings.nolPayContinueButton,
             isEnabled: isEnabled,
-            isLoading: nolState.isLoading,
+            isLoading: isLoading,
             accessibilityConfiguration: .submitButton(
                 identifier: AccessibilityIdentifiers.NolPay.submitButton,
                 title: CheckoutComponentsStrings.nolPayContinueButton,
                 isEnabled: isEnabled,
-                isLoading: nolState.isLoading
+                isLoading: isLoading
             ),
             action: scope.submit
         )
