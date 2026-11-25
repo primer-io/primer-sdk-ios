@@ -234,8 +234,7 @@ extension PrimerSwiftUIBridgeViewController {
     presentationContext: PresentationContext = .direct,
     integrationType: CheckoutComponentsIntegrationType = .uiKit,
     onCompletion: ((PrimerCheckoutState) -> Void)? = nil,
-    onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-    onShippingOptionChange: ShippingOptionChangeHandler? = nil
+    handlers: CheckoutHandlers
   ) -> PrimerSwiftUIBridgeViewController {
 
     let logger = PrimerLogging.shared.logger
@@ -250,8 +249,7 @@ extension PrimerSwiftUIBridgeViewController {
       presentationContext: presentationContext,
       integrationType: integrationType,
       onCompletion: onCompletion,
-      onShippingAddressChange: onShippingAddressChange,
-      onShippingOptionChange: onShippingOptionChange
+      handlers: handlers
     )
 
     // Create bridge controller

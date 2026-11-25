@@ -33,12 +33,11 @@ import SwiftUI
 @MainActor
 public struct PrimerCheckout: View {
 
+  let handlers: CheckoutHandlers
   private let clientToken: String
   private let settings: PrimerSettings
   private let theme: PrimerCheckoutTheme
   private let onCompletion: ((PrimerCheckoutState) -> Void)?
-  private let onShippingAddressChange: ShippingAddressChangeHandler?
-  private let onShippingOptionChange: ShippingOptionChangeHandler?
   @StateObject private var navigator: CheckoutNavigator
   private let presentationContext: PresentationContext
   private let integrationType: CheckoutComponentsIntegrationType
@@ -52,19 +51,25 @@ public struct PrimerCheckout: View {
   ///     while the checkout stays open for a retry. Then `.success` or `.dismissed` exactly once.
   ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address. Default: `nil`
   ///   - onShippingOptionChange: Express Checkout commit of the selected option. Default: `nil`
+  ///   - onBeforePaymentCreate: Called before each payment is created. Answer the decision handler to continue,
+  ///     optionally with an idempotency key, or to abort. Until you answer, the sheet cannot be swiped away. Default: `nil`
   public init(
     clientToken: String,
     primerSettings: PrimerSettings = PrimerSettings(),
     primerTheme: PrimerCheckoutTheme = PrimerCheckoutTheme(),
     onCompletion: ((PrimerCheckoutState) -> Void)? = nil,
     onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-    onShippingOptionChange: ShippingOptionChangeHandler? = nil
+    onShippingOptionChange: ShippingOptionChangeHandler? = nil,
+    onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
   ) {
     self.clientToken = clientToken
     settings = primerSettings
     theme = primerTheme
-    self.onShippingAddressChange = onShippingAddressChange
-    self.onShippingOptionChange = onShippingOptionChange
+    handlers = CheckoutHandlers(
+      onBeforePaymentCreate: onBeforePaymentCreate,
+      onShippingAddressChange: onShippingAddressChange,
+      onShippingOptionChange: onShippingOptionChange
+    )
     self.onCompletion = onCompletion
     _navigator = StateObject(wrappedValue: CheckoutNavigator())
     presentationContext = .fromPaymentSelection
@@ -79,14 +84,12 @@ public struct PrimerCheckout: View {
     presentationContext: PresentationContext,
     integrationType: CheckoutComponentsIntegrationType,
     onCompletion: ((PrimerCheckoutState) -> Void)? = nil,
-    onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-    onShippingOptionChange: ShippingOptionChangeHandler? = nil
+    handlers: CheckoutHandlers
   ) {
     self.clientToken = clientToken
     settings = primerSettings
     theme = primerTheme
-    self.onShippingAddressChange = onShippingAddressChange
-    self.onShippingOptionChange = onShippingOptionChange
+    self.handlers = handlers
     self.onCompletion = onCompletion
     _navigator = StateObject(wrappedValue: navigator)
     self.presentationContext = presentationContext
@@ -101,8 +104,7 @@ public struct PrimerCheckout: View {
       navigator: navigator,
       presentationContext: presentationContext,
       integrationType: integrationType,
-      onShippingAddressChange: onShippingAddressChange,
-      onShippingOptionChange: onShippingOptionChange,
+      handlers: handlers,
       onCompletion: onCompletion
     )
   }
@@ -119,8 +121,7 @@ struct InternalCheckout: View, LogReporter {
   private let navigator: CheckoutNavigator
   private let presentationContext: PresentationContext
   private let integrationType: CheckoutComponentsIntegrationType
-  private let onShippingAddressChange: ShippingAddressChangeHandler?
-  private let onShippingOptionChange: ShippingOptionChangeHandler?
+  private let handlers: CheckoutHandlers
   private let onCompletion: ((PrimerCheckoutState) -> Void)?
 
   @State private var checkoutScope: DefaultCheckoutScope?
@@ -150,8 +151,7 @@ struct InternalCheckout: View, LogReporter {
     navigator: CheckoutNavigator,
     presentationContext: PresentationContext,
     integrationType: CheckoutComponentsIntegrationType,
-    onShippingAddressChange: ShippingAddressChangeHandler?,
-    onShippingOptionChange: ShippingOptionChangeHandler?,
+    handlers: CheckoutHandlers,
     onCompletion: ((PrimerCheckoutState) -> Void)?
   ) {
     self.clientToken = clientToken
@@ -160,8 +160,7 @@ struct InternalCheckout: View, LogReporter {
     self.navigator = navigator
     self.presentationContext = presentationContext
     self.integrationType = integrationType
-    self.onShippingAddressChange = onShippingAddressChange
-    self.onShippingOptionChange = onShippingOptionChange
+    self.handlers = handlers
     self.onCompletion = onCompletion
 
     sdkInitializer = CheckoutSDKInitializer(
@@ -290,8 +289,7 @@ struct InternalCheckout: View, LogReporter {
 
     do {
       let result = try await sdkInitializer.initialize()
-      result.checkoutScope.onShippingAddressChange = onShippingAddressChange
-      result.checkoutScope.onShippingOptionChange = onShippingOptionChange
+      handlers.apply(to: result.checkoutScope)
       checkoutScope = result.checkoutScope
 
       initializationState = .initialized

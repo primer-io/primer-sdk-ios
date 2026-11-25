@@ -136,7 +136,7 @@ struct InlineFlowHost: View, LogReporter {
 /// until its outcome, as in the Drop-in. The gate state lives here because a presented sheet does
 /// not pick up later state of the view that presents it.
 @available(iOS 15.0, *)
-private struct PaymentSwipeLock: ViewModifier {
+struct PaymentSwipeLock: ViewModifier {
   let scope: any CheckoutScopeInternal
   let isProcessing: Bool
   @State private var isAwaitingPaymentDecision = false

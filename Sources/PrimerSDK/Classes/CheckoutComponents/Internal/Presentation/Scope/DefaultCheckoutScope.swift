@@ -14,7 +14,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   @Published private var internalState = PrimerCheckoutState.initializing
   @Published var navigationState = CheckoutNavigationState.loading
-  @Published private var isAwaitingPaymentDecision = false
+  @Published private var isAwaitingPaymentDecision = false {
+    didSet { navigator.isAwaitingPaymentDecision = isAwaitingPaymentDecision }
+  }
   /// How long the merchant may take to answer `onBeforePaymentCreate` before the SDK warns, in nanoseconds.
   var paymentDecisionWarningDelay: UInt64 = 5_000_000_000
 
