@@ -30,6 +30,15 @@ public final class PrimerCheckoutSession: ObservableObject {
 
   @Published public private(set) var phase: Phase = .initializing
 
+  /// The payment method type of the payment in progress, such as `"PAYPAL"`, or `nil` when none is.
+  ///
+  /// Set when a payment starts: after `onBeforePaymentCreate` continues, or right away when it is not
+  /// set. Back to `nil` before `onCompletion` delivers the outcome, when the shopper leaves the payment
+  /// method (for example closes the browser or the Apple Pay sheet), and when the checkout closes.
+  /// Swiping the SDK's sheet away while a payment can still finish, such as a QR code not paid yet,
+  /// also sets it to `nil`; that payment's outcome still arrives through `onCompletion`.
+  @Published public private(set) var processingPaymentMethodType: String?
+
   /// Client session backing the current checkout — amount, currency, order, line items, fees and
   /// customer. Non-nil from `.ready` onwards, refreshed by `refresh()`, `nil` again after `cancel()`.
   ///
@@ -136,6 +145,11 @@ public final class PrimerCheckoutSession: ObservableObject {
     scope.onShippingAddressChange = onShippingAddressChange
     scope.onShippingOptionChange = onShippingOptionChange
     scope.idempotencyKeyProvider = idempotencyKey
+    scope.paymentProcessing.onChange = { [weak self, weak scope] in
+      // A scope `cancel()` let go of must not show its payment on a restarted session.
+      guard let self, checkoutScope === scope else { return }
+      processingPaymentMethodType = $0
+    }
     checkoutScope = scope
 
     for await checkoutState in scope.state {
@@ -223,6 +237,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     initializer = nil
     hasCompleted = false
     clientSession = nil
+    processingPaymentMethodType = nil
     phase = .initializing
   }
 

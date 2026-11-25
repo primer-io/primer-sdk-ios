@@ -865,6 +865,75 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
         return endedBeforeTheAnswer
     }
 
+    // MARK: - paymentProcessing Tests
+
+    func test_invokeBeforePaymentCreate_marksTheMethodProcessingOnlyWhenTheMerchantContinues() async throws {
+        sut = makeSut()
+        let paypal = TestData.PaymentMethodTypes.paypal
+        sut.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation()) }
+        _ = try? await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
+        XCTAssertNil(sut.paymentProcessing.paymentMethodType)
+
+        sut.onBeforePaymentCreate = { _, decide in decide(.continuePaymentCreation()) }
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
+
+        XCTAssertEqual(sut.paymentProcessing.paymentMethodType, paypal)
+    }
+
+    func test_invokeBeforePaymentCreate_withoutAHandler_marksTheMethodProcessing() async throws {
+        sut = makeSut()
+
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.applePay)
+
+        XCTAssertEqual(sut.paymentProcessing.paymentMethodType, TestData.PaymentMethodTypes.applePay)
+    }
+
+    func test_paymentProcessing_endsWithTheOutcomeOrTheCheckoutClosing() async throws {
+        sut = makeSut()
+        let paypal = TestData.PaymentMethodTypes.paypal
+        var changes: [String?] = []
+        sut.paymentProcessing.onChange = { changes.append($0) }
+
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
+        sut.handlePaymentError(PrimerError.unknown(message: "declined"))
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
+        sut.handlePaymentSuccess(makePaymentResult())
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
+        sut.onDismiss()
+
+        XCTAssertEqual(changes, [paypal, nil, paypal, nil, paypal, nil])
+    }
+
+    func test_cancelActivePaymentMethod_endsTheProcessingOnlyWhenTheShopperLeavesTheMethod() async throws {
+        sut = makeSut()
+        let applePay = TestData.PaymentMethodTypes.applePay
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: applePay)
+        XCTAssertEqual(sut.paymentProcessing.paymentMethodType, applePay)
+
+        // The sheet closing over a payment that still runs.
+        sut.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: false)
+        XCTAssertEqual(sut.paymentProcessing.paymentMethodType, applePay)
+
+        sut.cancelActivePaymentMethod(returnToSelection: true)
+        XCTAssertNil(sut.paymentProcessing.paymentMethodType)
+    }
+
+    func test_cancelActivePaymentMethod_duringALaterGate_keepsTheEarlierPaymentProcessing() async throws {
+        sut = makeSut()
+        let applePay = TestData.PaymentMethodTypes.applePay
+        try await sut.invokeBeforePaymentCreate(paymentMethodType: applePay)
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.paypal) }
+        try await waitUntil { decide != nil }
+
+        sut.cancelActivePaymentMethod(returnToSelection: true)
+
+        XCTAssertEqual(sut.paymentProcessing.paymentMethodType, applePay)
+        decide?(.abortPaymentCreation())
+        _ = try? await gate.value
+    }
+
     func test_updateNavigationState_afterTheCheckoutClosed_keepsItClosed() {
         sut = makeSut()
         sut.onDismiss()

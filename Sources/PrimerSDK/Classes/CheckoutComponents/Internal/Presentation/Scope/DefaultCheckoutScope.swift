@@ -102,6 +102,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   var paymentMethodScopeCache: [String: any PrimerPaymentMethodScope] = [:]
 
   let vaultManager = VaultedPaymentMethodManager()
+  let paymentProcessing = PaymentProcessingTracker()
 
   var vaultedPaymentMethods: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod] {
     vaultManager.methods
@@ -607,6 +608,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// - Parameter abandonsMethod: false when only the screen closes and the payment still runs.
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool = true) {
     if abandonsMethod {
+      paymentProcessing.end()
       trackInOrder { await $0.analyticsTracker?.trackMethodLeft(nil, reason: .shopperCancel) }
     }
     if returnToSelection {
@@ -645,6 +647,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     cachedPaymentMethodSelection = nil
     currentPaymentMethodScope = nil
     lastPaymentAttempt = nil
+    paymentProcessing.end()
     paymentMethodScopeCache.removeAll()
 
     navigationObservationTask?.cancel()
@@ -761,7 +764,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
-      return
+      return paymentProcessing.start(paymentMethodType)
     }
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
@@ -779,6 +782,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       // TODO: Refactor to use DI when networking layer is updated to support injected dependencies
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKey ?? idempotencyKeyProvider?()
     }
+    paymentProcessing.start(paymentMethodType)
   }
 
   /// The session reports nothing after the checkout closed or paid, so no payment may start then, as in the Drop-in.
@@ -833,6 +837,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   func handlePaymentSuccess(_ result: PaymentResult) {
+    paymentProcessing.end()
     analyticsTracker?.logPaymentSucceeded()
     hasPaid = true
     updateState(.success(result))
@@ -841,6 +846,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// - Parameter checkoutData: the payment the headless layer created before failing, if any.
   func handlePaymentError(_ error: PrimerError, checkoutData: PrimerCheckoutData? = nil) {
+    paymentProcessing.end()
     // The decline error carries the freshest status, so it wins over the create-time snapshot.
     let checkoutData = error.failedPaymentCheckoutData ?? checkoutData
     analyticsTracker?.logPaymentFailed(error, checkoutData: checkoutData)
