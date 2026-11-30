@@ -10,9 +10,11 @@ struct CardNetworkMenuLayout {
   let gap: CGFloat
   let edgeInset: CGFloat
   let isRightToLeft: Bool
+  let position: CardNetworkSelectorPosition
 
   func frame(below field: CGRect, size: CGSize, in bounds: CGRect) -> CGRect {
-    let preferredX = isRightToLeft ? field.minX : field.maxX - size.width
+    let startsAtLeftEdge = isRightToLeft != (position == .left)
+    let preferredX = startsAtLeftEdge ? field.minX : field.maxX - size.width
     let originX = min(max(preferredX, bounds.minX + edgeInset), bounds.maxX - edgeInset - size.width)
     return CGRect(origin: CGPoint(x: originX, y: field.maxY + gap), size: size)
   }

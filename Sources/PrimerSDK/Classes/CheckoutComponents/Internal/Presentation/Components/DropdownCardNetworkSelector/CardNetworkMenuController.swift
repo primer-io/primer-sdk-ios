@@ -14,13 +14,14 @@ final class CardNetworkMenuController: UIViewController {
   private weak var fieldView: UIView?
   private var window: UIWindow?
 
-  init(menu: CardNetworkMenu, fieldView: UIView) {
+  init(menu: CardNetworkMenu, fieldView: UIView, position: CardNetworkSelectorPosition) {
     self.menu = UIHostingController(rootView: menu)
     menuSize = self.menu.sizeThatFits(in: UIView.layoutFittingExpandedSize)
     layout = CardNetworkMenuLayout(
       gap: PrimerSpacing.xsmall(tokens: menu.tokens),
       edgeInset: PrimerSpacing.large(tokens: menu.tokens),
-      isRightToLeft: menu.layoutDirection == .rightToLeft
+      isRightToLeft: menu.layoutDirection == .rightToLeft,
+      position: position
     )
     self.fieldView = fieldView
     super.init(nibName: nil, bundle: nil)

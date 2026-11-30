@@ -24,6 +24,18 @@ final class CardNetworkMenuLayoutTests: XCTestCase {
         XCTAssertEqual(frame, CGRect(x: 16, y: 148, width: 250, height: 89))
     }
 
+    func test_frame_leftPosition_opensBelowTheFieldStartingAtItsLeftEdge() {
+        let frame = makeLayout(isRightToLeft: false, position: .left).frame(below: field, size: menuSize, in: screen)
+
+        XCTAssertEqual(frame, CGRect(x: 16, y: 148, width: 250, height: 89))
+    }
+
+    func test_frame_leftPositionInRightToLeft_opensBelowTheFieldEndingAtItsRightEdge() {
+        let frame = makeLayout(isRightToLeft: true, position: .left).frame(below: field, size: menuSize, in: screen)
+
+        XCTAssertEqual(frame, CGRect(x: 109, y: 148, width: 250, height: 89))
+    }
+
     func test_frame_narrowFieldAtTheLeftEdge_staysInsideTheScreen() {
         let narrowField = CGRect(x: 16, y: 100, width: 200, height: 44)
 
@@ -40,7 +52,7 @@ final class CardNetworkMenuLayoutTests: XCTestCase {
         XCTAssertEqual(frame.maxX, 359)
     }
 
-    private func makeLayout(isRightToLeft: Bool) -> CardNetworkMenuLayout {
-        CardNetworkMenuLayout(gap: 4, edgeInset: 16, isRightToLeft: isRightToLeft)
+    private func makeLayout(isRightToLeft: Bool, position: CardNetworkSelectorPosition = .right) -> CardNetworkMenuLayout {
+        CardNetworkMenuLayout(gap: 4, edgeInset: 16, isRightToLeft: isRightToLeft, position: position)
     }
 }

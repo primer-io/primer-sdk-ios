@@ -175,7 +175,7 @@ public struct CardFieldContent: View {
 }
 
 /// Co-badged card network selector. A standalone field that renders only when
-/// more than one network is available, reusing the SDK's `DropdownCardNetworkSelector`.
+/// more than one network is available.
 @available(iOS 15.0, *)
 public struct CardNetworkFieldContent: View {
   @ObservedObject var session: PrimerCardFormSession
@@ -199,9 +199,10 @@ public struct CardNetworkFieldContent: View {
 
   public var body: some View {
     if availableNetworks.count > 1 {
-      DropdownCardNetworkSelector(
+      CardNetworkSelector(
         availableNetworks: availableNetworks,
         selectedNetwork: selectedNetwork,
+        options: session.scope.cardFormUIOptions ?? PrimerCardFormUIOptions(),
         onNetworkSelected: nil
       )
     } else {
