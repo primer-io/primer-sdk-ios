@@ -110,6 +110,7 @@ private extension ComponentView {
         .opacity(props.enabled ? 1 : 0.5)
         .disabled(!props.enabled)
         .buttonStyle(.plain)
+        .accessibilityIdentifier(SDUIAccessibilityIdentifier.component(id: componentArgs.fieldID))
     }
     
     func makeBox(props: BoxProps) -> some View {
@@ -169,6 +170,7 @@ private extension ComponentView {
                     text: props.value,
                     autoComplete: props.autoComplete,
                     keyboardType: props.keyboardType,
+                    identifier: SDUIAccessibilityIdentifier.component(id: componentArgs.fieldID),
                     onChange: updateState(with:)
                 )
                 .focused(focusedFieldID, equals: componentArgs.fieldID)
@@ -189,6 +191,7 @@ private extension ComponentView {
 	
     func makeCheckboxView(props: CheckboxProps) -> some View {
         UISwitchRepresentable(isOn: props.selected)
+            .accessibilityIdentifier(SDUIAccessibilityIdentifier.component(id: componentArgs.fieldID))
     }
 	
     func makeRadioButtonView(props: RadioButtonProps) -> some View {
