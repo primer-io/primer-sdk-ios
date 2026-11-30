@@ -120,6 +120,7 @@ final class BackendDrivenCheckoutFlow {
             instructionProvider: session.instructionProvider
         )
         await host.dismissUI()
+        presenter = SDUIPresentingResolver(present: host.presentUI)
         return token
     }
 

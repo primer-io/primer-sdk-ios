@@ -8,6 +8,7 @@
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @_spi(PrimerInternal) @testable import PrimerSDK
+@_spi(PrimerInternal) import PrimerStepResolver
 import XCTest
 
 @MainActor
@@ -76,6 +77,30 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         XCTAssertEqual(provider.paidWithTokenIds, [])
     }
 
+    func testARenderDuringPayAfterSetupMountsTheSchemaAgain() async throws {
+        let sut = try makeSUT()
+        var mounted: SchemaViewModelStandIn?
+        var mountCount = 0
+        var renderDuringPay: TerminalOutcome?
+
+        _ = await sut.run(host: BackendDrivenCheckoutFlow.Host(
+            willCreatePayment: {
+                renderDuringPay = try await PrimerStepResolverRegistry.shared.resolve("ui.render", data: .object([:])).outcome
+            },
+            presentUI: {
+                mountCount += 1
+                let viewModel = SchemaViewModelStandIn()
+                mounted = viewModel
+                PrimerStepResolverRegistry.shared.register(weak: viewModel, for: "ui.render")
+                return true
+            },
+            dismissUI: { mounted = nil }
+        ))
+
+        XCTAssertEqual(renderDuringPay, .success)
+        XCTAssertEqual(mountCount, 2)
+    }
+
     private func makeSUT() throws -> BackendDrivenCheckoutFlow {
         let config = try JSONDecoder().decode(PrimerPaymentMethod.self, from: Data("""
         {"id": "mock_bdc_id", "implementationType": "NATIVE_SDK", "type": "MOCK_BDC", "name": "Mock BDC", "setupStart": "ON_SELECT"}
@@ -94,5 +119,11 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         willCreatePayment: @escaping @MainActor () async throws -> Void = {}
     ) -> BackendDrivenCheckoutFlow.Host {
         BackendDrivenCheckoutFlow.Host(willCreatePayment: willCreatePayment, presentUI: { true }, dismissUI: {})
+    }
+}
+
+private final class SchemaViewModelStandIn: StepResolver, @unchecked Sendable {
+    func resolve(_ data: CodableValue) async throws -> StepResolutionResult {
+        StepResolutionResult(outcome: .success)
     }
 }
