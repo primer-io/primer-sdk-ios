@@ -402,6 +402,28 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         XCTAssertFalse(tracked.contains(.paymentSubmitted))
     }
 
+    func test_payWithVaultedPaymentMethod_cancelledWhileTheMerchantDecides_endsWithoutAnError() async throws {
+        // Given
+        sut = makeSut()
+        let method = makeVaultedPaymentMethod()
+        mockCheckoutScope.setVaultedPaymentMethods([method])
+        mockCheckoutScope.setSelectedVaultedPaymentMethod(method)
+        sut.syncSelectedVaultedPaymentMethod()
+        mockCheckoutScope.updateNavigationState(.paymentMethodSelection)
+        var payment: Task<Void, Never>?
+
+        // When
+        _ = try await cancelWhileTheMerchantDecides(
+            on: mockCheckoutScope,
+            start: { payment = Task { await self.sut.payWithVaultedPaymentMethod() } },
+            cancel: { payment?.cancel() }
+        )
+
+        // Then
+        XCTAssertFalse(sut.currentState.isVaultPaymentLoading)
+        XCTAssertEqual(mockCheckoutScope.currentNavigationState, .paymentMethodSelection)
+    }
+
     func test_payWithVaultedPaymentMethod_tracksProcessingStartedBeforeSubmitted() async throws {
         // Given
         let container = try await ContainerTestHelpers.createTestContainer()

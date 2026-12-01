@@ -252,13 +252,102 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
     }
 
+    // MARK: - Cancellation
+
+    func test_invokeBeforePaymentCreate_cancelledWhileTheMerchantDecides_throwsCancellationError() async throws {
+        // Given
+        let navigator = CheckoutNavigator()
+        let scope = createScope(navigator: navigator)
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+        try await waitUntil { decide != nil }
+
+        // When
+        gate.cancel()
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertFalse(navigator.isAwaitingPaymentDecision)
+        decide?(.abortPaymentCreation())
+    }
+
+    func test_invokeBeforePaymentCreate_decisionAfterCancel_isIgnored() async throws {
+        // Given
+        let scope = createScope()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+        try await waitUntil { decide != nil }
+        gate.cancel()
+        _ = try await outcome(of: gate)
+
+        // When
+        decide?(.continuePaymentCreation(withIdempotencyKey: "late-key"))
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
+    func test_invokeBeforePaymentCreate_alreadyCancelled_doesNotAskTheMerchant() async throws {
+        // Given
+        let scope = createScope()
+        var askCount = 0
+        scope.onBeforePaymentCreate = { _, decisionHandler in
+            askCount += 1
+            decisionHandler(.continuePaymentCreation())
+        }
+
+        // When
+        let gate = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD")
+        }
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(askCount, 0)
+    }
+
+    func test_invokeBeforePaymentCreate_merchantDropsTheHandler_throwsCancellationError() async throws {
+        // Given
+        let scope = createScope()
+        scope.onBeforePaymentCreate = { _, _ in }
+
+        // When
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
+
     // MARK: - Helper
 
-    private func createScope() -> DefaultCheckoutScope {
+    private func createScope(navigator: CheckoutNavigator? = nil) -> DefaultCheckoutScope {
         DefaultCheckoutScope(
             clientToken: "mock_token",
             settings: PrimerSettings(),
-            navigator: CheckoutNavigator()
+            navigator: navigator ?? CheckoutNavigator()
         )
+    }
+
+    /// How the gate ended, or `nil` while it still waits a second later.
+    private func outcome(of gate: Task<Void, Error>) async throws -> Result<Void, Error>? {
+        var outcome: Result<Void, Error>?
+        Task { outcome = await gate.result }
+        try await waitUntil { outcome != nil }
+        return outcome
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(1)
+        while !condition(), Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
     }
 }

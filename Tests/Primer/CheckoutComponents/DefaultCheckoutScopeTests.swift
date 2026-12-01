@@ -762,7 +762,23 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
         try await waitUntil { decide != nil }
 
         sut.onDismiss()
+        var outcome: Result<Void, Error>?
+        Task { outcome = await gate.result }
+        try await waitUntil { outcome != nil }
         decide?(.continuePaymentCreation())
+
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
+
+    func test_invokeBeforePaymentCreate_checkoutClosedRightAfterTheMerchantAnswers_startsNoPayment() async throws {
+        sut = makeSut()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card) }
+        try await waitUntil { decide != nil }
+
+        decide?(.continuePaymentCreation())
+        sut.onDismiss()
 
         do {
             try await gate.value

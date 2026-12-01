@@ -585,6 +585,24 @@ final class DefaultKlarnaScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.tokenizeCallCount, 0)
     }
 
+    @MainActor
+    func test_authorizePayment_checkoutClosedWhileTheMerchantDecides_keepsTheCategoryReady() async throws {
+        // Given
+        let scope = try await makeScopeOnKlarnaScreen()
+        let checkoutScope = try XCTUnwrap(checkoutScope)
+
+        // When
+        let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: scope.authorizePayment, cancel: checkoutScope.onDismiss)
+        decide?(.continuePaymentCreation())
+        await Task.yield()
+
+        // Then
+        let state = try await awaitFirst(scope.state)
+        XCTAssertEqual(state.step, .viewReady)
+        XCTAssertTrue(state.isSelectedOptionReady)
+        XCTAssertEqual(mockInteractor.authorizeCallCount, 0)
+    }
+
     // MARK: - Leaving Klarna's Flow
 
     // Klarna reports Cancel on its consent alert or in its sheet as approved:false.

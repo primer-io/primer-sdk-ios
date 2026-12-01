@@ -97,9 +97,12 @@ final class DefaultPayPalScope: PrimerPayPalScope, ObservableObject, LogReporter
     do {
       // The merchant gate runs before any navigation: `startProcessing()` presents the processing
       // screen, and UIKit drops merchant UI raised from the callback while that transition is live.
-      try await checkoutScope?.invokeBeforePaymentCreate(
-        paymentMethodType: PrimerPaymentMethodType.payPal.rawValue
-      )
+      do {
+        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.payPal.rawValue)
+      } catch is CancellationError {
+        internalState.step = .idle
+        return
+      }
 
       checkoutScope?.startProcessing(payingWith: self)
 

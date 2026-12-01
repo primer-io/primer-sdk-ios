@@ -220,6 +220,28 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
     XCTAssertEqual(state.status, .ready)
   }
 
+  func test_submit_checkoutClosedWhileTheMerchantDecides_keepsTheFormUsable() async throws {
+    // Given
+    let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+    sut = DefaultBillingAddressRedirectScope(
+      paymentMethodType: PrimerPaymentMethodType.adyenAffirm.rawValue,
+      checkoutScope: checkoutScope,
+      processWebRedirectInteractor: mockInteractor
+    )
+    fillValidForm()
+    _ = try await awaitValue(sut.state, matching: { $0.isFormValid })
+
+    // When
+    let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: { self.sut.submit() }, cancel: checkoutScope.onDismiss)
+    decide?(.continuePaymentCreation())
+    await Task.yield()
+
+    // Then
+    let state = await collectFirstState()
+    XCTAssertEqual(state.status, .ready)
+    XCTAssertEqual(mockInteractor.executeCallCount, 0)
+  }
+
   // MARK: - onBack Tests
 
   func test_onBack_fromPaymentSelection_navigatesBack() async {

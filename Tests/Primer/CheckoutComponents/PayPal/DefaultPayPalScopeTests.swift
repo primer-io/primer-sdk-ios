@@ -276,6 +276,26 @@ final class DefaultPayPalScopeTests: XCTestCase {
         mockInteractor.release()
     }
 
+    @MainActor
+    func test_start_checkoutClosedWhileTheMerchantDecides_endsTheAttemptQuietly() async throws {
+        // Given
+        sut = DefaultPayPalScope(checkoutScope: mockCheckoutScope, processPayPalInteractor: mockInteractor)
+
+        // When
+        let decide = try await cancelWhileTheMerchantDecides(
+            on: mockCheckoutScope,
+            start: { self.sut.start() },
+            cancel: mockCheckoutScope.onDismiss
+        )
+        decide?(.continuePaymentCreation())
+        await Task.yield()
+
+        // Then
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.step, .idle)
+        XCTAssertEqual(mockInteractor.executeCallCount, 0)
+    }
+
     // MARK: - Helpers
 
     @MainActor

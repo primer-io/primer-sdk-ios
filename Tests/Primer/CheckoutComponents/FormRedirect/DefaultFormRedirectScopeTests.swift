@@ -475,6 +475,27 @@ final class DefaultFormRedirectScopeTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func test_cancel_whileTheMerchantDecides_startsNoPaymentAndKeepsTheFormUsable() async throws {
+        let checkoutScope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: CheckoutNavigator())
+        let scope = DefaultFormRedirectScope(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            checkoutScope: checkoutScope,
+            processPaymentInteractor: mockInteractor
+        )
+        scope.start()
+        scope.updateField(.otpCode, value: "123456")
+        _ = try await awaitValue(scope.state, matching: { $0.isSubmitEnabled })
+
+        let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: scope.submit, cancel: scope.cancel)
+        decide?(.continuePaymentCreation())
+        await Task.yield()
+
+        let state = try await awaitFirst(scope.state)
+        XCTAssertEqual(state.status, .ready)
+        XCTAssertEqual(mockInteractor.executeCallCount, 0)
+    }
+
     // MARK: - Navigation Tests
 
     @MainActor
