@@ -75,6 +75,14 @@ final class ApplePayUtilsTest: XCTestCase {
         XCTAssertFalse(ApplePayUtils.canMakeApplePayPayments { $0.contains(.eftpos) })
     }
 
+    // The simulator says yes to an empty list, but PassKit rejects a request without networks.
+    func testCannotMakeApplePayPaymentsWithoutAnAllowedApplePayNetwork() {
+        registerApplePayOptions()
+        SDKSessionHelper.updateAllowedCardNetworks(cardNetworks: [.diners])
+
+        XCTAssertFalse(ApplePayUtils.canMakeApplePayPayments { _ in true })
+    }
+
     func testApplePaySupportedPaymentNetworksViaPrimerSettings() {
 
         // w/ CB
