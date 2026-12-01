@@ -383,7 +383,7 @@ PrimerCardForm(submitButton: { session in
 })
 ```
 
-A saved method's fee shows under the row in the SDK's saved-method block and in `VaultedPaymentMethodsDefaults.item`. A saved card's fee follows its bin-data network, the network the SDK selects before paying. No fee shows when the order has a `merchantAmount`.
+A saved method's fee shows under the row in the SDK's saved-method block and in `VaultedPaymentMethodsDefaults.item`. A saved card's fee follows its bin-data network, the network the SDK selects before paying. No fee shows when the order has a `merchantAmount` or the method is backend-driven.
 
 ## Integration Examples
 

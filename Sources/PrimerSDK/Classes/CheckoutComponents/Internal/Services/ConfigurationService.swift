@@ -42,12 +42,14 @@ extension ConfigurationService {
   }
 
   /// `nil` under a merchant amount, as in the card form: that amount is what gets charged.
+  /// `nil` for a backend-driven method too: its payment skips the select action that applies the fee.
   func surcharge(for method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) -> Int? {
-    guard apiConfiguration?.clientSession?.order?.merchantAmount == nil else { return nil }
+    let configs = apiConfiguration?.paymentMethods?.filter { $0.type == method.paymentMethodType } ?? []
+    guard apiConfiguration?.clientSession?.order?.merchantAmount == nil, !configs.contains(where: \.isBackendDriven) else { return nil }
     let surcharge = if method.paymentMethodType == PrimerPaymentMethodType.paymentCard.rawValue {
       NetworkSurchargeExtractor.extractNetworkSurcharges(for: method.paymentMethodType, from: self)?[method.surchargeNetwork]
     } else {
-      apiConfiguration?.paymentMethods?.first { $0.type == method.paymentMethodType }?.surcharge
+      configs.first?.surcharge
     }
     return surcharge.flatMap { $0 > 0 ? $0 : nil }
   }

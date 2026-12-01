@@ -143,7 +143,8 @@ raises the SDK's own CVV screen on submit, so no slot has to make room for that 
 When paying with the method adds a surcharge, the default item shows a "Surcharge fee + €1.50" line under
 the row, as the SDK's own saved-method block does. A card's fee is the one for its bin-data network, the
 network the SDK selects before paying. Other methods use their payment-method surcharge. There is no line when
-the order has a `merchantAmount`. A custom item slot gets no fee line, and no public API exposes the amount.
+the order has a `merchantAmount` or the method is backend-driven. A custom item slot gets no fee line, and no
+public API exposes the amount.
 
 ```swift
 @available(iOS 15.0, *)

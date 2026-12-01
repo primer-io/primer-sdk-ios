@@ -65,11 +65,21 @@ final class ConfigurationServiceSurchargeTests: XCTestCase {
         XCTAssertNil(sut.surcharge(for: try savedPayPal()))
     }
 
+    // Paying with a saved backend-driven method skips the select action that applies the fee.
+    func test_surcharge_savedBackendDrivenMethod_isNil() throws {
+        // Given
+        let sut = makeService(networks: networkFees, payPalFee: 200, payPalImplementation: .backendDriven)
+
+        // Then
+        XCTAssertNil(sut.surcharge(for: try savedPayPal()))
+    }
+
     // MARK: - Helpers
 
     private func makeService(
         networks: [[String: Any]],
         payPalFee: Int? = nil,
+        payPalImplementation: PrimerPaymentMethod.ImplementationType = .nativeSdk,
         merchantAmount: Int? = nil
     ) -> MockConfigurationService {
         let clientSession = ClientSession.APIResponse(
@@ -95,7 +105,7 @@ final class ConfigurationServiceSurchargeTests: XCTestCase {
         )
         let payPal = PrimerPaymentMethod(
             id: TestData.PaymentMethodIds.paypalId,
-            implementationType: .nativeSdk,
+            implementationType: payPalImplementation,
             type: TestData.PaymentMethodTypes.paypal,
             name: TestData.PaymentMethodNames.paypalName,
             processorConfigId: nil,
