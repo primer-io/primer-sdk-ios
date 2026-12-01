@@ -158,7 +158,54 @@ final class NolPayRepositoryImplTests: XCTestCase {
         XCTAssertEqual(result.paymentMethodType, "NOL_PAY")
     }
 
+    func test_createPayment_whenTheCheckoutClosesDuringTokenization_createsNoPayment() async {
+        var created = false
+        paymentService.onCreatePayment = { _ in
+            created = true
+            return Self.paymentResponse(clientToken: Self.nolActionToken())
+        }
+        tokenizationService.onTokenize = { _ in
+            closeCheckout()
+            return .success(Self.tokenData)
+        }
+
+        let error = await paying { _ = try await self.sut.createPayment(cardNumber: "0011223344", phoneNumber: self.phoneNumber) }
+
+        XCTAssertFalse(created)
+        guard case .cancelled = error else { return XCTFail("Expected cancelled, got \(String(describing: error))") }
+    }
+
+    func test_tapAndPolling_afterTheCheckoutCloses_doNotStart() async throws {
+        var resumed = false
+        paymentService.onResumePayment = { _, _ in
+            resumed = true
+            return Self.paymentResponse(clientToken: nil, status: .success)
+        }
+        let payment = try await sut.createPayment(cardNumber: "0011223344", phoneNumber: phoneNumber)
+
+        let tapError = await paying {
+            closeCheckout()
+            try await self.sut.requestPayment(payment, cardNumber: "0011223344")
+        }
+        let completeError = await paying {
+            closeCheckout()
+            _ = try await self.sut.completePayment(payment)
+        }
+
+        XCTAssertTrue(client.calls.isEmpty)
+        XCTAssertFalse(resumed)
+        guard case .cancelled = tapError, case .cancelled = completeError else {
+            return XCTFail("Expected cancelled, got \(String(describing: tapError)) and \(String(describing: completeError))")
+        }
+    }
+
     // MARK: - Helpers
+
+    /// Runs `body` as the checkout's paying task, which `closeCheckout()` cancels as a closing checkout does.
+    private func paying(_ body: @escaping () async throws -> Void) async -> PrimerError? {
+        let task = Task { try await body() }
+        return await primerError { try await task.value }
+    }
 
     private static let tokenData = Response.Body.Tokenization(
         analyticsId: "analytics-1",
@@ -231,6 +278,11 @@ final class NolPayRepositoryImplTests: XCTestCase {
             return PaymentFailure(unwrapping: error).error
         }
     }
+}
+
+/// What `DefaultNolPayScope.checkoutDidClose()` does to the task that pays.
+private func closeCheckout() {
+    withUnsafeCurrentTask { $0?.cancel() }
 }
 
 private final class RedirectRecordingAPIClient: MockPrimerAPIClient {

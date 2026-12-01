@@ -94,6 +94,7 @@ final class NolPayRepositoryImpl: NolPayRepository, LogReporter {
             )
         )
         guard let token = tokenData.token else { throw handled(primerError: .invalidValue(key: "paymentMethodTokenData.token")) }
+        try checkNotCancelled()
 
         let paymentResponse = try await createPaymentService.createPayment(paymentRequest: Request.Body.Payment.Create(token: token))
         let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
@@ -101,12 +102,14 @@ final class NolPayRepositoryImpl: NolPayRepository, LogReporter {
     }
 
     func requestPayment(_ payment: NolPayPayment, cardNumber: String) async throws {
+        try checkNotCancelled()
         try await sdk().requestPayment(cardNumber: cardNumber, transactionNo: payment.transactionNo)
     }
 
     func completePayment(_ payment: NolPayPayment) async throws -> PaymentResult {
         // Reports the tap to the backend, as the legacy flow does, before the outcome is polled.
         _ = try await apiClient.genericAPICall(clientToken: try clientToken(), url: payment.redirectUrl)
+        try checkNotCancelled()
         let polling = pollingModuleFactory(payment.statusUrl)
         pollingModule = polling
         defer { pollingModule = nil }
@@ -163,5 +166,10 @@ final class NolPayRepositoryImpl: NolPayRepository, LogReporter {
     private func clientToken() throws -> DecodedJWTToken {
         guard let token = PrimerAPIConfigurationModule.decodedJWTToken else { throw handled(primerError: .invalidClientToken()) }
         return token
+    }
+
+    // A closed checkout cancels the task that pays, so nothing new starts for a shopper who left.
+    private func checkNotCancelled() throws {
+        guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: Self.paymentMethodType) }
     }
 }

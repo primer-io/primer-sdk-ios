@@ -31,6 +31,8 @@ final class MockNolPayRepository: NolPayRepository {
     var createPaymentResult: Result<NolPayPayment, Error> = .success(payment)
     var requestPaymentError: Error?
     var completePaymentResult: Result<PaymentResult, Error> = .success(PaymentResult(paymentId: "pay_nol", status: .success))
+    var whileCreatingPayment: (@MainActor () -> Void)?
+    var whileCompletingPayment: (@MainActor () -> Void)?
 
     private(set) var calls: [String] = []
     private(set) var validatedNumbers: [String] = []
@@ -63,6 +65,9 @@ final class MockNolPayRepository: NolPayRepository {
     func createPayment(cardNumber: String, phoneNumber: NolPayPhoneNumber) async throws -> NolPayPayment {
         calls.append("createPayment")
         paidCards.append(cardNumber)
+        await whileCreatingPayment?()
+        // As in NolPayRepositoryImpl, a cancelled paying task creates nothing.
+        if Task.isCancelled { throw PrimerError.cancelled(paymentMethodType: "NOL_PAY") }
         return try createPaymentResult.get()
     }
 
@@ -73,6 +78,7 @@ final class MockNolPayRepository: NolPayRepository {
 
     func completePayment(_ payment: NolPayPayment) async throws -> PaymentResult {
         calls.append("completePayment")
+        await whileCompletingPayment?()
         return try completePaymentResult.get()
     }
 

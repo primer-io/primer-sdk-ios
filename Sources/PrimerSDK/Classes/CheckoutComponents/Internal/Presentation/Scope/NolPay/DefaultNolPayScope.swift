@@ -109,6 +109,8 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
     }
 
     func checkoutDidClose() {
+        // The repository checks this task before it creates, taps or polls.
+        task?.cancel()
         repository.cancelPolling()
     }
 
@@ -192,9 +194,12 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
                 return try await repository.completePayment(payment)
             }
 
+            // A closed checkout gets no outcome.
+            guard !Task.isCancelled else { return }
             internalState.step = .success
             checkoutScope.handlePaymentSuccess(result)
         } catch {
+            guard !Task.isCancelled else { return }
             let failure = PaymentFailure(unwrapping: error)
             if case .cancelled = failure.error {
                 logger.debug(message: "Nol Pay payment cancelled")
