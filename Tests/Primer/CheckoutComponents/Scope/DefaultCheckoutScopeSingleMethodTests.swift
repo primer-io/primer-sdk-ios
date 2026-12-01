@@ -14,29 +14,40 @@ import XCTest
 @MainActor
 final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
 
-    private let interactor = MockProcessWebRedirectPaymentInteractor()
+    private let repository = MockWebRedirectRepository()
     private let ideal = Mocks.PaymentMethods.adyenIDealPaymentMethod
     private var sut: DefaultCheckoutScope!
+    private var integrationType: PrimerSDKIntegrationType?
 
     override func setUp() async throws {
         try await super.setUp()
         await ContainerTestHelpers.resetSharedContainer()
+        // The shared core asks the merchant before it creates a payment, and only CheckoutComponents answers itself.
+        integrationType = PrimerInternal.shared.sdkIntegrationType
+        PrimerInternal.shared.sdkIntegrationType = .checkoutComponents
+        // A redirect needs a return URL scheme.
+        DependencyContainer.register(
+            PrimerSettings(paymentMethodOptions: PrimerPaymentMethodOptions(urlScheme: "testapp://payment")) as PrimerSettingsProtocol
+        )
     }
 
     override func tearDown() async throws {
         sut = nil
+        PrimerInternal.shared.sdkIntegrationType = integrationType
         SDKSessionHelper.tearDown()
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
         await ContainerTestHelpers.resetSharedContainer()
         try await super.tearDown()
     }
 
     func test_launch_withOnlyAWebRedirectMethod_startsTheRedirect() async throws {
+        repository.tokenizeResult = .failure(TestError.unknown)
         sut = try await makeSettledScope(paymentMethods: [ideal])
 
         await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
 
-        XCTAssertEqual(interactor.executeCallCount, 1)
-        XCTAssertEqual(interactor.lastPaymentMethodType, ideal.type)
+        XCTAssertEqual(repository.tokenizeCallCount, 1)
+        XCTAssertEqual(repository.lastTokenizePaymentMethodType, ideal.type)
         XCTAssertNotEqual(sut.navigationState, .paymentMethod(ideal.type))
     }
 
@@ -50,14 +61,14 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod, ideal])
 
         XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
-        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(repository.tokenizeCallCount, 0)
     }
 
     func test_inlineLaunch_withOnlyAWebRedirectMethod_staysOnTheListWithoutStartingIt() async throws {
         sut = try await makeSettledScope(paymentMethods: [ideal], isInlineFlow: true)
 
         XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
-        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(repository.tokenizeCallCount, 0)
     }
 
     // The merchant decides on the loading screen, before the redirect's own screen opens.
@@ -97,12 +108,9 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration
         )
-        _ = try await container.register(ProcessWebRedirectPaymentInteractor.self)
-            .asSingleton()
-            .with { [interactor] _ in interactor }
         _ = try await container.register(WebRedirectRepository.self)
             .asSingleton()
-            .with { _ in MockWebRedirectRepository() }
+            .with { [repository] _ in repository }
         await DIContainer.setContainer(container)
 
         let scope = DefaultCheckoutScope(
