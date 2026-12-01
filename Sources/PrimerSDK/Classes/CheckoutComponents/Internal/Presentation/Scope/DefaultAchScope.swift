@@ -360,6 +360,8 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       return
     }
 
+    checkoutScope.isCompletingPayment = true
+    defer { checkoutScope.isCompletingPayment = false }
     await analyticsInteractor?.trackProcessingStarted(PrimerPaymentMethodType.stripeAch.rawValue)
     await analyticsInteractor?.trackSubmitted(PrimerPaymentMethodType.stripeAch.rawValue)
 

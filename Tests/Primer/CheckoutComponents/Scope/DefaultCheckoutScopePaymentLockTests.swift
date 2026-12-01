@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import PassKit
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @testable import PrimerSDK
@@ -156,7 +157,130 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(qrScope.startCallCount, 1)
     }
 
+    // MARK: - After a swipe, Apple Pay and ACH run on and block; a QR code and backend-driven methods do not
+
+    func test_newPayment_afterASwipeDuringAnAuthorizedApplePayPayment_waitsForItsOutcome() async throws {
+        sut.onBeforePaymentCreate = nil
+        let held = HeldPayment()
+        let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
+        _ = try await container.register(ProcessApplePayPaymentInteractor.self).asSingleton().with { _ in held }
+        await DIContainer.setContainer(container)
+        let presenter = MockApplePayPresentationManager()
+        presenter.onPresent = { _, delegate in
+            Task { @MainActor in
+                delegate.paymentAuthorizationController?(ImmediatelyDismissedSheet(), didAuthorizePayment: SharedMockPKPayment(), handler: { _ in })
+            }
+            return .success(())
+        }
+        let applePay = DefaultApplePayScope(
+            checkoutScope: sut,
+            applePayPresentationManager: presenter,
+            clientSessionActionsFactory: { MockClientSessionActionsModule() },
+            applePayRequestFactory: { _ in
+                ApplePayRequest(
+                    currency: Currency(code: "GBP", decimalDigits: 2),
+                    merchantIdentifier: ApplePayTestData.Constants.merchantIdentifier,
+                    countryCode: .gb,
+                    items: []
+                )
+            }
+        )
+        let method = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
+        sut.paymentMethodScopeCache[method.type] = applePay
+        sut.handlePaymentMethodSelection(method)
+        applePay.submit()
+        await held.waitUntilStarted()
+
+        try await assertSwipeBlocksANewPaymentUntil(held)
+    }
+
+    func test_newPayment_afterASwipeDuringAnAchPaymentAfterTheMandate_waitsForItsOutcome() async throws {
+        sut.onBeforePaymentCreate = nil
+        let held = HeldPayment()
+        let interactor = MockProcessAchPaymentInteractor.withFullSuccessFlow()
+        interactor.onCompletePayment = { _ in try await held.run() }
+        let ach = DefaultAchScope(checkoutScope: sut, processAchInteractor: interactor)
+        let method = InternalPaymentMethod(id: "ach", type: PrimerPaymentMethodType.stripeAch.rawValue, name: "ACH")
+        sut.paymentMethodScopeCache[method.type] = ach
+        sut.handlePaymentMethodSelection(method)
+        _ = try await awaitValue(ach.state) { $0.step == .userDetailsCollection }
+        ach.submitUserDetails()
+        _ = try await awaitValue(ach.state) { $0.step == .bankAccountCollection }
+        ach.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
+        _ = try await awaitValue(ach.state) { $0.step == .mandateAcceptance }
+        ach.acceptMandate()
+        await held.waitUntilStarted()
+
+        try await assertSwipeBlocksANewPaymentUntil(held)
+    }
+
+    // The shopper gave up on the code, and a QR wait can last minutes.
+    func test_newPayment_afterASwipeOnAWaitingQRCode_starts() async throws {
+        sut.onBeforePaymentCreate = nil
+        let held = HeldPayment()
+        let interactor = MockProcessQRCodePaymentInteractor()
+        interactor.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
+        interactor.onPollAndComplete = { try await held.run() }
+        sut.paymentMethodScopeCache[qrMethod.type] = DefaultQRCodeScope(checkoutScope: sut, interactor: interactor, paymentMethodType: qrMethod.type)
+        sut.handlePaymentMethodSelection(qrMethod)
+        await held.waitUntilStarted()
+
+        try await assertSwipeLetsANewPaymentStart(before: held)
+    }
+
+    func test_newPayment_afterASwipeDuringABackendDrivenFlow_starts() async throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("Backend-driven methods need iOS 16") }
+        sut.onBeforePaymentCreate = nil
+        let held = HeldPayment()
+        let config = PrimerPaymentMethod(
+            id: "mock_bdc_id", implementationType: .nativeSdk, type: "MOCK_BDC", name: "Mock BDC",
+            processorConfigId: "pid", surcharge: nil, options: nil, displayMetadata: nil
+        )
+        SDKSessionHelper.setUp(withPaymentMethods: [config])
+        sut.paymentMethodScopeCache[config.type] = DefaultBackendDrivenScope(paymentMethodType: config.type, checkoutScope: sut) {
+            BackendDrivenCheckoutFlow(
+                config: $0,
+                makeOrchestrator: { _ in try await held.run() },
+                makeInstructionProvider: { _ in MockBDCInstructionProvider([]) }
+            )
+        }
+        sut.handlePaymentMethodSelection(InternalPaymentMethod(id: "mock_bdc_id", type: config.type, name: "Mock BDC"))
+        await held.waitUntilStarted()
+
+        try await assertSwipeLetsANewPaymentStart(before: held)
+    }
+
     // MARK: - Helpers
+
+    /// What `InlineFlowHost` does when the shopper swipes its sheet away.
+    private func swipeTheSheetAway() {
+        sut.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: sut.currentNavigationState != .processing)
+    }
+
+    private func assertSwipeBlocksANewPaymentUntil(_ held: HeldPayment, line: UInt = #line) async throws {
+        swipeTheSheetAway()
+        sut.handlePaymentMethodSelection(card)
+        XCTAssertEqual(cardScope.startCallCount, 0, "A new payment started while the first one ran", line: line)
+
+        held.end()
+        try await waitForTheFailure()
+        sut.handlePaymentMethodSelection(card)
+        XCTAssertEqual(cardScope.startCallCount, 1, "No new payment after the first one ended", line: line)
+    }
+
+    private func assertSwipeLetsANewPaymentStart(before held: HeldPayment, line: UInt = #line) async throws {
+        swipeTheSheetAway()
+        sut.handlePaymentMethodSelection(card)
+        XCTAssertEqual(cardScope.startCallCount, 1, line: line)
+        XCTAssertEqual(sut.navigationState, .paymentMethod(card.type), line: line)
+
+        held.end()
+        try await waitForTheFailure()
+    }
+
+    private func waitForTheFailure() async throws {
+        try await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
+    }
 
     private func makeVaultedPaymentMethod(id: String) -> PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {
         // swiftlint:disable:next force_try
@@ -181,5 +305,34 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
     private func settle() async {
         for _ in 0 ..< 5 { await Task.yield() }
         try? await Task.sleep(nanoseconds: 100_000_000)
+    }
+}
+
+/// Keeps a payment step in flight until the test ends it, then fails it.
+@available(iOS 15.0, *)
+private final class HeldPayment: ProcessApplePayPaymentInteractor, Sendable {
+    private let started = AsyncStream<Void>.makeStream()
+    private let release = AsyncStream<Void>.makeStream()
+
+    func run<T>() async throws -> T {
+        started.continuation.yield()
+        for await _ in release.stream {}
+        throw TestError.unknown
+    }
+
+    func execute(payment _: PKPayment) async throws -> PaymentResult { try await run() }
+
+    func waitUntilStarted() async {
+        for await _ in started.stream { return }
+    }
+
+    func end() { release.continuation.finish() }
+}
+
+/// Calls back at once, because the coordinator resumes only inside the dismiss completion.
+@available(iOS 15.0, *)
+private final class ImmediatelyDismissedSheet: PKPaymentAuthorizationController {
+    override func dismiss(completion: (() -> Void)? = nil) {
+        completion?()
     }
 }

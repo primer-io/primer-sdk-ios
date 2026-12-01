@@ -665,8 +665,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return true
   }
 
+  /// True while Apple Pay after authorization or ACH after the mandate completes a payment, which a sheet swipe does not stop.
+  var isCompletingPayment = false
+
   /// A payment that runs cannot be stopped, so nothing may start another one or navigate away from it.
-  var isPaymentInProgress: Bool { navigationState == .processing }
+  var isPaymentInProgress: Bool { navigationState == .processing || isCompletingPayment }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
     guard !isPaymentInProgress else { return logger.debug(message: "Ignoring \(method.type) while a payment runs") }

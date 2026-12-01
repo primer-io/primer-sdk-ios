@@ -172,6 +172,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
         with: applePayRequest,
         presentationManager: applePayPresentationManager
       )
+      checkoutScope?.isCompletingPayment = true
+      defer { checkoutScope?.isCompletingPayment = false }
       let applePay = PrimerPaymentMethodType.applePay.rawValue
       await analyticsInteractor?.trackProcessingStarted(applePay)
       await analyticsInteractor?.trackSubmitted(applePay)
