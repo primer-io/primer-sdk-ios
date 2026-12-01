@@ -110,6 +110,47 @@ final class FlowScreenFactoryCompletionTests: XCTestCase {
     )
   }
 
+  // MARK: - Multibanco voucher screen
+
+  func test_multibancoVoucher_successScreenEnabled_staysPastTheAutoDismiss() async {
+    let recorder = await render(.success(multibancoResult), successScreen: true, errorScreen: true, timeout: AnimationConstants.autoDismissDelay + 1)
+
+    XCTAssertTrue(recorder.statesWhileShown.isEmpty)
+  }
+
+  func test_multibancoVoucher_removedBeforeDone_completesOnceWithTheVoucher() async {
+    let recorder = await render(.success(multibancoResult), successScreen: true, errorScreen: true)
+
+    XCTAssertTrue(recorder.statesWhileShown.isEmpty)
+    XCTAssertEqual(recorder.states.count, 1)
+    guard case let .success(received) = recorder.states.first else {
+      return XCTFail("Expected .success, got \(String(describing: recorder.states.first))")
+    }
+    XCTAssertEqual(received.status, .pending)
+    XCTAssertEqual((received.additionalInfo as? MultibancoCheckoutAdditionalInfo)?.reference, "123 456 789")
+  }
+
+  func test_multibancoVoucher_successScreenDisabled_completesAtOnceWithTheVoucher() async {
+    let recorder = await render(.success(multibancoResult), successScreen: false, errorScreen: true)
+
+    XCTAssertEqual(recorder.states.count, 1)
+    guard case let .success(received) = recorder.states.first else {
+      return XCTFail("Expected .success, got \(String(describing: recorder.states.first))")
+    }
+    XCTAssertEqual((received.additionalInfo as? MultibancoCheckoutAdditionalInfo)?.reference, "123 456 789")
+  }
+
+  private var multibancoResult: PaymentResult {
+    PaymentResult(
+      paymentId: TestData.PaymentIds.success,
+      status: .pending,
+      amount: 1000,
+      currencyCode: "EUR",
+      paymentMethodType: "ADYEN_MULTIBANCO",
+      additionalInfo: MultibancoCheckoutAdditionalInfo(expiresAt: "Jan 1, 2050 at 10:00", entity: "12345", reference: "123 456 789")
+    )
+  }
+
   // MARK: - Harness sanity
 
   /// Guards the harness itself: if appearance callbacks never fire in this host, the positive tests

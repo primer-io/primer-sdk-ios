@@ -116,8 +116,8 @@ struct FlowScreenFactory: LogReporter {
 
   @ViewBuilder
   private func makeSuccessView(result: PaymentResult) -> some View {
-    if scope.isSuccessScreenEnabled, let voucher = result.additionalInfo as? XenditCheckoutVoucherAdditionalInfo {
-      RetailOutletsVoucherScreen(voucher: voucher) {
+    if scope.isSuccessScreenEnabled, let voucher = makeVoucherContent(for: result) {
+      VoucherScreen(content: voucher) {
         logger.info(message: "Voucher screen done, calling completion callback")
         onCompletion?(.success(result))
       }
@@ -133,6 +133,15 @@ struct FlowScreenFactory: LogReporter {
         logger.debug(message: "[CheckoutComponents] Success screen disabled - auto-dismissing")
         Task { @MainActor in onCompletion?(.success(result)) }
       }
+    }
+  }
+
+  private func makeVoucherContent(for result: PaymentResult) -> VoucherContent? {
+    result.additionalInfo.flatMap { voucher in
+      let configuration = try? DIContainer.currentSync?.resolveSync(ConfigurationService.self)
+      // The payment's own amount, else the session amount that the Drop-in shows.
+      let amount = (result.amount ?? configuration?.amount).flatMap { configuration?.formattedAmount($0) }
+      return VoucherContent(voucher: voucher, formattedAmount: amount)
     }
   }
 

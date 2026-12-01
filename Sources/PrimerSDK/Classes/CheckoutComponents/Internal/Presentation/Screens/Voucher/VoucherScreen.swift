@@ -1,5 +1,5 @@
 //
-//  RetailOutletsVoucherScreen.swift
+//  VoucherScreen.swift
 //
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
@@ -12,8 +12,8 @@ import UIKit
 /// Shown on the success route instead of the success screen: the payment is still unpaid, so the
 /// screen stays until the shopper taps Done or the sheet closes.
 @available(iOS 15.0, *)
-struct RetailOutletsVoucherScreen: View {
-  let voucher: XenditCheckoutVoucherAdditionalInfo
+struct VoucherScreen: View {
+  let content: VoucherContent
   let onDone: () -> Void
 
   @Environment(\.designTokens) private var tokens
@@ -23,41 +23,34 @@ struct RetailOutletsVoucherScreen: View {
 
   var body: some View {
     VStack(spacing: PrimerSpacing.large(tokens: tokens)) {
-      Text(CheckoutComponentsStrings.retailOutletsVoucherTitle(voucher.retailerName))
+      Text(content.title)
         .primerTypography(.titleXLarge, tokens: tokens)
         .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
         .multilineTextAlignment(.center)
         .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier(AccessibilityIdentifiers.RetailOutlets.voucherTitle)
+        .accessibilityIdentifier(content.identifiers.title)
 
-      VStack(spacing: PrimerSpacing.xsmall(tokens: tokens)) {
-        Text(CheckoutComponentsStrings.retailOutletsVoucherCodeLabel)
-          .primerTypography(.bodyMedium, tokens: tokens)
-          .foregroundColor(CheckoutColors.textSecondary(tokens: tokens))
-        Text(voucher.couponCode)
-          .primerTypography(.titleXLarge, tokens: tokens)
-          .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
-          .textSelection(.enabled)
-          .accessibilityIdentifier(AccessibilityIdentifiers.RetailOutlets.voucherCode)
-      }
+      ForEach(content.fields, id: \.identifier, content: makeField)
 
       PrimerCheckoutButton(
-        isCopied ? CheckoutComponentsStrings.retailOutletsVoucherCopied : CheckoutComponentsStrings.retailOutletsVoucherCopy,
+        isCopied ? content.copiedTitle : content.copyTitle,
         style: .outlined,
         accessibilityConfiguration: AccessibilityConfiguration(
-          identifier: AccessibilityIdentifiers.RetailOutlets.copyButton,
-          label: CheckoutComponentsStrings.retailOutletsVoucherCopy,
+          identifier: content.identifiers.copyButton,
+          label: content.copyTitle,
           traits: [.isButton]
         ),
-        action: copyCode
+        action: copy
       )
 
       VStack(spacing: PrimerSpacing.xsmall(tokens: tokens)) {
-        Text(CheckoutComponentsStrings.retailOutletsVoucherExpires(voucher.expiresAt))
-          .primerTypography(.bodyLarge, tokens: tokens)
-          .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
-          .accessibilityIdentifier(AccessibilityIdentifiers.RetailOutlets.voucherExpiry)
-        Text(CheckoutComponentsStrings.retailOutletsVoucherInstructions)
+        if let expiry = content.expiry {
+          Text(expiry)
+            .primerTypography(.bodyLarge, tokens: tokens)
+            .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
+            .accessibilityIdentifier(content.identifiers.expiry)
+        }
+        Text(content.instructions)
           .primerTypography(.bodyMedium, tokens: tokens)
           .foregroundColor(CheckoutColors.textSecondary(tokens: tokens))
       }
@@ -66,7 +59,7 @@ struct RetailOutletsVoucherScreen: View {
       PrimerCheckoutButton(
         CheckoutComponentsStrings.doneButton,
         accessibilityConfiguration: AccessibilityConfiguration(
-          identifier: AccessibilityIdentifiers.RetailOutlets.doneButton,
+          identifier: content.identifiers.doneButton,
           label: CheckoutComponentsStrings.doneButton,
           traits: [.isButton]
         ),
@@ -78,12 +71,25 @@ struct RetailOutletsVoucherScreen: View {
     .background(CheckoutColors.background(tokens: tokens))
     // Without a container element the identifier propagates to every child and hides theirs.
     .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(AccessibilityIdentifiers.RetailOutlets.voucherContainer)
+    .accessibilityIdentifier(content.identifiers.container)
     .onAppear {
       bridgeController?.invalidateContentSize()
     }
     // A swipe on the merchant's sheet skips Done, and the success screen still reports then.
     .onDisappear(perform: finish)
+  }
+
+  private func makeField(_ field: VoucherContent.Field) -> some View {
+    VStack(spacing: PrimerSpacing.xsmall(tokens: tokens)) {
+      Text(field.label)
+        .primerTypography(.bodyMedium, tokens: tokens)
+        .foregroundColor(CheckoutColors.textSecondary(tokens: tokens))
+      Text(field.value)
+        .primerTypography(.titleXLarge, tokens: tokens)
+        .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
+        .textSelection(.enabled)
+        .accessibilityIdentifier(field.identifier)
+    }
   }
 
   private func finish() {
@@ -92,9 +98,9 @@ struct RetailOutletsVoucherScreen: View {
     onDone()
   }
 
-  private func copyCode() {
-    UIPasteboard.general.string = voucher.couponCode
+  private func copy() {
+    UIPasteboard.general.string = content.copyText
     isCopied = true
-    UIAccessibility.post(notification: .announcement, argument: CheckoutComponentsStrings.retailOutletsVoucherCopied)
+    UIAccessibility.post(notification: .announcement, argument: content.copiedTitle)
   }
 }

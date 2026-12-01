@@ -25,6 +25,7 @@ final class ComposableContainer: LogReporter {
     await registerInteractors()
     await registerPaymentInteractors()
     try await registerData()
+    await registerVoucherRepositories()
 
     try await validateCriticalDependencies()
 
@@ -296,12 +297,6 @@ extension ComposableContainer {
         .with { _ in AdyenKlarnaRepositoryImpl() }
     }
 
-    await guardedRegister(RetailOutletsRepository.self) {
-      _ = try await container.register(RetailOutletsRepository.self)
-        .asTransient()
-        .with { _ in await RetailOutletsRepositoryImpl() }
-    }
-
     await guardedRegister(AchRepository.self) {
       _ = try await container.register(AchRepository.self)
         .asTransient()
@@ -324,6 +319,20 @@ extension ComposableContainer {
       _ = try await container.register(QRCodeRepository.self)
         .asTransient()
         .with { _ in QRCodeRepositoryImpl() }
+    }
+  }
+
+  fileprivate func registerVoucherRepositories() async {
+    await guardedRegister(RetailOutletsRepository.self) {
+      _ = try await container.register(RetailOutletsRepository.self)
+        .asTransient()
+        .with { _ in await RetailOutletsRepositoryImpl() }
+    }
+
+    await guardedRegister(MultibancoRepository.self) {
+      _ = try await container.register(MultibancoRepository.self)
+        .asTransient()
+        .with { _ in MultibancoRepositoryImpl() }
     }
   }
 
