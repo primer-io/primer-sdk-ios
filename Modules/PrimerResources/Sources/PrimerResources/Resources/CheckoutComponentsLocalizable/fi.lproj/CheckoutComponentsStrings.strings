@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopioi koodi";
 "primer_retail_outlets_voucher_copied" = "Maksukoodi kopioitu";
 
+// Multibanco
+"primer_multibanco_title" = "Maksa Multibancolla";
+"primer_multibanco_step_1" = "1. Maksutiedot sisältävä tosite luodaan.";
+"primer_multibanco_step_2" = "2. Mene Multibanco-pankkiautomaatille, valitse maksutavaksi Multibanco ja syötä maksutiedot.";
+"primer_multibanco_step_3" = "3. Kirjaudu verkkopankkiisi ja maksa tilisiirrolla maksutietojen avulla.";
+"primer_multibanco_confirm_button" = "Vahvista ja maksa";
+"primer_multibanco_voucher_instructions" = "Suorita maksu pankkiautomaatilla tai verkkopankissa.";
+"primer_multibanco_voucher_expires" = "Vanhenee %@";
+"primer_multibanco_voucher_entity" = "Entiteetti";
+"primer_multibanco_voucher_reference" = "Viite";
+"primer_multibanco_voucher_amount" = "Summa";
+"primer_multibanco_voucher_copy" = "Kopioi maksutiedot";
+"primer_multibanco_voucher_copied" = "Maksutiedot kopioitu";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Suoraveloitus";
 "accessibility_card_form_billing_address_country_hint" = "Avaa luettelon maasi valitsemiseksi";

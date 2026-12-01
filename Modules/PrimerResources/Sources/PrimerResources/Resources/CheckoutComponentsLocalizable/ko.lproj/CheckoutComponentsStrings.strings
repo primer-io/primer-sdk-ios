@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "코드 복사";
 "primer_retail_outlets_voucher_copied" = "결제 코드가 복사되었습니다";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco로 결제";
+"primer_multibanco_step_1" = "1. 결제 정보가 담긴 바우처가 생성됩니다.";
+"primer_multibanco_step_2" = "2. Multibanco ATM에서 결제 수단으로 Multibanco를 선택하고 결제 정보를 입력하세요.";
+"primer_multibanco_step_3" = "3. 온라인 뱅킹에 로그인하여 결제 정보로 계좌 이체 결제를 하세요.";
+"primer_multibanco_confirm_button" = "확인 후 결제";
+"primer_multibanco_voucher_instructions" = "ATM 또는 온라인 뱅킹으로 결제해 주세요.";
+"primer_multibanco_voucher_expires" = "만료: %@";
+"primer_multibanco_voucher_entity" = "기관";
+"primer_multibanco_voucher_reference" = "참조 번호";
+"primer_multibanco_voucher_amount" = "금액";
+"primer_multibanco_voucher_copy" = "결제 정보 복사";
+"primer_multibanco_voucher_copied" = "결제 정보가 복사되었습니다";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "자동 이체";
 "accessibility_card_form_billing_address_country_hint" = "국가를 선택하는 목록을 엽니다";

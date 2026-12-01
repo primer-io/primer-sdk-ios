@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "کوڈ کاپی کریں";
 "primer_retail_outlets_voucher_copied" = "ادائیگی کوڈ کاپی ہو گیا";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco سے ادائیگی کریں";
+"primer_multibanco_step_1" = "1. ادائیگی کی تفصیلات کے ساتھ ایک واؤچر بنایا جائے گا۔";
+"primer_multibanco_step_2" = "2. کسی Multibanco اے ٹی ایم پر جائیں، Multibanco ادائیگی کا طریقہ منتخب کریں اور ادائیگی کی تفصیلات درج کریں۔";
+"primer_multibanco_step_3" = "3. ادائیگی کی تفصیلات کے ساتھ بینک ٹرانسفر سے ادائیگی کرنے کے لیے اپنے آن لائن بینک اکاؤنٹ میں لاگ ان کریں۔";
+"primer_multibanco_confirm_button" = "ادائیگی کی تصدیق کریں";
+"primer_multibanco_voucher_instructions" = "براہ کرم اے ٹی ایم پر یا آن لائن بینکنگ کے ذریعے ادائیگی کریں۔";
+"primer_multibanco_voucher_expires" = "میعاد ختم: %@";
+"primer_multibanco_voucher_entity" = "ادارہ";
+"primer_multibanco_voucher_reference" = "حوالہ نمبر";
+"primer_multibanco_voucher_amount" = "رقم";
+"primer_multibanco_voucher_copy" = "ادائیگی کی تفصیلات کاپی کریں";
+"primer_multibanco_voucher_copied" = "ادائیگی کی تفصیلات کاپی ہو گئیں";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "ڈائریکٹ ڈیبٹ";
 "accessibility_card_form_billing_address_country_hint" = "آپ کا ملک منتخب کرنے کے لیے ایک فہرست کھولتا ہے";

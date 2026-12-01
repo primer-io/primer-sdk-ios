@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Sao chép mã";
 "primer_retail_outlets_voucher_copied" = "Đã sao chép mã thanh toán";
 
+// Multibanco
+"primer_multibanco_title" = "Thanh toán bằng Multibanco";
+"primer_multibanco_step_1" = "1. Một phiếu thanh toán chứa thông tin thanh toán sẽ được tạo.";
+"primer_multibanco_step_2" = "2. Đến một cây ATM Multibanco, chọn phương thức thanh toán Multibanco và nhập thông tin thanh toán.";
+"primer_multibanco_step_3" = "3. Đăng nhập vào ngân hàng trực tuyến để thanh toán bằng chuyển khoản ngân hàng với thông tin thanh toán.";
+"primer_multibanco_confirm_button" = "Xác nhận để thanh toán";
+"primer_multibanco_voucher_instructions" = "Vui lòng thanh toán tại cây ATM hoặc qua ngân hàng trực tuyến.";
+"primer_multibanco_voucher_expires" = "Hết hạn vào %@";
+"primer_multibanco_voucher_entity" = "Đơn vị";
+"primer_multibanco_voucher_reference" = "Số tham chiếu";
+"primer_multibanco_voucher_amount" = "Số tiền";
+"primer_multibanco_voucher_copy" = "Sao chép thông tin thanh toán";
+"primer_multibanco_voucher_copied" = "Đã sao chép thông tin thanh toán";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Ghi nợ trực tiếp";
 "accessibility_card_form_billing_address_country_hint" = "Mở danh sách để chọn quốc gia của bạn";

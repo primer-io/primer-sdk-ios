@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopiera kod";
 "primer_retail_outlets_voucher_copied" = "Betalningskoden har kopierats";
 
+// Multibanco
+"primer_multibanco_title" = "Betala med Multibanco";
+"primer_multibanco_step_1" = "1. En voucher med betalningsuppgifter skapas.";
+"primer_multibanco_step_2" = "2. Gå till en Multibanco-bankomat, välj betalningsmetoden Multibanco och ange betalningsuppgifterna.";
+"primer_multibanco_step_3" = "3. Logga in på din internetbank för att betala med banköverföring med hjälp av betalningsuppgifterna.";
+"primer_multibanco_confirm_button" = "Bekräfta för att betala";
+"primer_multibanco_voucher_instructions" = "Gör betalningen i en bankomat eller via internetbanken.";
+"primer_multibanco_voucher_expires" = "Går ut %@";
+"primer_multibanco_voucher_entity" = "Enhet";
+"primer_multibanco_voucher_reference" = "Referens";
+"primer_multibanco_voucher_amount" = "Belopp";
+"primer_multibanco_voucher_copy" = "Kopiera betalningsuppgifter";
+"primer_multibanco_voucher_copied" = "Betalningsuppgifterna har kopierats";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Autogiro";
 "accessibility_card_form_billing_address_country_hint" = "Öppnar en lista för att välja ditt land";

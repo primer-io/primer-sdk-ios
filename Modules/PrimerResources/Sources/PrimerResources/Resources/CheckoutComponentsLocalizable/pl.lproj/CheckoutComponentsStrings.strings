@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopiuj kod";
 "primer_retail_outlets_voucher_copied" = "Skopiowano kod płatności";
 
+// Multibanco
+"primer_multibanco_title" = "Zapłać przez Multibanco";
+"primer_multibanco_step_1" = "1. Zostanie utworzony voucher z danymi do płatności.";
+"primer_multibanco_step_2" = "2. Udaj się do bankomatu Multibanco, wybierz metodę płatności Multibanco i wprowadź dane do płatności.";
+"primer_multibanco_step_3" = "3. Zaloguj się do bankowości internetowej, aby zapłacić przelewem bankowym, korzystając z danych do płatności.";
+"primer_multibanco_confirm_button" = "Potwierdź, aby zapłacić";
+"primer_multibanco_voucher_instructions" = "Dokonaj płatności w bankomacie lub przez bankowość internetową.";
+"primer_multibanco_voucher_expires" = "Ważne do %@";
+"primer_multibanco_voucher_entity" = "Numer podmiotu";
+"primer_multibanco_voucher_reference" = "Numer referencyjny";
+"primer_multibanco_voucher_amount" = "Kwota";
+"primer_multibanco_voucher_copy" = "Skopiuj dane do płatności";
+"primer_multibanco_voucher_copied" = "Skopiowano dane do płatności";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Polecenie zapłaty";
 "accessibility_card_form_billing_address_country_hint" = "Otwiera listę do wyboru kraju";

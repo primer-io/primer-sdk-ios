@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "कोड कॉपी करें";
 "primer_retail_outlets_voucher_copied" = "भुगतान कोड कॉपी किया गया";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco से भुगतान करें";
+"primer_multibanco_step_1" = "1. भुगतान विवरण के साथ एक वाउचर बनाया जाएगा।";
+"primer_multibanco_step_2" = "2. किसी Multibanco ATM पर जाएं, Multibanco भुगतान विधि चुनें और भुगतान विवरण दर्ज करें।";
+"primer_multibanco_step_3" = "3. भुगतान विवरण का उपयोग करके बैंक ट्रांसफ़र से भुगतान करने के लिए अपने ऑनलाइन बैंक खाते में लॉग इन करें।";
+"primer_multibanco_confirm_button" = "भुगतान की पुष्टि करें";
+"primer_multibanco_voucher_instructions" = "कृपया ATM पर या ऑनलाइन बैंकिंग से भुगतान करें।";
+"primer_multibanco_voucher_expires" = "%@ को समाप्त होगा";
+"primer_multibanco_voucher_entity" = "संस्था";
+"primer_multibanco_voucher_reference" = "संदर्भ";
+"primer_multibanco_voucher_amount" = "राशि";
+"primer_multibanco_voucher_copy" = "भुगतान विवरण कॉपी करें";
+"primer_multibanco_voucher_copied" = "भुगतान विवरण कॉपी किया गया";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "डायरेक्ट डेबिट";
 "accessibility_card_form_billing_address_country_hint" = "आपका देश चुनने के लिए एक सूची खोलता है";

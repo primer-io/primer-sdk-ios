@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopēt kodu";
 "primer_retail_outlets_voucher_copied" = "Maksājuma kods nokopēts";
 
+// Multibanco
+"primer_multibanco_title" = "Maksāt ar Multibanco";
+"primer_multibanco_step_1" = "1. Tiks izveidots kupons ar maksājuma informāciju.";
+"primer_multibanco_step_2" = "2. Dodieties uz Multibanco bankomātu, izvēlieties maksājuma veidu Multibanco un ievadiet maksājuma informāciju.";
+"primer_multibanco_step_3" = "3. Piesakieties internetbankā, lai samaksātu ar bankas pārskaitījumu, izmantojot maksājuma informāciju.";
+"primer_multibanco_confirm_button" = "Apstiprināt un maksāt";
+"primer_multibanco_voucher_instructions" = "Lūdzu, veiciet maksājumu bankomātā vai internetbankā.";
+"primer_multibanco_voucher_expires" = "Derīgs līdz %@";
+"primer_multibanco_voucher_entity" = "Pakalpojuma sniedzējs";
+"primer_multibanco_voucher_reference" = "Atsauce";
+"primer_multibanco_voucher_amount" = "Summa";
+"primer_multibanco_voucher_copy" = "Kopēt maksājuma informāciju";
+"primer_multibanco_voucher_copied" = "Maksājuma informācija nokopēta";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Tiešais debets";
 "accessibility_card_form_billing_address_country_hint" = "Atver sarakstu valsts atlasei";

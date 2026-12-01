@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kodu kopyalayın";
 "primer_retail_outlets_voucher_copied" = "Ödəniş kodu kopyalandı";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco ilə ödəyin";
+"primer_multibanco_step_1" = "1. Ödəniş məlumatları olan vauçer yaradılacaq.";
+"primer_multibanco_step_2" = "2. Multibanco bankomatına gedin, Multibanco ödəniş üsulunu seçin və ödəniş məlumatlarını daxil edin.";
+"primer_multibanco_step_3" = "3. Ödəniş məlumatlarından istifadə edərək bank köçürməsi ilə ödəmək üçün onlayn bank hesabınıza daxil olun.";
+"primer_multibanco_confirm_button" = "Ödənişi təsdiqləyin";
+"primer_multibanco_voucher_instructions" = "Zəhmət olmasa, ödənişi bankomatda və ya onlayn bankçılıq vasitəsilə edin.";
+"primer_multibanco_voucher_expires" = "Bitmə vaxtı: %@";
+"primer_multibanco_voucher_entity" = "Qurum";
+"primer_multibanco_voucher_reference" = "İstinad";
+"primer_multibanco_voucher_amount" = "Məbləğ";
+"primer_multibanco_voucher_copy" = "Ödəniş məlumatlarını kopyalayın";
+"primer_multibanco_voucher_copied" = "Ödəniş məlumatları kopyalandı";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Birbaşa Debet";
 "accessibility_card_form_billing_address_country_hint" = "Ölkənizi seçmək üçün siyahı açır";

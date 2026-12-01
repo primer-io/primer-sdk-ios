@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopírovať kód";
 "primer_retail_outlets_voucher_copied" = "Platobný kód bol skopírovaný";
 
+// Multibanco
+"primer_multibanco_title" = "Zaplatiť cez Multibanco";
+"primer_multibanco_step_1" = "1. Vytvorí sa poukaz s platobnými údajmi.";
+"primer_multibanco_step_2" = "2. Choďte k bankomatu Multibanco, vyberte spôsob platby Multibanco a zadajte platobné údaje.";
+"primer_multibanco_step_3" = "3. Prihláste sa do internetového bankovníctva a zaplaťte bankovým prevodom pomocou platobných údajov.";
+"primer_multibanco_confirm_button" = "Potvrdiť a zaplatiť";
+"primer_multibanco_voucher_instructions" = "Zaplaťte v bankomate alebo cez internetové bankovníctvo.";
+"primer_multibanco_voucher_expires" = "Platnosť do %@";
+"primer_multibanco_voucher_entity" = "Subjekt";
+"primer_multibanco_voucher_reference" = "Referencia";
+"primer_multibanco_voucher_amount" = "Suma";
+"primer_multibanco_voucher_copy" = "Kopírovať platobné údaje";
+"primer_multibanco_voucher_copied" = "Platobné údaje boli skopírované";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Inkaso";
 "accessibility_card_form_billing_address_country_hint" = "Otvorí zoznam na výber vašej krajiny";

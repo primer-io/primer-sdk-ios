@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopiér kode";
 "primer_retail_outlets_voucher_copied" = "Betalingskoden er kopieret";
 
+// Multibanco
+"primer_multibanco_title" = "Betal med Multibanco";
+"primer_multibanco_step_1" = "1. Der oprettes en voucher med betalingsoplysninger.";
+"primer_multibanco_step_2" = "2. Gå til en Multibanco-hæveautomat, vælg betalingsmetoden Multibanco, og indtast betalingsoplysningerne.";
+"primer_multibanco_step_3" = "3. Log ind i din netbank for at betale med bankoverførsel ved hjælp af betalingsoplysningerne.";
+"primer_multibanco_confirm_button" = "Bekræft for at betale";
+"primer_multibanco_voucher_instructions" = "Foretag betalingen i en hæveautomat eller via netbank.";
+"primer_multibanco_voucher_expires" = "Udløber %@";
+"primer_multibanco_voucher_entity" = "Enhed";
+"primer_multibanco_voucher_reference" = "Reference";
+"primer_multibanco_voucher_amount" = "Beløb";
+"primer_multibanco_voucher_copy" = "Kopiér betalingsoplysninger";
+"primer_multibanco_voucher_copied" = "Betalingsoplysningerne er kopieret";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Betalingsservice";
 "accessibility_card_form_billing_address_country_hint" = "Åbner en liste for at vælge dit land";

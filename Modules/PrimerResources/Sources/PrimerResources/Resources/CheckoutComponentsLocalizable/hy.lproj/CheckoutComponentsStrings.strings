@@ -294,5 +294,19 @@
 "primer_retail_outlets_voucher_copy" = "Պատճենել կոդը";
 "primer_retail_outlets_voucher_copied" = "Վճարման կոդը պատճենվեց";
 
+// Multibanco
+"primer_multibanco_title" = "Վճարել Multibanco-ով";
+"primer_multibanco_step_1" = "1. Կստեղծվի վաուչեր՝ վճարման տվյալներով։";
+"primer_multibanco_step_2" = "2. Գնացեք Multibanco բանկոմատ, ընտրեք Multibanco վճարման եղանակը և մուտքագրեք վճարման տվյալները։";
+"primer_multibanco_step_3" = "3. Մուտք գործեք ձեր առցանց բանկային հաշիվ՝ վճարման տվյալներով բանկային փոխանցմամբ վճարելու համար։";
+"primer_multibanco_confirm_button" = "Հաստատել և վճարել";
+"primer_multibanco_voucher_instructions" = "Խնդրում ենք վճարել բանկոմատում կամ առցանց բանկինգի միջոցով։";
+"primer_multibanco_voucher_expires" = "Ժամկետը լրանում է %@";
+"primer_multibanco_voucher_entity" = "Կազմակերպություն";
+"primer_multibanco_voucher_reference" = "Հղման համար";
+"primer_multibanco_voucher_amount" = "Գումար";
+"primer_multibanco_voucher_copy" = "Պատճենել վճարման տվյալները";
+"primer_multibanco_voucher_copied" = "Վճարման տվյալները պատճենվեցին";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Ուղղակի դեբետ";
 "accessibility_card_form_billing_address_country_hint" = "Բացում է ցուցակ ձեր երկիրը ընտրելու համար";

@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Copia el codi";
 "primer_retail_outlets_voucher_copied" = "S'ha copiat el codi de pagament";
 
+// Multibanco
+"primer_multibanco_title" = "Pagar amb Multibanco";
+"primer_multibanco_step_1" = "1. Es crearà un val amb les dades de pagament.";
+"primer_multibanco_step_2" = "2. Aneu a un caixer automàtic Multibanco, seleccioneu el mètode de pagament Multibanco i introduïu les dades de pagament.";
+"primer_multibanco_step_3" = "3. Inicieu la sessió a la vostra banca en línia per pagar per transferència bancària amb les dades de pagament.";
+"primer_multibanco_confirm_button" = "Confirmeu per pagar";
+"primer_multibanco_voucher_instructions" = "Feu el pagament en un caixer automàtic o mitjançant la banca en línia.";
+"primer_multibanco_voucher_expires" = "Caduca el %@";
+"primer_multibanco_voucher_entity" = "Entitat";
+"primer_multibanco_voucher_reference" = "Referència";
+"primer_multibanco_voucher_amount" = "Import";
+"primer_multibanco_voucher_copy" = "Copia les dades de pagament";
+"primer_multibanco_voucher_copied" = "S'han copiat les dades de pagament";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Domiciliació bancària";
 "accessibility_card_form_billing_address_country_hint" = "Obre una llista per seleccionar el teu país";

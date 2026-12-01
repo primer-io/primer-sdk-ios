@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopeeri kood";
 "primer_retail_outlets_voucher_copied" = "Maksekood kopeeritud";
 
+// Multibanco
+"primer_multibanco_title" = "Maksa Multibancoga";
+"primer_multibanco_step_1" = "1. Luuakse makseandmetega kviitung.";
+"primer_multibanco_step_2" = "2. Minge Multibanco pangaautomaadi juurde, valige makseviisiks Multibanco ja sisestage makseandmed.";
+"primer_multibanco_step_3" = "3. Logige sisse oma internetipanka, et maksta makseandmetega pangaülekandega.";
+"primer_multibanco_confirm_button" = "Kinnita ja maksa";
+"primer_multibanco_voucher_instructions" = "Tehke makse pangaautomaadis või internetipangas.";
+"primer_multibanco_voucher_expires" = "Aegub %@";
+"primer_multibanco_voucher_entity" = "Asutus";
+"primer_multibanco_voucher_reference" = "Viitenumber";
+"primer_multibanco_voucher_amount" = "Summa";
+"primer_multibanco_voucher_copy" = "Kopeeri makseandmed";
+"primer_multibanco_voucher_copied" = "Makseandmed kopeeritud";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Otsekorraldus";
 "accessibility_card_form_billing_address_country_hint" = "Avab loendi riigi valimiseks";

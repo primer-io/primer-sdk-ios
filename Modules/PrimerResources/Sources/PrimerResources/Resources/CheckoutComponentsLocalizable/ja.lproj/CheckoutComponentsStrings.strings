@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "コードをコピー";
 "primer_retail_outlets_voucher_copied" = "お支払いコードをコピーしました";
 
+// Multibanco
+"primer_multibanco_title" = "Multibancoで支払う";
+"primer_multibanco_step_1" = "1. お支払い情報が記載されたバウチャーが作成されます。";
+"primer_multibanco_step_2" = "2. Multibanco ATMで、お支払い方法としてMultibancoを選択し、お支払い情報を入力してください。";
+"primer_multibanco_step_3" = "3. オンラインバンキングにログインし、お支払い情報を使って銀行振込でお支払いください。";
+"primer_multibanco_confirm_button" = "確認して支払う";
+"primer_multibanco_voucher_instructions" = "ATMまたはオンラインバンキングでお支払いください。";
+"primer_multibanco_voucher_expires" = "有効期限：%@";
+"primer_multibanco_voucher_entity" = "収納機関番号";
+"primer_multibanco_voucher_reference" = "参照番号";
+"primer_multibanco_voucher_amount" = "金額";
+"primer_multibanco_voucher_copy" = "お支払い情報をコピー";
+"primer_multibanco_voucher_copied" = "お支払い情報をコピーしました";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "口座振替";
 "accessibility_card_form_billing_address_country_hint" = "国を選択するリストを開きます";

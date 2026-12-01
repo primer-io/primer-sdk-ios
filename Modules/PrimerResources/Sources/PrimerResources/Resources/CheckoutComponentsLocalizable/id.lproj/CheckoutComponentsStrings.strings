@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Salin kode";
 "primer_retail_outlets_voucher_copied" = "Kode pembayaran disalin";
 
+// Multibanco
+"primer_multibanco_title" = "Bayar dengan Multibanco";
+"primer_multibanco_step_1" = "1. Voucher berisi detail pembayaran akan dibuat.";
+"primer_multibanco_step_2" = "2. Kunjungi ATM Multibanco, pilih metode pembayaran Multibanco, lalu masukkan detail pembayaran.";
+"primer_multibanco_step_3" = "3. Masuk ke akun bank online Anda untuk membayar melalui transfer bank menggunakan detail pembayaran.";
+"primer_multibanco_confirm_button" = "Konfirmasi untuk membayar";
+"primer_multibanco_voucher_instructions" = "Silakan lakukan pembayaran di ATM atau melalui online banking.";
+"primer_multibanco_voucher_expires" = "Kedaluwarsa pada %@";
+"primer_multibanco_voucher_entity" = "Entitas";
+"primer_multibanco_voucher_reference" = "Referensi";
+"primer_multibanco_voucher_amount" = "Jumlah";
+"primer_multibanco_voucher_copy" = "Salin detail pembayaran";
+"primer_multibanco_voucher_copied" = "Detail pembayaran disalin";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debit Langsung";
 "accessibility_card_form_billing_address_country_hint" = "Membuka daftar untuk memilih negara Anda";
