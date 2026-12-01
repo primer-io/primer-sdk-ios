@@ -8,7 +8,7 @@ import Foundation
 
 @objc public class PrimerCheckoutVoucherAdditionalInfo: PrimerCheckoutAdditionalInfo {}
 
-/// Not `open`, so only the SDK subclasses it, and its one subclass is final with `let` properties only.
+/// Not `open`, so only the SDK subclasses it, and its subclasses are final with `let` properties only.
 extension PrimerCheckoutVoucherAdditionalInfo: @unchecked Sendable {}
 
 @objc public final class XenditCheckoutVoucherAdditionalInfo: PrimerCheckoutVoucherAdditionalInfo {
