@@ -140,6 +140,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   private var lastPaymentAttempt: PaymentAttempt?
+  /// The shopper sees the message of a merchant abort; matched by error, so a later failure shows the standard text.
+  private var merchantAbort: (diagnosticsId: String, message: String)?
   private var navigationObservationTask: Task<Void, Never>?
   private var isReloading = false
   private let navigator: CheckoutNavigator
@@ -617,12 +619,18 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     case let .abort(errorMessage):
       // Reported as UNSELECTED, so the FAILURE that follows for this attempt is dropped.
       await analyticsTracker?.trackMethodLeft(paymentMethodType, reason: .merchantAbort)
-      throw PrimerError.merchantError(message: errorMessage ?? "Payment creation aborted")
+      let error = PrimerError.merchantError(message: errorMessage ?? "Payment creation aborted")
+      merchantAbort = errorMessage.flatMap { $0.isEmpty ? nil : (error.diagnosticsId, $0) }
+      throw error
     case let .continue(idempotencyKey):
       // The imperative decision's key wins; fall back to the declarative provider only when it omits one.
       // TODO: Refactor to use DI when networking layer is updated to support injected dependencies
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKey ?? idempotencyKeyProvider?()
     }
+  }
+
+  func merchantAbortMessage(for error: PrimerError) -> String? {
+    merchantAbort?.diagnosticsId == error.diagnosticsId ? merchantAbort?.message : nil
   }
 
   func handlePaymentSuccess(_ result: PaymentResult) {

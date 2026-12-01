@@ -85,6 +85,45 @@ final class EntryPointPaymentGateTests: XCTestCase {
         XCTAssertFalse(scope.checkoutNavigator.isAwaitingPaymentDecision)
     }
 
+    func test_gateAbortWithMessage_errorScreenShowsIt_andTheFailureCarriesIt() async throws {
+        let (scope, error) = try await abortedPayment(message: "Card limit reached")
+
+        XCTAssertEqual(scope.merchantAbortMessage(for: error), "Card limit reached")
+        guard case let .failure(.merchantError(message, _), _) = scope.currentState else {
+            return XCTFail("Expected .failure(merchantError), got \(scope.currentState)")
+        }
+        XCTAssertEqual(message, "Card limit reached")
+    }
+
+    func test_gateAbortWithoutMessage_errorScreenKeepsTheStandardText() async throws {
+        let (scope, error) = try await abortedPayment(message: nil)
+
+        XCTAssertNil(scope.merchantAbortMessage(for: error))
+    }
+
+    func test_failureAfterAGateAbort_errorScreenKeepsTheStandardText() async throws {
+        let (scope, _) = try await abortedPayment(message: "Card limit reached")
+        let laterFailure = PrimerError.merchantError(message: "No mandate data available")
+
+        scope.handlePaymentError(laterFailure)
+
+        XCTAssertNil(scope.merchantAbortMessage(for: laterFailure))
+    }
+
+    /// Hands the abort to the scope the way the method scopes do.
+    private func abortedPayment(message: String?) async throws -> (DefaultCheckoutScope, PrimerError) {
+        let scope = try await ContainerTestHelpers.createReadyCheckoutScope()
+        scope.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation(withErrorMessage: message)) }
+        do {
+            try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card)
+        } catch {
+            let failure = PaymentFailure(unwrapping: error)
+            scope.handlePaymentError(failure.error)
+            return (scope, failure.error)
+        }
+        throw PrimerError.unknown(message: "Expected the merchant abort")
+    }
+
     private func waitUntil(_ condition: () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(1)
         while !condition(), Date() < deadline {

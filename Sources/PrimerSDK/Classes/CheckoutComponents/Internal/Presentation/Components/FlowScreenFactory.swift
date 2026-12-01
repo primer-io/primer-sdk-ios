@@ -135,6 +135,7 @@ struct FlowScreenFactory: LogReporter {
   private func makeFailureView(error: PrimerError, checkoutData: PrimerCheckoutData?) -> some View {
     if scope.isErrorScreenEnabled {
       ErrorScreen(
+        message: scope.merchantAbortMessage(for: error),
         onRetry: scope.canRetryPayment
           ? {
             logger.info(message: "Error screen retry tapped")

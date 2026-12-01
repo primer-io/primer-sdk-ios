@@ -34,6 +34,8 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool)
   func setSelectedVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?)
   func setVaultEditing(_ editing: Bool)
+  /// The message of the merchant's `onBeforePaymentCreate` abort that raised `error`, for the error screen.
+  func merchantAbortMessage(for error: PrimerError) -> String?
   /// False when the failure came before any payment attempt, so a retry has nothing to repeat.
   var canRetryPayment: Bool { get }
   func retryPayment()

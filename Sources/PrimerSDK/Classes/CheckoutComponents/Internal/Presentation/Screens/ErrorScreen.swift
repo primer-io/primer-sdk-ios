@@ -10,6 +10,8 @@ import SwiftUI
 
 @available(iOS 15.0, *)
 struct ErrorScreen: View {
+  /// Replaces the standard description, for example with the merchant's abort message.
+  let message: String?
   let onRetry: (() -> Void)?
   let onChooseOtherPaymentMethods: (() -> Void)?
 
@@ -19,9 +21,11 @@ struct ErrorScreen: View {
   private let messageVerticalPadding: CGFloat = 48
 
   init(
+    message: String? = nil,
     onRetry: (() -> Void)? = nil,
     onChooseOtherPaymentMethods: (() -> Void)? = nil
   ) {
+    self.message = message
     self.onRetry = onRetry
     self.onChooseOtherPaymentMethods = onChooseOtherPaymentMethods
   }
@@ -43,7 +47,7 @@ struct ErrorScreen: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.Error.title)
             .accessibilityAddTraits(.isHeader)
 
-          Text(CheckoutComponentsStrings.paymentFailedMessage)
+          Text(message ?? CheckoutComponentsStrings.paymentFailedMessage)
             .primerTypography(.bodyMedium, tokens: tokens)
             .foregroundColor(CheckoutColors.textSecondary(tokens: tokens))
             .multilineTextAlignment(.center)
