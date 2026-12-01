@@ -30,4 +30,40 @@ enum SwiftUIRenderProbe {
     window.rootViewController = nil
     return true
   }
+
+  /// Hosts the view as `render` does and reads its accessibility tree. A unit test's tree leaves out scroll view content.
+  static func accessibilityElements(of view: some View) async -> [NSObject] {
+    let wasEnabled = AccessibilityRuntime.isEnabled
+    AccessibilityRuntime.isEnabled = true
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    let controller = UIHostingController(rootView: view)
+    window.rootViewController = controller
+    window.isHidden = false
+    defer {
+      window.isHidden = true
+      window.rootViewController = nil
+      AccessibilityRuntime.isEnabled = wasEnabled
+    }
+    controller.view.layoutIfNeeded()
+    try? await Task.sleep(nanoseconds: 200_000_000)
+    controller.view.layoutIfNeeded()
+    return elements(in: controller.view)
+  }
+
+  private static func elements(in element: NSObject) -> [NSObject] {
+    let children = element.accessibilityElements ?? (element as? UIView)?.subviews ?? []
+    return [element] + children.compactMap { $0 as? NSObject }.flatMap(elements(in:))
+  }
+}
+
+/// SwiftUI builds no accessibility tree while the accessibility runtime is off, as on a fresh simulator.
+private enum AccessibilityRuntime {
+  static var isEnabled: Bool {
+    get { symbol("_AXSApplicationAccessibilityEnabled", as: (@convention(c) () -> Bool).self)?() ?? false }
+    set { symbol("_AXSApplicationAccessibilitySetEnabled", as: (@convention(c) (Bool) -> Void).self)?(newValue) }
+  }
+
+  private static func symbol<T>(_ name: String, as type: T.Type) -> T? {
+    dlsym(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW), name).map { unsafeBitCast($0, to: type) }
+  }
 }

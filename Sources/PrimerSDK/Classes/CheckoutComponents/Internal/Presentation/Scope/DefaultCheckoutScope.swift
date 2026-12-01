@@ -870,6 +870,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     updateNavigationState(.processing)
   }
 
+  var processingScope: (any PrimerPaymentMethodScope)? {
+    if case let .resubmit(scope) = lastPaymentAttempt { scope } else { nil }
+  }
+
   var canRetryPayment: Bool { lastPaymentAttempt != nil }
 
   func trackFlowExit() async {

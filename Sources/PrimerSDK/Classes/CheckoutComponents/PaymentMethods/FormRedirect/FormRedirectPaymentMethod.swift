@@ -57,16 +57,24 @@ enum FormRedirectPaymentMethodHelper {
     checkoutScope.getPaymentMethodScope(DefaultFormRedirectScope.self)
       .map { scope in
         scope.screen.map { AnyView($0(scope)) }
-          ?? AnyView(FormRedirectContainerView(scope: scope))
+          ?? AnyView(FormRedirectContainerView(scope: scope) { FormRedirectScreen(scope: scope, state: $0) })
       }
+  }
+
+  /// The payment runs on the processing route, so its pending screen shows there, as in the Drop-in.
+  @MainActor
+  static func createProcessingView(scope: DefaultFormRedirectScope) -> some View {
+    FormRedirectContainerView(scope: scope) { _ in ProcessingScreen() }
   }
 }
 
+/// Shows the pending screen while the shopper approves in the method's app, and `content` otherwise.
 @available(iOS 15.0, *)
-private struct FormRedirectContainerView: View {
+private struct FormRedirectContainerView<Content: View>: View {
 
   @ObservedObject var scope: DefaultFormRedirectScope
   @State private var currentState = PrimerFormRedirectState()
+  @ViewBuilder let content: (PrimerFormRedirectState) -> Content
 
   var body: some View {
     Group {
@@ -74,7 +82,7 @@ private struct FormRedirectContainerView: View {
       case .awaitingExternalCompletion:
         FormRedirectPendingScreen(scope: scope, state: currentState)
       default:
-        FormRedirectScreen(scope: scope, state: currentState)
+        content(currentState)
       }
     }
     .task {
