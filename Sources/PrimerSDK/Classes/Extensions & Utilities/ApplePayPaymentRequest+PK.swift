@@ -56,7 +56,7 @@ extension ApplePayDeferredPaymentRequest {
         currency: Currency,
         descriptor: String?
     ) throws -> PKDeferredPaymentRequest {
-        guard let totalAmount = deferredBilling.amount ?? AppState.current.amount else {  throw handledError(.deferredBillingAmount) }
+        guard let totalAmount = deferredBilling.amount ?? orderAmount else { throw handledError(.deferredBillingAmount) }
         guard let paymentDescription = paymentDescription ?? descriptor else { throw handledError(.deferredPaymentMissingDescription) }
         guard let managementURL = URL(string: managementUrl) else { throw handledError(.deferredPaymentInvalidManagementUrl) }
 
