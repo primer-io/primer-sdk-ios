@@ -9,6 +9,8 @@ import Foundation
 @_spi(PrimerInternal)
 public final class Debouncer {
     private var workItem: DispatchWorkItem?
+    // Callers debounce from several threads, so cancel-and-replace must be one step.
+    private let lock = NSLock()
     private let queue: DispatchQueue
     private let delay: TimeInterval
 
@@ -18,18 +20,15 @@ public final class Debouncer {
     }
 
     public func debounce(_ action: @escaping () -> Void) {
-        // Cancel the currently pending item
-        workItem?.cancel()
-
-        // Create a new work item
         let newWorkItem = DispatchWorkItem(block: action)
-
-        // Save the new work item and schedule it after the delay
-        workItem = newWorkItem
+        lock.withLock {
+            workItem?.cancel()
+            workItem = newWorkItem
+        }
         queue.asyncAfter(deadline: .now() + delay, execute: newWorkItem)
     }
 
     public func cancel() {
-        workItem?.cancel()
+        lock.withLock { workItem?.cancel() }
     }
 }
