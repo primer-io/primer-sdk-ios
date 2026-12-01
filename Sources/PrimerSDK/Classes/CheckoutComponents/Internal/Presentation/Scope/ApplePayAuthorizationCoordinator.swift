@@ -136,7 +136,7 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     didSelectShippingContact contact: PKContact
   ) async -> PKPaymentRequestShippingContactUpdate {
     guard let shippingSession, shippingSession.mode != .legacy else {
-      let error = await writeLegacyShipping(ApplePayContactActions.shippingAddress(of: contact))
+      let error = await writeLegacyShipping(ApplePayContactActions.sheetShippingAddress(of: contact))
       return PKPaymentRequestShippingContactUpdate(
         errors: error.map { [$0] },
         paymentSummaryItems: currentSummaryItems(),

@@ -107,6 +107,22 @@ final class DefaultApplePayScopeContactTests: XCTestCase {
         XCTAssertEqual(clientSessionActions.lastDispatchActionsCall?.first?.address(for: "shippingAddress")?["countryCode"], "GB")
     }
 
+    /// The backend merges the address, so leaving out Apple's empty fields keeps the merchant's name and street.
+    func test_cancelledSheet_legacyMode_leavesOutTheRedactedEmptyFields() async throws {
+        try await makeScope(customer: ClientSession.Customer(id: "customer_id"))
+        shopperCancels(afterSelecting: .applePayTest(givenName: "", familyName: "", street: "", state: ""))
+
+        sut.submit()
+        try await XCTUnwrap(sut.paymentTask).value
+
+        XCTAssertEqual(dispatchedTypes(), [[.setShippingAddress]])
+        XCTAssertEqual(
+            clientSessionActions.lastDispatchActionsCall?.first?.address(for: "shippingAddress"),
+            ["city": "Amsterdam", "postalCode": "1011 AB", "countryCode": "NL"]
+        )
+        XCTAssertEqual(interactor.executeCount, 0)
+    }
+
     /// The request split reads this: `customer: {}` comes back for a session created with an empty customer.
     func test_sessionCustomer_isPresentForAnEmptyObjectAndAbsentWithoutTheKey() throws {
         let decode = { (json: String) in try JSONDecoder().decode(ClientSession.APIResponse.self, from: Data(json.utf8)) }
@@ -138,6 +154,19 @@ final class DefaultApplePayScopeContactTests: XCTestCase {
                     _ = await coordinator.paymentAuthorizationController(sheet, didSelectShippingContact: shippingContact)
                 }
                 delegate.paymentAuthorizationController?(sheet, didAuthorizePayment: payment, handler: { _ in })
+            }
+            return .success(())
+        }
+    }
+
+    private func shopperCancels(afterSelecting shippingContact: PKContact) {
+        presenter.onPresent = { _, delegate in
+            Task { @MainActor in
+                let sheet = DismissingSheet()
+                if let coordinator = delegate as? ApplePayAuthorizationCoordinator {
+                    _ = await coordinator.paymentAuthorizationController(sheet, didSelectShippingContact: shippingContact)
+                }
+                delegate.paymentAuthorizationControllerDidFinish(sheet)
             }
             return .success(())
         }

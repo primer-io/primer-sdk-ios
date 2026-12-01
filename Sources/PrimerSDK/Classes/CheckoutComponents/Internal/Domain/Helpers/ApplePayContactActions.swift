@@ -17,14 +17,16 @@ enum ApplePayContactActions {
   static func make(billingContact: PKContact?, shippingContact: PKContact?) -> [ClientSession.Action] {
     [
       address(of: billingContact).map(ClientSession.Action.setBillingAddressActionWithParameters),
-      shippingAddress(of: shippingContact),
+      address(of: shippingContact).map(ClientSession.Action.setShippingAddressActionWithParameters),
       nonEmpty(shippingContact?.phoneNumber?.stringValue).map { ClientSession.Action.setMobileNumberAction(mobileNumber: $0) },
       nonEmpty(shippingContact?.emailAddress).map(ClientSession.Action.setCustomerEmailAddress)
     ].compactMap { $0 }
   }
 
-  static func shippingAddress(of contact: PKContact?) -> ClientSession.Action? {
-    address(of: contact).map(ClientSession.Action.setShippingAddressActionWithParameters)
+  /// The open sheet gives empty names and street, and the backend merges addresses, so leaving them out keeps the merchant's.
+  static func sheetShippingAddress(of contact: PKContact?) -> ClientSession.Action? {
+    guard let address = address(of: contact)?.filter({ ($0.value as? String) != "" }), !address.isEmpty else { return nil }
+    return .setShippingAddressActionWithParameters(address)
   }
 
   /// On a session without a customer, every action of one request creates its own and only one is kept,

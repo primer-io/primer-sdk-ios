@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import Contacts
 import PassKit
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
@@ -75,6 +76,18 @@ final class ApplePayLegacyShippingWritesTests: XCTestCase {
         _ = await makeCoordinator(.legacy).paymentAuthorizationController(
             PKPaymentAuthorizationController(),
             didSelectShippingContact: .applePayTest(hasPostalAddress: false)
+        )
+
+        XCTAssertTrue(clientSessionActions.dispatchActionsCalls.isEmpty)
+    }
+
+    func test_addressChange_withOnlyEmptyFields_writesNothing() async {
+        let contact = PKContact()
+        contact.postalAddress = CNPostalAddress()
+
+        _ = await makeCoordinator(.legacy).paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingContact: contact
         )
 
         XCTAssertTrue(clientSessionActions.dispatchActionsCalls.isEmpty)

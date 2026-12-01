@@ -121,12 +121,14 @@ final class ApplePayContactActionsTests: XCTestCase {
 }
 
 extension PKContact {
-    /// A contact as Apple Pay returns it after authorization, or redacted before it when only the
-    /// postal address fields are set.
+    /// A contact as Apple Pay returns it after authorization. While the sheet is open Apple redacts it
+    /// to empty names and street, and often an empty state.
     static func applePayTest(
         givenName: String? = "Ada",
+        familyName: String? = "Lovelace",
         hasPostalAddress: Bool = true,
         street: String = "1 Main Street",
+        state: String = "NH",
         countryCode: String = "nl",
         phone: String? = nil,
         email: String? = nil
@@ -134,14 +136,14 @@ extension PKContact {
         let contact = PKContact()
         var name = PersonNameComponents()
         name.givenName = givenName
-        name.familyName = "Lovelace"
+        name.familyName = familyName
         contact.name = name
         if hasPostalAddress {
             let address = CNMutablePostalAddress()
             address.street = street
             address.city = "Amsterdam"
             address.postalCode = "1011 AB"
-            address.state = "NH"
+            address.state = state
             address.isoCountryCode = countryCode
             contact.postalAddress = address
         }
