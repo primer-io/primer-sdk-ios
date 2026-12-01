@@ -594,6 +594,26 @@ final class DefaultFormRedirectScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.executeCallCount, 0)
     }
 
+    @MainActor
+    func test_cancel_whilePolling_returnsToTheForm() async throws {
+        mockInteractor.shouldCallOnPollingStarted = true
+        mockInteractor.shouldHold = true
+        let scope = createScope(paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType)
+        scope.start()
+        scope.updateField(.otpCode, value: FormRedirectTestData.Constants.validBlikCode)
+        _ = try await awaitValue(scope.state, matching: { $0.isSubmitEnabled })
+        scope.submit()
+        _ = try await awaitValue(scope.state, matching: { $0.status == .awaitingExternalCompletion })
+
+        scope.cancel()
+
+        let status = try await awaitFirst(scope.state).status
+        XCTAssertEqual(status, .ready)
+        // The cancelled poll ends the run with a cancel, as the real polling module does.
+        mockInteractor.executeResult = .failure(PrimerError.cancelled(paymentMethodType: scope.paymentMethodType))
+        mockInteractor.release()
+    }
+
     // MARK: - Navigation Tests
 
     @MainActor

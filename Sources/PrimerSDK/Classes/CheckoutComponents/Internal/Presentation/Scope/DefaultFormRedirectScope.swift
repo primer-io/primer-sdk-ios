@@ -327,5 +327,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   private func cancelPaymentProcessing() {
     paymentTask?.cancel()
     processPaymentInteractor.cancelPolling(paymentMethodType: paymentMethodType)
+    // Picking the method again opens its form, not the pending screen of the payment cancelled here.
+    if internalState.status == .awaitingExternalCompletion { internalState.status = .ready }
   }
 }
