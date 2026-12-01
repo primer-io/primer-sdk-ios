@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import Foundation
 @_spi(PrimerInternal) import PrimerCore
 @_spi(PrimerInternal) import PrimerFoundation
 
@@ -34,9 +35,9 @@ enum PaymentMethodStartCheck {
       return .unableToPresentPaymentMethod(paymentMethodType: type, reason: "The device cannot pay with Apple Pay")
     case PrimerPaymentMethodType.applePay.rawValue where options.applePayOptions == nil:
       return .invalidMerchantIdentifier()
-    case PrimerPaymentMethodType.payPal.rawValue:
-      do { _ = try options.validSchemeForUrlScheme() } catch { return error as? PrimerError }
-      return nil
+    // The same test as validSchemeForUrlScheme(), without its error log and legacy SDK error event.
+    case PrimerPaymentMethodType.payPal.rawValue where options.urlScheme.flatMap({ URL(string: $0) })?.scheme == nil:
+      return .invalidValue(key: "urlScheme")
     default:
       return nil
     }

@@ -77,6 +77,19 @@ final class PaymentMethodStartCheckTests: XCTestCase {
         XCTAssertEqual(key, "urlScheme")
     }
 
+    // A rejected start is not an SDK error, so no error log and no legacy SDK error event.
+    func test_onPaymentMethodSelected_payPalWithoutUrlScheme_logsAWarningOnly() async throws {
+        registerSettings(urlScheme: nil, applePay: true)
+        sut = try await makeScope([card, payPal])
+        let spy = installErrorSpy()
+
+        sut.paymentMethodSelectionInternal.onPaymentMethodSelected(paymentMethod: handBuilt(payPal))
+
+        XCTAssertEqual(spy.firedErrors, [])
+        XCTAssertEqual(spy.messages(at: .error, containing: "urlScheme"), [])
+        XCTAssertEqual(spy.messages(at: .warning, containing: "cannot start").count, 1)
+    }
+
     // The list leaves Apple Pay out on such a device, so select answers as for any method the session does not offer.
     func test_onPaymentMethodSelected_applePayOnADeviceThatCannotPay_failsAsNotOffered() async throws {
         sut = try await makeScope([applePay, card], canPayWithApplePay: false)
@@ -243,5 +256,49 @@ final class PaymentMethodStartCheckTests: XCTestCase {
             return XCTFail("Expected .failure(.unableToPresentPaymentMethod), got \(sut.currentState)", line: line)
         }
         XCTAssertEqual(type, expectedType, line: line)
+    }
+
+    private func installErrorSpy() -> ErrorSpy {
+        let spy = ErrorSpy()
+        let (logger, fire) = (PrimerLogging.shared.logger, ErrorHandler.fire)
+        PrimerLogging.shared.logger = spy
+        ErrorHandler.fire = { spy.record(fired: $0) }
+        addTeardownBlock {
+            PrimerLogging.shared.logger = logger
+            ErrorHandler.fire = fire
+        }
+        return spy
+    }
+}
+
+/// Records warnings, errors and legacy SDK error events; other tasks may log from other threads.
+private final class ErrorSpy: PrimerLogger, @unchecked Sendable {
+    var logLevel: LogLevel = .warning
+    private let lock = NSLock()
+    private var logs: [(level: LogLevel, message: String)] = []
+    private var fired: [String] = []
+
+    var firedErrors: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return fired
+    }
+
+    func log(level: LogLevel, message: String, userInfo: Encodable?, metadata: PrimerLogMetadata) {
+        lock.lock()
+        defer { lock.unlock() }
+        logs.append((level, message))
+    }
+
+    func record(fired error: Error) {
+        lock.lock()
+        defer { lock.unlock() }
+        fired.append(error.localizedDescription)
+    }
+
+    func messages(at level: LogLevel, containing text: String) -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return logs.filter { $0.level == level && $0.message.contains(text) }.map(\.message)
     }
 }
