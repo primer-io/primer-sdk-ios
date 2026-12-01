@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Zahlung erfolgreich";
 "accessibility_qr_code_failure_icon" = "Zahlung fehlgeschlagen";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Geben Sie die Telefonnummer ein, die mit Ihrer nol-Karte verknüpft ist";
+"primer_nol_pay_button_continue" = "Weiter";
+"primer_nol_pay_cards_title" = "Wählen Sie eine nol-Karte";
+"primer_nol_pay_no_cards" = "Mit dieser Nummer ist keine nol-Karte verknüpft";
+"primer_nol_pay_link_card" = "Neue nol-Karte verknüpfen";
+"primer_nol_pay_otp_title" = "Geben Sie den Code ein, den wir an %@ gesendet haben";
+"primer_nol_pay_link_failed" = "Die nol-Karte konnte nicht verknüpft werden. Bitte versuchen Sie es erneut.";
+"primer_nol_pay_nfc_unavailable" = "Dieses Gerät kann keine nol-Karten lesen";
+"accessibility_nol_pay_card_row_label" = "nol-Karte endend auf %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Sicher bezahlen mit Apple Pay";

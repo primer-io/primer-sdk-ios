@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Plaćanje uspešno";
 "accessibility_qr_code_failure_icon" = "Plaćanje nije uspelo";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Unesite broj telefona povezan sa vašom nol karticom";
+"primer_nol_pay_button_continue" = "Nastavi";
+"primer_nol_pay_cards_title" = "Odaberite nol karticu";
+"primer_nol_pay_no_cards" = "Nijedna nol kartica nije povezana sa ovim brojem";
+"primer_nol_pay_link_card" = "Povežite novu nol karticu";
+"primer_nol_pay_otp_title" = "Unesite kod koji smo poslali na %@";
+"primer_nol_pay_link_failed" = "Povezivanje nol kartice nije uspelo. Pokušajte ponovo.";
+"primer_nol_pay_nfc_unavailable" = "Ovaj uređaj ne može da čita nol kartice";
+"accessibility_nol_pay_card_row_label" = "nol kartica koja se završava na %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Platite bezbedno pomoću Apple Pay";

@@ -64,6 +64,16 @@ final class AccessibilityIdentifiersContractTests: XCTestCase {
         (Ids.AdyenKlarna.optionList, "primer_checkout_components_adyen_klarna_option_list"),
         (Ids.AdyenKlarna.backButton, "primer_checkout_components_adyen_klarna_back_button"),
         (Ids.AdyenKlarna.cancelButton, "primer_checkout_components_adyen_klarna_cancel_button"),
+        // NolPay
+        (Ids.NolPay.container, "primer_checkout_components_nol_pay_container"),
+        (Ids.NolPay.title, "primer_checkout_components_nol_pay_title"),
+        (Ids.NolPay.message, "primer_checkout_components_nol_pay_message"),
+        (Ids.NolPay.errorMessage, "primer_checkout_components_nol_pay_error_message"),
+        (Ids.NolPay.phoneField, "primer_checkout_components_nol_pay_phone_field"),
+        (Ids.NolPay.otpField, "primer_checkout_components_nol_pay_otp_field"),
+        (Ids.NolPay.submitButton, "primer_checkout_components_nol_pay_submit_button"),
+        (Ids.NolPay.cardList, "primer_checkout_components_nol_pay_card_list"),
+        (Ids.NolPay.linkCardButton, "primer_checkout_components_nol_pay_link_card_button"),
         // Klarna
         (Ids.Klarna.container, "primer_checkout_components_klarna_container"),
         (Ids.Klarna.logo, "primer_checkout_components_klarna_logo"),
@@ -169,6 +179,7 @@ final class AccessibilityIdentifiersContractTests: XCTestCase {
             Ids.Klarna.categoryButton("PAY_NOW"),
             "primer_checkout_components_klarna_category_pay_now_button"
         )
+        XCTAssertEqual(Ids.NolPay.cardButton(0), "primer_checkout_components_nol_pay_card_0_button")
         XCTAssertEqual(
             Ids.inputField(within: Ids.CardForm.cardNumberField),
             "primer_checkout_components_card_form_card_number_field_input"

@@ -2228,6 +2228,86 @@ enum CheckoutComponentsStrings {
     default: rawName
     }
   }
+
+  // MARK: - Nol Pay
+
+  static let nolPayPhoneTitle = NSLocalizedString(
+    "primer_nol_pay_phone_title",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Enter the phone number linked to your nol card",
+    comment: "Nol Pay phone number screen title; nol is a brand name written in lowercase"
+  )
+
+  static let nolPayContinueButton = NSLocalizedString(
+    "primer_nol_pay_button_continue",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Continue",
+    comment: "Nol Pay button that submits the phone number or the linking code"
+  )
+
+  static let nolPayCardsTitle = NSLocalizedString(
+    "primer_nol_pay_cards_title",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Choose a nol card",
+    comment: "Title of the list of nol cards linked to the phone number"
+  )
+
+  static let nolPayNoCards = NSLocalizedString(
+    "primer_nol_pay_no_cards",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "No nol cards are linked to this number",
+    comment: "Message when no nol card is linked to the phone number"
+  )
+
+  static let nolPayLinkCard = NSLocalizedString(
+    "primer_nol_pay_link_card",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Link a new nol card",
+    comment: "Button that starts linking a nol card by tapping it on the phone"
+  )
+
+  static func nolPayOtpTitle(_ phoneNumber: String) -> String {
+    let format = NSLocalizedString(
+      "primer_nol_pay_otp_title",
+      tableName: tableName,
+      bundle: .primerResources,
+      value: "Enter the code we sent to %@",
+      comment: "Title of the linking code screen; the placeholder is the phone number"
+    )
+    return String(format: format, phoneNumber)
+  }
+
+  static let nolPayLinkFailed = NSLocalizedString(
+    "primer_nol_pay_link_failed",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "The nol card could not be linked. Try again.",
+    comment: "Error shown when linking a nol card fails"
+  )
+
+  static let nolPayNfcUnavailable = NSLocalizedString(
+    "primer_nol_pay_nfc_unavailable",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "This device can't read nol cards",
+    comment: "Message on a device without NFC, which cannot pay with a nol card"
+  )
+
+  static func a11yNolPayCardRow(_ lastDigits: String) -> String {
+    let format = NSLocalizedString(
+      "accessibility_nol_pay_card_row_label",
+      tableName: tableName,
+      bundle: .primerResources,
+      value: "nol card ending in %@",
+      comment: "VoiceOver label for a linked nol card; the placeholder is the card's last digits"
+    )
+    return String(format: format, lastDigits)
+  }
 }
 
 // swiftlint:enable file_length

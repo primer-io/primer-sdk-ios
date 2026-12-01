@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Matagumpay ang pagbabayad";
 "accessibility_qr_code_failure_icon" = "Nabigo ang pagbabayad";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Ilagay ang numero ng telepono na naka-link sa iyong nol card";
+"primer_nol_pay_button_continue" = "Magpatuloy";
+"primer_nol_pay_cards_title" = "Pumili ng nol card";
+"primer_nol_pay_no_cards" = "Walang nol card na naka-link sa numerong ito";
+"primer_nol_pay_link_card" = "Mag-link ng bagong nol card";
+"primer_nol_pay_otp_title" = "Ilagay ang code na ipinadala namin sa %@";
+"primer_nol_pay_link_failed" = "Hindi ma-link ang nol card. Subukan muli.";
+"primer_nol_pay_nfc_unavailable" = "Hindi kayang basahin ng device na ito ang mga nol card";
+"accessibility_nol_pay_card_row_label" = "nol card na nagtatapos sa %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Magbayad nang ligtas gamit ang Apple Pay";

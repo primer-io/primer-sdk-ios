@@ -83,6 +83,15 @@ final class ComposableContainerTests: XCTestCase {
         XCTAssertTrue(repository is IPay88RepositoryImpl)
     }
 
+    func test_configure_registersTheNolPayRepository() async throws {
+        try await ComposableContainer(settings: PrimerSettings()).configure()
+        guard let container = await DIContainer.current else { return XCTFail("Container should be published after configure") }
+
+        let repository = try await container.resolve(NolPayRepository.self)
+
+        XCTAssertTrue(repository is NolPayRepositoryImpl)
+    }
+
     // MARK: - Container Publishing Ordering
 
     func test_configure_beforeCall_doesNotPublishContainer() async {

@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Pagamento riuscito";
 "accessibility_qr_code_failure_icon" = "Pagamento non riuscito";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Inserisci il numero di telefono collegato alla tua carta nol";
+"primer_nol_pay_button_continue" = "Continua";
+"primer_nol_pay_cards_title" = "Scegli una carta nol";
+"primer_nol_pay_no_cards" = "Nessuna carta nol è collegata a questo numero";
+"primer_nol_pay_link_card" = "Collega una nuova carta nol";
+"primer_nol_pay_otp_title" = "Inserisci il codice che abbiamo inviato a %@";
+"primer_nol_pay_link_failed" = "Impossibile collegare la carta nol. Riprova.";
+"primer_nol_pay_nfc_unavailable" = "Questo dispositivo non può leggere le carte nol";
+"accessibility_nol_pay_card_row_label" = "Carta nol che termina con %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Paga in sicurezza con Apple Pay";

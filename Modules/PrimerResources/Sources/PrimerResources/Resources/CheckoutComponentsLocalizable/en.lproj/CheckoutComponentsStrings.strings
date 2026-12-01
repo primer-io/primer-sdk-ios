@@ -274,6 +274,17 @@
 "accessibility_qr_code_success_icon" = "Payment successful";
 "accessibility_qr_code_failure_icon" = "Payment failed";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Enter the phone number linked to your nol card";
+"primer_nol_pay_button_continue" = "Continue";
+"primer_nol_pay_cards_title" = "Choose a nol card";
+"primer_nol_pay_no_cards" = "No nol cards are linked to this number";
+"primer_nol_pay_link_card" = "Link a new nol card";
+"primer_nol_pay_otp_title" = "Enter the code we sent to %@";
+"primer_nol_pay_link_failed" = "The nol card could not be linked. Try again.";
+"primer_nol_pay_nfc_unavailable" = "This device can't read nol cards";
+"accessibility_nol_pay_card_row_label" = "nol card ending in %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Pay securely with Apple Pay";

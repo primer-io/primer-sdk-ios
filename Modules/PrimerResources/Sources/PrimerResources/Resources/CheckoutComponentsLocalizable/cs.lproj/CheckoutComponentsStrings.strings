@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Platba úspěšná";
 "accessibility_qr_code_failure_icon" = "Platba se nezdařila";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Zadejte telefonní číslo propojené s vaší kartou nol";
+"primer_nol_pay_button_continue" = "Pokračovat";
+"primer_nol_pay_cards_title" = "Vyberte kartu nol";
+"primer_nol_pay_no_cards" = "K tomuto číslu nejsou propojeny žádné karty nol";
+"primer_nol_pay_link_card" = "Propojit novou kartu nol";
+"primer_nol_pay_otp_title" = "Zadejte kód, který jsme poslali na %@";
+"primer_nol_pay_link_failed" = "Kartu nol se nepodařilo propojit. Zkuste to znovu.";
+"primer_nol_pay_nfc_unavailable" = "Toto zařízení neumí číst karty nol";
+"accessibility_nol_pay_card_row_label" = "Karta nol končící na %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Zaplaťte bezpečně přes Apple Pay";

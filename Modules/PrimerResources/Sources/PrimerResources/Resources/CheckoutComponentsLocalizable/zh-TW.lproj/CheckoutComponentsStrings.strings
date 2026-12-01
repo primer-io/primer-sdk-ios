@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "付款成功";
 "accessibility_qr_code_failure_icon" = "付款失敗";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "請輸入與您的 nol 卡連結的電話號碼";
+"primer_nol_pay_button_continue" = "繼續";
+"primer_nol_pay_cards_title" = "選擇 nol 卡";
+"primer_nol_pay_no_cards" = "此號碼未連結任何 nol 卡";
+"primer_nol_pay_link_card" = "連結新的 nol 卡";
+"primer_nol_pay_otp_title" = "請輸入我們傳送至 %@ 的驗證碼";
+"primer_nol_pay_link_failed" = "無法連結 nol 卡。請重試。";
+"primer_nol_pay_nfc_unavailable" = "此裝置無法讀取 nol 卡";
+"accessibility_nol_pay_card_row_label" = "末四碼 %@ 的 nol 卡";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "使用 Apple Pay 安全付款";

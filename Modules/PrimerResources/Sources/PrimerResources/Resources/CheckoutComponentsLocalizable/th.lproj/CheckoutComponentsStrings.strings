@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "ชำระเงินสำเร็จ";
 "accessibility_qr_code_failure_icon" = "ชำระเงินล้มเหลว";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "กรอกหมายเลขโทรศัพท์ที่เชื่อมโยงกับบัตร nol ของคุณ";
+"primer_nol_pay_button_continue" = "ดำเนินการต่อ";
+"primer_nol_pay_cards_title" = "เลือกบัตร nol";
+"primer_nol_pay_no_cards" = "ไม่มีบัตร nol ที่เชื่อมโยงกับหมายเลขนี้";
+"primer_nol_pay_link_card" = "เชื่อมโยงบัตร nol ใหม่";
+"primer_nol_pay_otp_title" = "กรอกรหัสที่เราส่งไปยัง %@";
+"primer_nol_pay_link_failed" = "ไม่สามารถเชื่อมโยงบัตร nol ได้ กรุณาลองอีกครั้ง";
+"primer_nol_pay_nfc_unavailable" = "อุปกรณ์นี้ไม่สามารถอ่านบัตร nol ได้";
+"accessibility_nol_pay_card_row_label" = "บัตร nol ลงท้ายด้วย %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "ชำระเงินอย่างปลอดภัยด้วย Apple Pay";

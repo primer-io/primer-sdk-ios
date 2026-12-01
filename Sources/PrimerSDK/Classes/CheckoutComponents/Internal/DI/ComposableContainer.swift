@@ -314,6 +314,12 @@ extension ComposableContainer {
         .with { _ in await IPay88RepositoryImpl(presenter: IPay88PaymentMethod.makePresenter()) }
     }
 
+    await guardedRegister(NolPayRepository.self) {
+      _ = try await container.register(NolPayRepository.self)
+        .asTransient()
+        .with { _ in NolPayRepositoryImpl(client: NolPayPaymentMethod.makeClient()) }
+    }
+
     await guardedRegister(FormRedirectRepository.self) {
       _ = try await container.register(FormRedirectRepository.self)
         .asTransient()

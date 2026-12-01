@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "결제 성공";
 "accessibility_qr_code_failure_icon" = "결제 실패";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "nol 카드에 연결된 전화번호를 입력하세요";
+"primer_nol_pay_button_continue" = "계속";
+"primer_nol_pay_cards_title" = "nol 카드 선택";
+"primer_nol_pay_no_cards" = "이 번호에 연결된 nol 카드가 없습니다";
+"primer_nol_pay_link_card" = "새 nol 카드 연결";
+"primer_nol_pay_otp_title" = "%@(으)로 보낸 코드를 입력하세요";
+"primer_nol_pay_link_failed" = "nol 카드를 연결할 수 없습니다. 다시 시도하세요.";
+"primer_nol_pay_nfc_unavailable" = "이 기기에서는 nol 카드를 읽을 수 없습니다";
+"accessibility_nol_pay_card_row_label" = "끝자리 %@ nol 카드";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Pay로 안전하게 결제";

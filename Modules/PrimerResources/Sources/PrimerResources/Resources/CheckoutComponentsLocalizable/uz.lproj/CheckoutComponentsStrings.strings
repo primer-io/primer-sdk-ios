@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Toʻlov muvaffaqiyatli";
 "accessibility_qr_code_failure_icon" = "Toʻlov muvaffaqiyatsiz";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "nol kartangizga bog'langan telefon raqamini kiriting";
+"primer_nol_pay_button_continue" = "Davom etish";
+"primer_nol_pay_cards_title" = "nol kartasini tanlang";
+"primer_nol_pay_no_cards" = "Bu raqamga bog'langan nol kartalari yo'q";
+"primer_nol_pay_link_card" = "Yangi nol kartasini bog'lash";
+"primer_nol_pay_otp_title" = "%@ raqamiga yuborgan kodimizni kiriting";
+"primer_nol_pay_link_failed" = "nol kartasini bog'lab bo'lmadi. Qayta urinib ko'ring.";
+"primer_nol_pay_nfc_unavailable" = "Bu qurilma nol kartalarini o'qiy olmaydi";
+"accessibility_nol_pay_card_row_label" = "nol karta, oxiri %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Pay orqali xavfsiz toʻlang";

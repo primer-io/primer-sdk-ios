@@ -155,6 +155,23 @@ enum AccessibilityIdentifiers {
     static let loadingIndicator = "primer_checkout_components_qr_code_loading_indicator"
   }
 
+  enum NolPay {
+    static let container = "primer_checkout_components_nol_pay_container"
+    static let title = "primer_checkout_components_nol_pay_title"
+    static let message = "primer_checkout_components_nol_pay_message"
+    static let errorMessage = "primer_checkout_components_nol_pay_error_message"
+    static let phoneField = "primer_checkout_components_nol_pay_phone_field"
+    static let otpField = "primer_checkout_components_nol_pay_otp_field"
+    static let submitButton = "primer_checkout_components_nol_pay_submit_button"
+    static let cardList = "primer_checkout_components_nol_pay_card_list"
+    static let linkCardButton = "primer_checkout_components_nol_pay_link_card_button"
+
+    /// `index` is the card's position in the list, as card numbers are not identifiers.
+    static func cardButton(_ index: Int) -> String {
+      "primer_checkout_components_nol_pay_card_\(index)_button"
+    }
+  }
+
   enum Ach {
     static let container = "primer_checkout_components_ach_container"
     static let loadingIndicator = "primer_checkout_components_ach_loading_indicator"

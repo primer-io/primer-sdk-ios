@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "भुगतान सफल";
 "accessibility_qr_code_failure_icon" = "भुगतान विफल";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "अपने nol कार्ड से जुड़ा फ़ोन नंबर दर्ज करें";
+"primer_nol_pay_button_continue" = "जारी रखें";
+"primer_nol_pay_cards_title" = "एक nol कार्ड चुनें";
+"primer_nol_pay_no_cards" = "इस नंबर से कोई nol कार्ड जुड़ा नहीं है";
+"primer_nol_pay_link_card" = "नया nol कार्ड जोड़ें";
+"primer_nol_pay_otp_title" = "हमने %@ पर जो कोड भेजा है, उसे दर्ज करें";
+"primer_nol_pay_link_failed" = "nol कार्ड नहीं जोड़ा जा सका। पुनः प्रयास करें।";
+"primer_nol_pay_nfc_unavailable" = "यह डिवाइस nol कार्ड नहीं पढ़ सकता";
+"accessibility_nol_pay_card_row_label" = "%@ पर समाप्त होने वाला nol कार्ड";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Pay से सुरक्षित भुगतान करें";

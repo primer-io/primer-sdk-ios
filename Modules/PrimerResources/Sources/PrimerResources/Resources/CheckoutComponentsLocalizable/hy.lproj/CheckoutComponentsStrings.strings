@@ -265,6 +265,17 @@
 "accessibility_qr_code_scan_hint" = "Վերցրեք էկրանի պատկեր QR կոդը պահելու համար";
 "accessibility_qr_code_success_icon" = "Վճարումն իրականացվել է";
 "accessibility_qr_code_failure_icon" = "Վճարումը ձախողվեց";
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Մուտքագրեք ձեր nol քարտին կապված հեռախոսահամարը";
+"primer_nol_pay_button_continue" = "Շարունակել";
+"primer_nol_pay_cards_title" = "Ընտրեք nol քարտ";
+"primer_nol_pay_no_cards" = "Այս համարին կապված nol քարտեր չկան";
+"primer_nol_pay_link_card" = "Կապել նոր nol քարտ";
+"primer_nol_pay_otp_title" = "Մուտքագրեք %@ համարին ուղարկված կոդը";
+"primer_nol_pay_link_failed" = "Չհաջողվեց կապել nol քարտը։ Կրկին փորձեք։";
+"primer_nol_pay_nfc_unavailable" = "Այս սարքը չի կարող կարդալ nol քարտեր";
+"accessibility_nol_pay_card_row_label" = "nol քարտ, վերջանում է %@-ով";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Վճարեք ապահով Apple Pay-ով";

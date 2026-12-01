@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Maksu onnistui";
 "accessibility_qr_code_failure_icon" = "Maksu epäonnistui";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Syötä nol-korttiisi liitetty puhelinnumero";
+"primer_nol_pay_button_continue" = "Jatka";
+"primer_nol_pay_cards_title" = "Valitse nol-kortti";
+"primer_nol_pay_no_cards" = "Tähän numeroon ei ole liitetty nol-kortteja";
+"primer_nol_pay_link_card" = "Liitä uusi nol-kortti";
+"primer_nol_pay_otp_title" = "Syötä koodi, jonka lähetimme numeroon %@";
+"primer_nol_pay_link_failed" = "nol-korttia ei voitu liittää. Yritä uudelleen.";
+"primer_nol_pay_nfc_unavailable" = "Tämä laite ei voi lukea nol-kortteja";
+"accessibility_nol_pay_card_row_label" = "nol-kortti, joka päättyy numeroon %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Maksa turvallisesti Apple Paylla";

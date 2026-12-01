@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Pagament correcte";
 "accessibility_qr_code_failure_icon" = "Pagament fallit";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Introduïu el número de telèfon vinculat a la vostra targeta nol";
+"primer_nol_pay_button_continue" = "Continua";
+"primer_nol_pay_cards_title" = "Trieu una targeta nol";
+"primer_nol_pay_no_cards" = "No hi ha cap targeta nol vinculada a aquest número";
+"primer_nol_pay_link_card" = "Vincula una targeta nol nova";
+"primer_nol_pay_otp_title" = "Introduïu el codi que hem enviat a %@";
+"primer_nol_pay_link_failed" = "No s'ha pogut vincular la targeta nol. Torneu-ho a intentar.";
+"primer_nol_pay_nfc_unavailable" = "Aquest dispositiu no pot llegir targetes nol";
+"accessibility_nol_pay_card_row_label" = "Targeta nol acabada en %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Pagueu de manera segura amb Apple Pay";
