@@ -200,16 +200,11 @@ import Foundation
         supportedCurrencyCode = try container.decodeIfPresent(String.self, forKey: .supportedCurrencyCode)
         supportedCountry = try container.decodeIfPresent(String.self, forKey: .supportedCountry)
 
-        // Voucher info
+        // Voucher info: the ISO 8601 date-only parse also accepts a date-time and drops its time, so it is only the fallback
         if let dateString = try? container.decode(String.self, forKey: .expiresAt) {
-            let dateFormatter = DateFormatter().withVoucherExpirationDateFormat()
-            expiresAt = dateFormatter.date(from: dateString)
-        }
-        // Voucher info date returned in ISO8601
-        if let dateString = try? container.decode(String.self, forKey: .expiresAt) {
-            let dateFormatter = ISO8601DateFormatter()
-            dateFormatter.formatOptions = .withFullDate
-            expiresAt = dateFormatter.date(from: dateString)
+            let isoDate = ISO8601DateFormatter()
+            isoDate.formatOptions = .withFullDate
+            expiresAt = DateFormatter().withVoucherExpirationDateFormat().date(from: dateString) ?? isoDate.date(from: dateString)
         }
         reference = try? container.decode(String.self, forKey: .reference)
         entity = try? container.decode(String.self, forKey: .entity)
