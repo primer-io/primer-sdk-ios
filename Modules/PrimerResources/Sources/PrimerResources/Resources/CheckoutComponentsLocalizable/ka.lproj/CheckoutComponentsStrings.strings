@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "ელ. ფოსტა აუცილებელია";
 "primer_card_form_error_email_invalid" = "არასწორი ელ. ფოსტა";
 "primer_card_form_error_phone_invalid" = "შეიყვანეთ სწორი ტელეფონის ნომერი";
-"primer_card_form_retail_not_implemented" = "საცალო პუნქტის არჩევა ჯერ არ არის განხორციელებული";
 "primer_country_title" = "აირჩიეთ ქვეყანა";
 "primer_country_placeholder_search" = "ძიება";
 "primer_country_selector_placeholder" = "ქვეყნის არჩევა";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "გადაიხადე მოგვიანებით";
 "primer_adyen_klarna_option_pay_over_time" = "გადაიხადე განვადებით";
 "primer_adyen_klarna_option_pay_now" = "გადაიხადე ახლა";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "გადახდის ადგილი: %@";
+"primer_retail_outlets_voucher_code_label" = "გადახდის კოდი";
+"primer_retail_outlets_voucher_expires" = "გადახდის ვადა: %@";
+"primer_retail_outlets_voucher_instructions" = "აჩვენეთ ეს კოდი სალაროში და გადაიხადეთ ნაღდი ფულით ვადის ამოწურვამდე.";
+"primer_retail_outlets_voucher_copy" = "კოდის კოპირება";
+"primer_retail_outlets_voucher_copied" = "გადახდის კოდი დაკოპირდა";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "პირდაპირი დებეტი";
 "accessibility_card_form_billing_address_country_hint" = "ხსნის სიას თქვენი ქვეყნის ასარჩევად";

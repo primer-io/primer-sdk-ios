@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+359 2 123 4567";
 "primer_card_form_placeholder_retail" = "Изберете обект";
-"primer_card_form_retail_not_implemented" = "Изборът на търговски обект все още не е внедрен";
 "primer_card_form_title" = "Плати с карта";
 "primer_checkout_dismissing" = "Затваряне...";
 "primer_checkout_error_button_other_methods" = "Изберете други методи за плащане";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Плати по-късно";
 "primer_adyen_klarna_option_pay_over_time" = "Плати разсрочено";
 "primer_adyen_klarna_option_pay_now" = "Плати сега";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Платете в търговския обект %@";
+"primer_retail_outlets_voucher_code_label" = "Код за плащане";
+"primer_retail_outlets_voucher_expires" = "Платете до %@";
+"primer_retail_outlets_voucher_instructions" = "Покажете този код на касата и платете в брой, преди да изтече.";
+"primer_retail_outlets_voucher_copy" = "Копиране на кода";
+"primer_retail_outlets_voucher_copied" = "Кодът за плащане е копиран";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Директен дебит";
 "accessibility_card_form_billing_address_country_hint" = "Отваря списък за избор на вашата държава";

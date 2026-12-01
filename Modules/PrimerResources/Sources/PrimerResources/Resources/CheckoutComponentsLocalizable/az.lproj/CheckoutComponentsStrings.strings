@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "E-poçt tələb olunur";
 "primer_card_form_error_email_invalid" = "Yanlış e-poçt";
 "primer_card_form_error_phone_invalid" = "Düzgün telefon nömrəsi daxil edin";
-"primer_card_form_retail_not_implemented" = "Pərakəndə satış nöqtəsi seçimi hələ tətbiq edilməyib";
 "primer_country_title" = "Ölkə seçin";
 "primer_country_placeholder_search" = "Axtar";
 "primer_country_selector_placeholder" = "Ölkə Seçici";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Sonra ödə";
 "primer_adyen_klarna_option_pay_over_time" = "Hissə-hissə ödə";
 "primer_adyen_klarna_option_pay_now" = "İndi ödə";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Ödəniş yeri: %@";
+"primer_retail_outlets_voucher_code_label" = "Ödəniş kodu";
+"primer_retail_outlets_voucher_expires" = "Son ödəniş tarixi: %@";
+"primer_retail_outlets_voucher_instructions" = "Bu kodu kassada göstərin və müddəti bitməzdən əvvəl nağd ödəyin.";
+"primer_retail_outlets_voucher_copy" = "Kodu kopyalayın";
+"primer_retail_outlets_voucher_copied" = "Ödəniş kodu kopyalandı";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Birbaşa Debet";
 "accessibility_card_form_billing_address_country_hint" = "Ölkənizi seçmək üçün siyahı açır";

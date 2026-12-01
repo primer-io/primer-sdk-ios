@@ -43,7 +43,6 @@ final class PrimerCardFormSessionTests: XCTestCase {
     func updateAddressLine2(_ value: String) {}
     func updateFirstName(_ value: String) {}
     func updateLastName(_ value: String) {}
-    func updateRetailOutlet(_ value: String) {}
     func updateOtpCode(_ value: String) {}
     func updateEmail(_ value: String) {}
     func updateExpiryMonth(_ value: String) {}
@@ -102,7 +101,6 @@ final class PrimerCardFormSessionTests: XCTestCase {
     func updateLastName(_ value: String) { lastLastName = value }
     func updateSelectedCardNetwork(_ value: String) { lastSelectedCardNetwork = value }
     func autoSelectDetectedNetwork(_ value: String) {}
-    func updateRetailOutlet(_ value: String) {}
     func updateOtpCode(_ value: String) {}
     func updateEmail(_ value: String) {}
     func updateExpiryMonth(_ value: String) {}

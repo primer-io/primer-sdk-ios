@@ -74,6 +74,18 @@ final class ComposableContainerTests: XCTestCase {
         XCTAssertTrue(injected === analytics)
     }
 
+    func test_configure_registersARetailOutletsRepositoryPerResolve() async throws {
+        try await ComposableContainer(settings: PrimerSettings()).configure()
+        guard let container = await DIContainer.current else { return XCTFail("Container should be published after configure") }
+
+        let first = try await container.resolve(RetailOutletsRepository.self)
+        let second = try await container.resolve(RetailOutletsRepository.self)
+
+        XCTAssertTrue(first is RetailOutletsRepositoryImpl)
+        // Each scope keeps its own, so one checkout's outlet list never pays for another.
+        XCTAssertFalse(first === second)
+    }
+
     // MARK: - Container Publishing Ordering
 
     func test_configure_beforeCall_doesNotPublishContainer() async {

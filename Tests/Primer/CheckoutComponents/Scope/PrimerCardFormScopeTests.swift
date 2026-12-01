@@ -83,10 +83,6 @@ final class PrimerCardFormScopeTests: XCTestCase {
             updatedFields[.lastName] = lastName
         }
 
-        func updateRetailOutlet(_ retailOutlet: String) {
-            updatedFields[.retailer] = retailOutlet
-        }
-
         func updateOtpCode(_ otpCode: String) {
             updatedFields[.otp] = otpCode
         }
@@ -140,7 +136,7 @@ final class PrimerCardFormScopeTests: XCTestCase {
         let testValue = "test_value"
 
         scope.updateField(.retailer, value: testValue)
-        XCTAssertNotNil(scope.updatedFields[.retailer])
+        XCTAssertNil(scope.updatedFields[.retailer])
 
         scope.updateField(.otp, value: testValue)
         XCTAssertNotNil(scope.updatedFields[.otp])

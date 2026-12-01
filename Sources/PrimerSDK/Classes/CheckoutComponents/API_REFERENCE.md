@@ -462,6 +462,7 @@ public struct PaymentResult: Sendable, Equatable {
   public let amount: Int?
   public let currencyCode: String?
   public let paymentMethodType: String?
+  public let additionalInfo: PrimerCheckoutVoucherAdditionalInfo?
 }
 
 public enum PaymentStatus: Sendable {
@@ -470,6 +471,8 @@ public enum PaymentStatus: Sendable {
   case failed
 }
 ```
+
+A Xendit retail outlet payment (`XENDIT_RETAIL_OUTLETS`) ends in `.success` with `status` `.pending`: the shopper pays the voucher in cash later. `additionalInfo` is then a `XenditCheckoutVoucherAdditionalInfo` with `couponCode`, `retailerName` and `expiresAt`; it is `nil` for other methods.
 
 
 ---

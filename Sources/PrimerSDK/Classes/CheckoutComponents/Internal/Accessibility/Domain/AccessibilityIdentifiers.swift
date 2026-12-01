@@ -130,6 +130,24 @@ enum AccessibilityIdentifiers {
     }
   }
 
+  enum RetailOutlets {
+    static let container = "primer_checkout_components_retail_outlets_container"
+    static let title = "primer_checkout_components_retail_outlets_title"
+    static let optionList = "primer_checkout_components_retail_outlets_option_list"
+    static let backButton = "primer_checkout_components_retail_outlets_back_button"
+    static let cancelButton = "primer_checkout_components_retail_outlets_cancel_button"
+    static let voucherContainer = "primer_checkout_components_retail_outlets_voucher_container"
+    static let voucherTitle = "primer_checkout_components_retail_outlets_voucher_title"
+    static let voucherCode = "primer_checkout_components_retail_outlets_voucher_code"
+    static let voucherExpiry = "primer_checkout_components_retail_outlets_voucher_expiry"
+    static let copyButton = "primer_checkout_components_retail_outlets_voucher_copy_button"
+    static let doneButton = "primer_checkout_components_retail_outlets_voucher_done_button"
+
+    static func optionButton(_ outletId: String) -> String {
+      "primer_checkout_components_retail_outlets_option_\(outletId.lowercased())_button"
+    }
+  }
+
   enum Klarna {
     static let container = "primer_checkout_components_klarna_container"
     static let logo = "primer_checkout_components_klarna_logo"

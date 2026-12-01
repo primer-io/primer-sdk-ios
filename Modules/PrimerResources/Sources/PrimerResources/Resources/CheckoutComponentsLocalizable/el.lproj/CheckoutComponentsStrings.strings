@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+30 21 0123 4567";
 "primer_card_form_placeholder_retail" = "Επιλέξτε σημείο";
-"primer_card_form_retail_not_implemented" = "Η επιλογή σημείου λιανικής δεν έχει υλοποιηθεί ακόμα";
 "primer_card_form_title" = "Πληρωμή με κάρτα";
 "primer_checkout_dismissing" = "Κλείσιμο...";
 "primer_checkout_error_button_other_methods" = "Επιλέξτε άλλες μεθόδους πληρωμής";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Πληρωμή αργότερα";
 "primer_adyen_klarna_option_pay_over_time" = "Πληρωμή με έντοκες δόσεις";
 "primer_adyen_klarna_option_pay_now" = "Πληρωμή τώρα";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Πληρώστε στο κατάστημα %@";
+"primer_retail_outlets_voucher_code_label" = "Κωδικός πληρωμής";
+"primer_retail_outlets_voucher_expires" = "Πληρώστε έως %@";
+"primer_retail_outlets_voucher_instructions" = "Δείξτε αυτόν τον κωδικό στο ταμείο και πληρώστε με μετρητά πριν λήξει.";
+"primer_retail_outlets_voucher_copy" = "Αντιγραφή κωδικού";
+"primer_retail_outlets_voucher_copied" = "Ο κωδικός πληρωμής αντιγράφηκε";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Άμεση χρέωση";
 "accessibility_card_form_billing_address_country_hint" = "Ανοίγει μια λίστα για να επιλέξετε τη χώρα σας";

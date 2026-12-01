@@ -46,12 +46,15 @@ final class PaymentCompletionHandler: NSObject,
     }
     hasCompleted = true
 
+    // A voucher completes the checkout before the shopper pays it at the outlet.
+    let voucher = data.additionalInfo as? PrimerCheckoutVoucherAdditionalInfo
     let result = PaymentResult(
       paymentId: data.payment?.id ?? UUID().uuidString,
-      status: PaymentStatus(checkoutDataStatus: data.payment?.status),
+      status: voucher == nil ? PaymentStatus(checkoutDataStatus: data.payment?.status) : .pending,
       token: data.payment?.id,
       amount: nil,
-      paymentMethodType: paymentMethodType
+      paymentMethodType: paymentMethodType,
+      additionalInfo: voucher
     )
     completion(.success(result))
   }

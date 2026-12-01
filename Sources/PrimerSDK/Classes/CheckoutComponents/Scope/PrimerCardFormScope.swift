@@ -73,7 +73,6 @@ where State == PrimerCardFormState {
   func updateAddressLine2(_ addressLine2: String)
   func updateFirstName(_ firstName: String)
   func updateLastName(_ lastName: String)
-  func updateRetailOutlet(_ retailOutlet: String)
   func updateOtpCode(_ otpCode: String)
   func updateEmail(_ email: String)
   func updateExpiryMonth(_ month: String)
@@ -125,11 +124,9 @@ extension PrimerCardFormScope {
       updateLastName(value)
     case .email:
       updateEmail(value)
-    case .retailer:
-      updateRetailOutlet(value)
     case .otp:
       updateOtpCode(value)
-    case .phoneNumber, .unknown, .all:
+    case .retailer, .phoneNumber, .unknown, .all:
       break
     }
   }

@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Էլ. փոստը պարտադիր է";
 "primer_card_form_error_email_invalid" = "Սխալ էլ. փոստ";
 "primer_card_form_error_phone_invalid" = "Մուտքագրեք գործող հեռախոսահամար";
-"primer_card_form_retail_not_implemented" = "Մանրածախ կետի ընտրությունը դեռ իրականացված չէ";
 "primer_country_title" = "Ընտրեք երկիր";
 "primer_country_placeholder_search" = "Որոնել";
 "primer_country_selector_placeholder" = "Երկրի ընտրություն";
@@ -286,5 +285,14 @@
 "primer_adyen_klarna_option_pay_later" = "Վճարեք ավելի ուշ";
 "primer_adyen_klarna_option_pay_over_time" = "Վճարեք մասնակի վճարումներով";
 "primer_adyen_klarna_option_pay_now" = "Վճարեք հիմա";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Վճարեք %@ կետում";
+"primer_retail_outlets_voucher_code_label" = "Վճարման կոդ";
+"primer_retail_outlets_voucher_expires" = "Վճարեք մինչև %@";
+"primer_retail_outlets_voucher_instructions" = "Ցույց տվեք այս կոդը դրամարկղում և վճարեք կանխիկ մինչև դրա ժամկետի ավարտը։";
+"primer_retail_outlets_voucher_copy" = "Պատճենել կոդը";
+"primer_retail_outlets_voucher_copied" = "Վճարման կոդը պատճենվեց";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Ուղղակի դեբետ";
 "accessibility_card_form_billing_address_country_hint" = "Բացում է ցուցակ ձեր երկիրը ընտրելու համար";

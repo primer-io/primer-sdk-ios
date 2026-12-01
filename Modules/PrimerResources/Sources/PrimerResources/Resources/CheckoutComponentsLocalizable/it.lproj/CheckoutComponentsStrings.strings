@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+39 333 123 4567";
 "primer_card_form_placeholder_retail" = "Seleziona punto vendita";
-"primer_card_form_retail_not_implemented" = "Selezione punto vendita non ancora implementata";
 "primer_card_form_title" = "Paga con carta";
 "primer_checkout_dismissing" = "Chiusura in corso...";
 "primer_checkout_error_button_other_methods" = "Scegli un altro metodo di pagamento";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Paga più tardi";
 "primer_adyen_klarna_option_pay_over_time" = "Paga in modo dilazionato";
 "primer_adyen_klarna_option_pay_now" = "Paga ora";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Paga presso %@";
+"primer_retail_outlets_voucher_code_label" = "Codice di pagamento";
+"primer_retail_outlets_voucher_expires" = "Paga entro il %@";
+"primer_retail_outlets_voucher_instructions" = "Mostra questo codice alla cassa e paga in contanti prima della scadenza.";
+"primer_retail_outlets_voucher_copy" = "Copia codice";
+"primer_retail_outlets_voucher_copied" = "Codice di pagamento copiato";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Addebito diretto";
 "accessibility_card_form_billing_address_country_hint" = "Apre un elenco per selezionare il tuo paese";

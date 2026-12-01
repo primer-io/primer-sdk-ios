@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+370 612 34567";
 "primer_card_form_placeholder_retail" = "Pasirinkite prekybos tašką";
-"primer_card_form_retail_not_implemented" = "Prekybos taško pasirinkimas dar neįgyvendintas";
 "primer_card_form_title" = "Mokėti kortele";
 "primer_checkout_dismissing" = "Uždaroma...";
 "primer_checkout_error_button_other_methods" = "Pasirinkite kitus mokėjimo būdus";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Sumokėti vėliau";
 "primer_adyen_klarna_option_pay_over_time" = "Sumokėti per tam tikrą laiką";
 "primer_adyen_klarna_option_pay_now" = "Sumokėti dabar";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Mokėkite prekybos taške %@";
+"primer_retail_outlets_voucher_code_label" = "Mokėjimo kodas";
+"primer_retail_outlets_voucher_expires" = "Sumokėkite iki %@";
+"primer_retail_outlets_voucher_instructions" = "Parodykite šį kodą kasoje ir sumokėkite grynaisiais, kol nesibaigė jo galiojimas.";
+"primer_retail_outlets_voucher_copy" = "Kopijuoti kodą";
+"primer_retail_outlets_voucher_copied" = "Mokėjimo kodas nukopijuotas";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Tiesioginis debetas";
 "accessibility_card_form_billing_address_country_hint" = "Atveria sąrašą jūsų šaliai pasirinkti";

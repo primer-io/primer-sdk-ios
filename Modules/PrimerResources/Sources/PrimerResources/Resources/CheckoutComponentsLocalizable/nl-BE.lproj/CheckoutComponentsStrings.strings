@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "E-mailadres is verplicht";
 "primer_card_form_error_email_invalid" = "Ongeldig e-mailadres";
 "primer_card_form_error_phone_invalid" = "Gelieve een geldig telefoonnummer in te voeren";
-"primer_card_form_retail_not_implemented" = "Selectie verkooppunt nog niet geïmplementeerd";
 "primer_country_title" = "Selecteer land";
 "primer_country_placeholder_search" = "Zoeken";
 "primer_country_selector_placeholder" = "Landkiezer";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Later betalen";
 "primer_adyen_klarna_option_pay_over_time" = "In termijnen betalen";
 "primer_adyen_klarna_option_pay_now" = "Nu betalen";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Betaal bij %@";
+"primer_retail_outlets_voucher_code_label" = "Betaalcode";
+"primer_retail_outlets_voucher_expires" = "Betaal uiterlijk %@";
+"primer_retail_outlets_voucher_instructions" = "Toon deze code aan de kassa en betaal contant voordat deze verloopt.";
+"primer_retail_outlets_voucher_copy" = "Code kopiëren";
+"primer_retail_outlets_voucher_copied" = "Betaalcode gekopieerd";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Domiciliëring";
 "accessibility_card_form_billing_address_country_hint" = "Opent een lijst om uw land te selecteren";

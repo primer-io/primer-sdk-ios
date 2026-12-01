@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Е-поштата е задолжителна";
 "primer_card_form_error_email_invalid" = "Невалидна е-пошта";
 "primer_card_form_error_phone_invalid" = "Внесете валиден телефонски број";
-"primer_card_form_retail_not_implemented" = "Изборот на продажно место сè уште не е имплементиран";
 "primer_country_title" = "Избери држава";
 "primer_country_placeholder_search" = "Пребарај";
 "primer_country_selector_placeholder" = "Избирач на држава";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Плати подоцна";
 "primer_adyen_klarna_option_pay_over_time" = "Плати на рати";
 "primer_adyen_klarna_option_pay_now" = "Плати сега";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Платете на продажното место %@";
+"primer_retail_outlets_voucher_code_label" = "Код за плаќање";
+"primer_retail_outlets_voucher_expires" = "Платете најдоцна до %@";
+"primer_retail_outlets_voucher_instructions" = "Покажете го овој код на касата и платете во готово пред да истече.";
+"primer_retail_outlets_voucher_copy" = "Копирај го кодот";
+"primer_retail_outlets_voucher_copied" = "Кодот за плаќање е копиран";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Директно задолжување";
 "accessibility_card_form_billing_address_country_hint" = "Отвора список за избор на вашата земја";

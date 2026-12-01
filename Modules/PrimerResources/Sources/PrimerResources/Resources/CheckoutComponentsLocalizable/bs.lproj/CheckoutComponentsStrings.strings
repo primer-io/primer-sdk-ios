@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Email je obavezan";
 "primer_card_form_error_email_invalid" = "Neispravan email";
 "primer_card_form_error_phone_invalid" = "Unesite ispravan broj telefona";
-"primer_card_form_retail_not_implemented" = "Odabir prodajnog mjesta još nije implementiran";
 "primer_country_title" = "Odaberi državu";
 "primer_country_placeholder_search" = "Pretraži";
 "primer_country_selector_placeholder" = "Odabir države";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Plati kasnije";
 "primer_adyen_klarna_option_pay_over_time" = "Plati na rate";
 "primer_adyen_klarna_option_pay_now" = "Plati sada";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Platite na prodajnom mjestu %@";
+"primer_retail_outlets_voucher_code_label" = "Kod za plaćanje";
+"primer_retail_outlets_voucher_expires" = "Platite najkasnije %@";
+"primer_retail_outlets_voucher_instructions" = "Pokažite ovaj kod na blagajni i platite gotovinom prije nego što istekne.";
+"primer_retail_outlets_voucher_copy" = "Kopiraj kod";
+"primer_retail_outlets_voucher_copied" = "Kod za plaćanje je kopiran";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direktno terećenje";
 "accessibility_card_form_billing_address_country_hint" = "Otvara listu za odabir vaše države";

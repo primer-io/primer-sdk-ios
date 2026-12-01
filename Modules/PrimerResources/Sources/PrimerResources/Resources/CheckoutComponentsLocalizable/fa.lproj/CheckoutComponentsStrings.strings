@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "ایمیل الزامی است";
 "primer_card_form_error_email_invalid" = "ایمیل نامعتبر است";
 "primer_card_form_error_phone_invalid" = "شماره تلفن معتبر وارد کنید";
-"primer_card_form_retail_not_implemented" = "انتخاب فروشگاه هنوز پیاده‌سازی نشده است";
 "primer_country_title" = "انتخاب کشور";
 "primer_country_placeholder_search" = "جستجو";
 "primer_country_selector_placeholder" = "انتخابگر کشور";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "بعداً پرداخت کنید";
 "primer_adyen_klarna_option_pay_over_time" = "پرداخت اقساطی";
 "primer_adyen_klarna_option_pay_now" = "همین الان پرداخت کنید";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "پرداخت در %@";
+"primer_retail_outlets_voucher_code_label" = "کد پرداخت";
+"primer_retail_outlets_voucher_expires" = "پرداخت تا قبل از %@";
+"primer_retail_outlets_voucher_instructions" = "این کد را به صندوقدار نشان دهید و قبل از انقضای آن به صورت نقدی پرداخت کنید.";
+"primer_retail_outlets_voucher_copy" = "کپی کد";
+"primer_retail_outlets_voucher_copied" = "کد پرداخت کپی شد";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "برداشت مستقیم";
 "accessibility_card_form_billing_address_country_hint" = "فهرستی برای انتخاب کشور شما باز می‌کند";

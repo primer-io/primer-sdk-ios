@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+66 2 123 4567";
 "primer_card_form_placeholder_retail" = "เลือกร้านค้า";
-"primer_card_form_retail_not_implemented" = "ยังไม่รองรับการเลือกร้านค้าปลีก";
 "primer_card_form_title" = "ชำระด้วยบัตร";
 "primer_checkout_dismissing" = "กำลังปิด...";
 "primer_checkout_error_button_other_methods" = "เลือกวิธีการชำระเงินอื่น";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "ชำระภายหลัง";
 "primer_adyen_klarna_option_pay_over_time" = "ชำระแบบผ่อนชำระ";
 "primer_adyen_klarna_option_pay_now" = "ชำระตอนนี้";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "ชำระเงินที่ %@";
+"primer_retail_outlets_voucher_code_label" = "รหัสชำระเงิน";
+"primer_retail_outlets_voucher_expires" = "ชำระเงินก่อน %@";
+"primer_retail_outlets_voucher_instructions" = "แสดงรหัสนี้ที่แคชเชียร์และชำระเป็นเงินสดก่อนรหัสหมดอายุ";
+"primer_retail_outlets_voucher_copy" = "คัดลอกรหัส";
+"primer_retail_outlets_voucher_copied" = "คัดลอกรหัสชำระเงินแล้ว";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "หักบัญชีอัตโนมัติ";
 "accessibility_card_form_billing_address_country_hint" = "เปิดรายการเพื่อเลือกประเทศของคุณ";
