@@ -683,7 +683,7 @@ final class DefaultAchScopeTests: XCTestCase {
     // MARK: - Before Payment Create Tests
 
     @MainActor
-    func test_submitUserDetails_asksTheMerchantBeforeThePaymentIsCreated() async throws {
+    func test_submitUserDetails_asksTheMerchantAfterTheDetailsArePatched_beforeThePaymentIsCreated() async throws {
         // Given
         mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
         mockInteractor.stripeDataToReturn = AchTestData.defaultStripeData
@@ -692,7 +692,11 @@ final class DefaultAchScopeTests: XCTestCase {
         var callsWhenAsked: [Int]?
         let scope = createScopeRetainingCheckout()
         retainedCheckoutScope?.onBeforePaymentCreate = { _, decide in
-            callsWhenAsked = [interactor.patchUserDetailsCallCount, interactor.startPaymentAndGetStripeDataCallCount]
+            callsWhenAsked = [
+                interactor.patchUserDetailsCallCount,
+                interactor.startPaymentAndGetStripeDataCallCount,
+                interactor.createBankCollectorCallCount
+            ]
             decide(.continuePaymentCreation())
         }
         scope.start()
@@ -703,7 +707,33 @@ final class DefaultAchScopeTests: XCTestCase {
         _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
 
         // Then
-        XCTAssertEqual(callsWhenAsked, [0, 0])
+        XCTAssertEqual(callsWhenAsked, [1, 0, 0])
+    }
+
+    @MainActor
+    func test_submitUserDetails_patchFails_doesNotAskTheMerchant() async throws {
+        // Given
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.patchUserDetailsError = TestError.unknown
+        var askCount = 0
+        let scope = createScopeRetainingCheckout()
+        let checkoutScope = try XCTUnwrap(retainedCheckoutScope)
+        checkoutScope.onBeforePaymentCreate = { _, decide in
+            askCount += 1
+            decide(.continuePaymentCreation())
+        }
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+        _ = try await awaitValue(checkoutScope.navigationStateStream, matching: {
+            if case .failure = $0 { true } else { false }
+        })
+
+        // Then
+        XCTAssertEqual(askCount, 0)
+        XCTAssertEqual(mockInteractor.startPaymentAndGetStripeDataCallCount, 0)
     }
 
     @MainActor
@@ -725,8 +755,9 @@ final class DefaultAchScopeTests: XCTestCase {
         })
 
         // Then
-        XCTAssertEqual(mockInteractor.patchUserDetailsCallCount, 0)
+        XCTAssertEqual(mockInteractor.patchUserDetailsCallCount, 1)
         XCTAssertEqual(mockInteractor.startPaymentAndGetStripeDataCallCount, 0)
+        XCTAssertEqual(mockInteractor.createBankCollectorCallCount, 0)
     }
 
     @MainActor

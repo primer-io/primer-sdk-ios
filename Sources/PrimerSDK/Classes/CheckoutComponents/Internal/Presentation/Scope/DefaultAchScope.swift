@@ -125,16 +125,6 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     )
 
     Task { [self] in
-      do {
-        // Before the payment is created, so an abort leaves no payment and the merchant's key is sent with it.
-        try await checkoutScope?.invokeBeforePaymentCreate(
-          paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
-        )
-      } catch {
-        handleError(error, context: "before payment create")
-        return
-      }
-
       await patchUserDetailsAndCreateBankCollector()
     }
   }
@@ -286,12 +276,19 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         emailAddress: currentEmailAddress
       )
 
+      guard let checkoutScope else {
+        logger.warn(message: "ACH checkout scope was deallocated before payment creation")
+        return
+      }
+      // After the details are on the session, as in Drop-in, and before the payment exists, so an abort leaves none.
+      try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+
       let stripeData: AchStripeData
       switch try await processAchInteractor.startPaymentAndGetStripeData() {
       case let .requiresAction(action):
         stripeData = action
       case let .completed(result):
-        checkoutScope?.handlePaymentSuccess(result)
+        checkoutScope.handlePaymentSuccess(result)
         return
       }
       self.stripeData = stripeData
