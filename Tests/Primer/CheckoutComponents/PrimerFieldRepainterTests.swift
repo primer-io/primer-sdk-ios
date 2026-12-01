@@ -218,6 +218,20 @@ final class PrimerFieldRepainterTests: XCTestCase {
         XCTAssertTrue(field.isEnabled)
     }
 
+    /// A gate abort can unlock the form before the deferred lock runs.
+    func test_repaintIfNeeded_unlockBeforeTheDeferredLock_leavesTheFieldEnabled() throws {
+        let light = try DesignTokensManager.makeTokens(for: .light)
+        let field = FocusedField()
+        let repainter = PrimerFieldRepainter()
+        repainter.markApplied(light)
+
+        repainter.repaintIfNeeded(field, placeholder: "Card number", tokens: light, isEnabled: false)
+        repainter.repaintIfNeeded(field, placeholder: "Card number", tokens: light, isEnabled: true)
+        drainMainQueue()
+
+        XCTAssertTrue(field.isEnabled)
+    }
+
     func test_repaintIfNeeded_unlockAndNewTokens_leaveTheFocusAlone() throws {
         let light = try DesignTokensManager.makeTokens(for: .light)
         let dark = try DesignTokensManager.makeTokens(for: .dark)
