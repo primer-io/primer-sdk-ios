@@ -93,6 +93,91 @@ final class DefaultKlarnaScopeTests: XCTestCase {
         _ = try await awaitValue(scope.state, matching: { $0.step == .categorySelection })
     }
 
+    // MARK: - One Category
+
+    @MainActor
+    func test_start_withOneCategory_loadsItWithoutShowingTheChoice() async throws {
+        // Given
+        mockInteractor.sessionResultToReturn = KlarnaTestData.singleCategorySessionResult
+        mockInteractor.paymentViewToReturn = UIView()
+        mockInteractor.holdsConfigureForCategory = true
+        let scope = createScope()
+
+        // When
+        scope.start()
+        let state = try await awaitValue(scope.state) { $0.selectedCategoryId != nil }
+        try await awaitHeldCall()
+
+        // Then
+        XCTAssertEqual(state.step, .loading)
+        XCTAssertEqual(mockInteractor.lastCategoryId, KlarnaTestData.Constants.categoryPayNow)
+    }
+
+    @MainActor
+    func test_start_withOneCategory_authorizesOnceTheViewLoads() async throws {
+        // Given
+        mockInteractor.sessionResultToReturn = KlarnaTestData.singleCategorySessionResult
+        mockInteractor.paymentViewToReturn = UIView()
+        mockInteractor.paymentResultToReturn = KlarnaTestData.successPaymentResult
+        let authorized = expectation(description: "authorize called")
+        mockInteractor.onAuthorize = {
+            authorized.fulfill()
+            return .approved(authToken: KlarnaTestData.Constants.authToken)
+        }
+        let scope = try await makeScopeShowingKlarna()
+
+        // When — Klarna reports no height: the view is never shown
+        scope.start()
+        await fulfillment(of: [authorized], timeout: 2.0)
+
+        // Then
+        XCTAssertEqual(mockInteractor.configureForCategoryCallCount, 1)
+        XCTAssertEqual(mockInteractor.authorizeCallCount, 1)
+    }
+
+    @MainActor
+    func test_start_withOneCategory_leftWhileItLoads_doesNotAuthorizeAndStartsOverOnReturn() async throws {
+        // Given
+        mockInteractor.sessionResultToReturn = KlarnaTestData.singleCategorySessionResult
+        mockInteractor.paymentViewToReturn = UIView()
+        mockInteractor.holdsConfigureForCategory = true
+        let scope = try await makeScopeShowingKlarna()
+        let klarnaScreen = CheckoutNavigationState.paymentMethod(PrimerPaymentMethodType.klarna.rawValue)
+        scope.start()
+        _ = try await awaitValue(scope.state) { $0.selectedCategoryId != nil }
+        try await awaitHeldCall()
+
+        // When
+        scope.onBack()
+        _ = try await awaitValue(XCTUnwrap(checkoutScope).navigationStateStream) { $0 != klarnaScreen }
+        mockInteractor.release()
+        // why: asserting that no authorization starts, so give the loaded view time to reach the scope
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let authorizeCallCount = mockInteractor.authorizeCallCount
+        let interactor = try XCTUnwrap(mockInteractor)
+        scope.start()
+        _ = try await awaitValue(scope.state) { _ in interactor.createSessionCallCount == 2 }
+
+        // Then
+        XCTAssertEqual(authorizeCallCount, 0)
+    }
+
+    @MainActor
+    func test_start_withSeveralCategories_waitsForTheChoice() async throws {
+        // Given
+        mockInteractor.sessionResultToReturn = KlarnaTestData.defaultSessionResult
+        let scope = createScope()
+
+        // When
+        scope.start()
+        let state = try await awaitValue(scope.state) { $0.step == .categorySelection }
+
+        // Then
+        XCTAssertNil(state.selectedCategoryId)
+        XCTAssertEqual(mockInteractor.configureForCategoryCallCount, 0)
+        XCTAssertEqual(mockInteractor.authorizeCallCount, 0)
+    }
+
     // MARK: - State AsyncStream Tests
 
     @MainActor
@@ -751,21 +836,31 @@ final class DefaultKlarnaScopeTests: XCTestCase {
     ) async throws -> DefaultKlarnaScope {
         mockInteractor.sessionResultToReturn = KlarnaTestData.defaultSessionResult
         mockInteractor.paymentViewToReturn = UIView()
-        let checkoutScope = try await ContainerTestHelpers.createSettledCheckoutScope()
-        self.checkoutScope = checkoutScope
-        let scope = DefaultKlarnaScope(
-            checkoutScope: checkoutScope,
-            presentationContext: presentationContext,
-            processKlarnaInteractor: mockInteractor,
-            waitForPaymentViewHeight: mockInteractor.waitForPaymentViewHeight
-        )
+        let scope = try await makeScopeShowingKlarna(presentationContext: presentationContext)
         scope.start()
         _ = try await awaitValue(scope.state) { $0.step == .categorySelection }
         scope.selectPaymentCategory(KlarnaTestData.Constants.categoryPayNow)
         _ = try await awaitValue(scope.state) { $0.step == .viewReady }
         try await measurePaymentView(of: scope)
-        checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.klarna.rawValue))
         return scope
+    }
+
+    /// A scope not started yet, on a live checkout that shows the Klarna screen.
+    @MainActor
+    private func makeScopeShowingKlarna(
+        presentationContext: PresentationContext = .fromPaymentSelection
+    ) async throws -> DefaultKlarnaScope {
+        let checkoutScope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        self.checkoutScope = checkoutScope
+        // Opened from the list, so Back has a screen to return to.
+        checkoutScope.updateNavigationState(.paymentMethodSelection)
+        checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.klarna.rawValue))
+        return DefaultKlarnaScope(
+            checkoutScope: checkoutScope,
+            presentationContext: presentationContext,
+            processKlarnaInteractor: mockInteractor,
+            waitForPaymentViewHeight: mockInteractor.waitForPaymentViewHeight
+        )
     }
 
     /// Where the checkout goes when it leaves the Klarna flow: the list, a dismissal or the error screen.

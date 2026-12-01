@@ -131,18 +131,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       logger.warn(message: "Cannot authorize before the selected option is ready, step: \(internalState.step)")
       return
     }
-    paymentViewHeightFallbackTask?.cancel()
-
-    let readyState = internalState
-    internalState = PrimerKlarnaState(
-      step: .authorizationStarted,
-      categories: internalState.categories,
-      selectedCategoryId: internalState.selectedCategoryId
-    )
-
-    Task { [self] in
-      await performAuthorization(returningTo: readyState)
-    }
+    startAuthorization()
   }
 
   func finalizePayment() {
@@ -211,14 +200,16 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     do {
       let sessionResult = try await processKlarnaInteractor.createSession()
       klarnaClientToken = sessionResult.clientToken
+      let categories = sessionResult.categories
+      logger.debug(message: "Klarna session created with \(categories.count) categories")
 
-      internalState = PrimerKlarnaState(
-        step: .categorySelection,
-        categories: sessionResult.categories
-      )
-
-      logger.debug(
-        message: "Klarna session created with \(sessionResult.categories.count) categories")
+      // One category leaves nothing to choose, so Klarna's flow starts once its view loads, as in Drop-in.
+      if categories.count == 1, let category = categories.first {
+        internalState = PrimerKlarnaState(step: .loading, categories: categories, selectedCategoryId: category.id)
+        await loadPaymentView(for: category.id)
+      } else {
+        internalState = PrimerKlarnaState(step: .categorySelection, categories: categories)
+      }
     } catch {
       handleError(error, context: "session creation")
     }
@@ -247,6 +238,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       guard internalState.selectedCategoryId == categoryId else { return }
 
       paymentView = view
+      guard internalState.categories.count > 1 else { return authorizeOnlyCategory() }
       internalState = PrimerKlarnaState(
         step: .viewReady,
         categories: internalState.categories,
@@ -260,6 +252,28 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       logger.error(message: "Failed to load Klarna payment view: \(error.localizedDescription)")
       guard internalState.selectedCategoryId == categoryId else { return }
       handleError(error, context: "view loading")
+    }
+  }
+
+  private func authorizeOnlyCategory() {
+    // The shopper may have left Klarna while its view loaded; picking it again starts a new session.
+    guard checkoutScope?.navigationState == .paymentMethod(PrimerPaymentMethodType.klarna.rawValue) else {
+      hasStarted = false
+      return
+    }
+    startAuthorization()
+  }
+
+  private func startAuthorization() {
+    paymentViewHeightFallbackTask?.cancel()
+    let readyState = internalState
+    internalState = PrimerKlarnaState(
+      step: .authorizationStarted,
+      categories: internalState.categories,
+      selectedCategoryId: internalState.selectedCategoryId
+    )
+    Task { [self] in
+      await performAuthorization(returningTo: readyState)
     }
   }
 
