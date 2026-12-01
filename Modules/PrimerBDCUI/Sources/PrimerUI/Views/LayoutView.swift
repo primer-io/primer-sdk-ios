@@ -70,6 +70,9 @@ private extension LayoutView {
                         .contentShape(Rectangle())
                         .onTapGesture { onTap?(children[index]) }
                 )
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(optionIdentifier(for: children[index]))
         }
     }
     
@@ -136,6 +139,11 @@ private extension LayoutView {
         ForEach(children.indices, id: \.self) { index in
             makeLayoutView(children: children, index: index)
         }
+    }
+
+    func optionIdentifier(for child: UIDefinition) -> String {
+        guard case let .selectionOption(props) = child.component else { return "" }
+        return SDUIAccessibilityIdentifier.option(groupID: uiDefinition.componentID, value: props.value)
     }
 
     func onTapSelectable(child: UIDefinition) {
