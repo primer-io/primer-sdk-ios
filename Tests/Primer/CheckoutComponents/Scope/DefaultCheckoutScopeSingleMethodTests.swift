@@ -60,9 +60,25 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         XCTAssertEqual(interactor.executeCallCount, 0)
     }
 
+    // The merchant decides on the loading screen, before the redirect's own screen opens.
+    func test_launch_withOnlyAWebRedirectMethodAndAGate_asksBeforeOpeningIt() async throws {
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut = try await makeSettledScope(paymentMethods: [ideal]) { _, decisionHandler in decide = decisionHandler }
+        await waitUntil { decide != nil }
+
+        XCTAssertNotEqual(sut.navigationState, .paymentMethod(ideal.type))
+        XCTAssertEqual(interactor.executeCallCount, 0)
+
+        decide?(.abortPaymentCreation(withErrorMessage: "Terms not accepted"))
+        await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
+        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertTrue(sut.canRetryPayment)
+    }
+
     private func makeSettledScope(
         paymentMethods: [PrimerPaymentMethod],
-        isInlineFlow: Bool = false
+        isInlineFlow: Bool = false,
+        onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
     ) async throws -> DefaultCheckoutScope {
         // The scope registers web-redirect types from the global configuration in its init.
         SDKSessionHelper.setUp(withPaymentMethods: paymentMethods)
@@ -83,6 +99,7 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
             isInlineFlow: isInlineFlow
         )
+        scope.onBeforePaymentCreate = onBeforePaymentCreate
         await waitUntil { if case .initializing = scope.currentState { false } else { true } }
         return scope
     }

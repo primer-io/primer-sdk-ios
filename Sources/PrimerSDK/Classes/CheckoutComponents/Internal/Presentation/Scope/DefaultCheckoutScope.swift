@@ -143,6 +143,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The shopper sees the message of a merchant abort; matched by error, so a later failure shows the standard text.
   private var merchantAbort: (diagnosticsId: String, message: String)?
   private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
+  /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
+  private var launchGate: Task<Void, Never>?
+  /// The method screen the merchant approved at selection, so its payment does not ask again.
+  private var approvedLaunch: CheckoutNavigationState?
   private var navigationObservationTask: Task<Void, Never>?
   private var isReloading = false
   private let navigator: CheckoutNavigator
@@ -405,6 +409,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     let previous = navigationState
     navigationState = newState
     trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
+    // Leaving the screen the method was picked on drops the merchant's pending answer, so a late one opens nothing.
+    if newState != previous {
+      launchGate?.cancel()
+      launchGate = nil
+    }
 
     endVaultEditing(unlessShowing: newState)
     trackLifecycle(for: newState)
@@ -441,6 +450,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Keeps the active scope, the selected name and the retry target in step with navigation.
   private func trackLifecycle(for state: CheckoutNavigationState) {
+    // The approval covers only the screen it opened, not a later pay tap.
+    if state != approvedLaunch { approvedLaunch = nil }
     switch state {
     case let .paymentMethod(type):
       currentPaymentMethodScope = paymentMethodScopeCache[type]
@@ -566,16 +577,45 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
-    selectedPaymentMethodName = method.name
+    // The merchant is still deciding on the method picked before.
+    guard launchGate == nil else { return }
+    guard onBeforePaymentCreate != nil, let scope = paymentMethodScopeCache[method.type], launchesOnSelection(scope) else {
+      return open(method)
+    }
+    // As in the Drop-in, the merchant decides on a still screen, before the method's own sheet opens.
+    launchGate = Task { [self] in
+      var failure: Error?
+      do { try await invokeBeforePaymentCreate(paymentMethodType: method.type) } catch { failure = error }
+      guard !Task.isCancelled else { return }
+      launchGate = nil
+      guard let failure else {
+        approvedLaunch = .paymentMethod(method.type)
+        return open(method)
+      }
+      // A dropped handler starts nothing, as on every other gate.
+      guard !(failure is CancellationError) else { return }
+      // A retry asks the merchant again, as picking the method does.
+      lastPaymentAttempt = .restart(method)
+      handlePaymentError(failure as? PrimerError ?? .unknown(message: failure.localizedDescription))
+    }
+  }
 
+  private func open(_ method: InternalPaymentMethod) {
+    selectedPaymentMethodName = method.name
     if let scope = paymentMethodScopeCache[method.type] {
       scope.start()
-      updateNavigationState(.paymentMethod(method.type))
     } else {
-      logger.debug(
-        message: "Payment method \(method.type) not implemented, showing placeholder"
-      )
-      updateNavigationState(.paymentMethod(method.type))
+      logger.debug(message: "Payment method \(method.type) not implemented, showing placeholder")
+    }
+    updateNavigationState(.paymentMethod(method.type))
+  }
+
+  /// PayPal, web redirects and an Apple Pay that can pay open their own sheet the moment they are picked.
+  private func launchesOnSelection(_ scope: any PrimerPaymentMethodScope) -> Bool {
+    switch scope {
+    case is DefaultPayPalScope, is DefaultWebRedirectScope: true
+    case let applePay as DefaultApplePayScope: applePay.isPresentable
+    default: false
     }
   }
 
@@ -588,6 +628,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   ///   This matches the pattern used in Drop-In and Headless flows. A proper DI solution would require
   ///   refactoring the networking layer to use injected dependencies instead of the enum pattern.
   func invokeBeforePaymentCreate(paymentMethodType: String) async throws {
+    // The merchant already answered when the shopper picked this method.
+    if approvedLaunch == .paymentMethod(paymentMethodType) {
+      approvedLaunch = nil
+      return
+    }
     // Paying selects the method. It waits for the queued events, so paying after an outcome starts a new attempt.
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)

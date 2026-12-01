@@ -199,4 +199,14 @@ final class CheckoutCoordinatorTests: XCTestCase {
         sut.goBack()
         XCTAssertEqual(sut.currentRoute, .paymentMethodSelection)
     }
+
+    // A merchant abort at selection fails on the list, which a retried method needs under it.
+    func test_handlePaymentFailure_onTheList_keepsTheListUnderTheErrorScreen() {
+        let error = PrimerError.merchantError(message: "Terms not accepted")
+        sut.navigate(to: .paymentMethodSelection)
+
+        sut.handlePaymentFailure(error)
+
+        XCTAssertEqual(sut.navigationStack, [.paymentMethodSelection, .failure(error)])
+    }
 }

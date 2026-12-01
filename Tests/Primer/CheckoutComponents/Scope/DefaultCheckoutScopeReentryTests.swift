@@ -127,10 +127,14 @@ final class DefaultCheckoutScopeReentryTests: XCTestCase {
     // The sheet itself opens from the Apple Pay screen's `.task`, which a unit test has no view for.
     func test_retry_afterAnApplePayFailure_reopensTheApplePayScreen() async {
         let applePay = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
-        let scope = DefaultApplePayScope(checkoutScope: sut, applePayPresentationManager: MockApplePayPresentationManager())
+        let scope = DefaultApplePayScope(
+            checkoutScope: sut,
+            applePayPresentationManager: MockApplePayPresentationManager(),
+            clientSessionActionsFactory: { MockClientSessionActionsModule() },
+            applePayRequestFactory: { _ in throw TestError.unknown }
+        )
         sut.availablePaymentMethods = [applePay]
         sut.paymentMethodScopeCache[applePay.type] = scope
-        sut.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation()) }
         sut.handlePaymentMethodSelection(applePay)
         scope.submit()
         await waitForErrorScreen()
