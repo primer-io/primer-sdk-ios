@@ -79,8 +79,9 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
         message: "[Vault] Failed to load vaulted payment methods: \(error.localizedDescription)",
         error: error
       )
-      if reportsFailure {
-        checkoutScope?.setVaultedPaymentMethodsError(error as? PrimerError ?? .underlyingErrors(errors: [error]))
+      // A scope replaced by `reload()` must not overwrite the error state of the one that replaced it.
+      if reportsFailure, let checkoutScope, checkoutScope.cachedPaymentMethodSelection === self {
+        checkoutScope.setVaultedPaymentMethodsError(error as? PrimerError ?? .underlyingErrors(errors: [error]))
       }
     }
   }

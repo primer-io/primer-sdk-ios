@@ -83,8 +83,41 @@ final class SelectionScopeVaultErrorTests: XCTestCase {
         XCTAssertTrue(sut.vaultedPaymentMethods.isEmpty)
     }
 
+    func test_refreshVaultedPaymentMethods_oldScopeFailsAfterReload_publishesNoError() async throws {
+        // Given — the first selection scope's load is still running
+        let (gate, openGate) = AsyncStream<Void>.makeStream()
+        repository.fetchVaultedPaymentMethodsGate = { for await _ in gate {} }
+        weak var oldScope = makeSut()
+        try await withTimeout(2.0) { [self] in
+            while repository.fetchVaultedPaymentMethodsCallCount < 1, !Task.isCancelled { await Task.yield() }
+        }
+
+        // When — refresh() reloads the checkout scope and the session takes a new selection scope
+        repository.fetchVaultedPaymentMethodsGate = nil
+        repository.vaultedPaymentMethodsToReturn = [makeVaultedPaymentMethod()]
+        await checkoutScope.reload()
+        sut = try XCTUnwrap(checkoutScope.paymentMethodSelectionInternal as? DefaultPaymentMethodSelectionScope)
+        try await withTimeout(2.0) { [self] in
+            while sut.vaultedPaymentMethods.isEmpty, !Task.isCancelled { await Task.yield() }
+        }
+
+        // When — the first load fails after that
+        repository.fetchVaultedPaymentMethodsError = TestError.networkFailure
+        openGate.finish()
+        try await withTimeout(2.0) {
+            while oldScope != nil, !Task.isCancelled { await Task.yield() }
+        }
+
+        // Then
+        XCTAssertNil(sut.vaultedPaymentMethodsError)
+        XCTAssertEqual(sut.vaultedPaymentMethods.map(\.id), ["vault_1"])
+    }
+
+    /// Registers the scope as the checkout scope's selection scope, as `paymentMethodSelectionInternal` does.
     private func makeSut() -> DefaultPaymentMethodSelectionScope {
-        DefaultPaymentMethodSelectionScope(checkoutScope: checkoutScope)
+        let scope = DefaultPaymentMethodSelectionScope(checkoutScope: checkoutScope)
+        checkoutScope.cachedPaymentMethodSelection = scope
+        return scope
     }
 
     private func makeVaultedPaymentMethod() -> PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {

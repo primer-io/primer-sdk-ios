@@ -601,6 +601,8 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         _ = try? await container.register(HeadlessRepository.self).asSingleton().with { _ in mockRepo }
         await DIContainer.setContainer(container)
         sut = makeSut()
+        // Only the checkout scope's current selection scope reports load errors.
+        mockCheckoutScope.cachedPaymentMethodSelection = sut
         // why: the init refresh sets the list, so waiting for its call alone lets its result land after the test's setup
         try await withTimeout(2.0) { [self] in
             while mockCheckoutScope.vaultedPaymentMethods.count < 2 { await Task.yield() }
