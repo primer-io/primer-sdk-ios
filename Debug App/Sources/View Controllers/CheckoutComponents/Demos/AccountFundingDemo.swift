@@ -145,8 +145,13 @@ private struct AccountFundingCheckout: View {
     let onFinish: () -> Void
 
     init(clientToken: String, settings: PrimerSettings, onFinish: @escaping () -> Void) {
+        // The merchant's own dialogs show the payment, so the SDK's status sheet stays closed.
         _session = StateObject(
-            wrappedValue: PrimerCheckoutSession(clientToken: clientToken, settings: settings.withMerchantResultScreens)
+            wrappedValue: PrimerCheckoutSession(
+                clientToken: clientToken,
+                settings: settings.withMerchantResultScreens,
+                showsPaymentStatusSheet: false
+            )
         )
         self.onFinish = onFinish
     }
