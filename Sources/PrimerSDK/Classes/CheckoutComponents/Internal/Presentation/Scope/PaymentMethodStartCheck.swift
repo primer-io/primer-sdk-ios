@@ -11,9 +11,15 @@
 @available(iOS 15.0, *)
 enum PaymentMethodStartCheck {
 
-  /// - Parameter offered: the session's methods, which already leave out Apple Pay on a device that cannot pay.
+  /// - Parameters:
+  ///   - offered: the session's methods, which leave out Apple Pay on a device that cannot pay unless it is the only one.
+  ///   - deviceCannotPayWithApplePay: true when Apple Pay must fail rather than open its "Apple Pay Unavailable" screen.
   /// - Returns: nil when the method can start.
-  static func error(starting type: String, offered: [InternalPaymentMethod]) -> PrimerError? {
+  static func error(
+    starting type: String,
+    offered: [InternalPaymentMethod],
+    deviceCannotPayWithApplePay: @autoclosure () -> Bool
+  ) -> PrimerError? {
     guard offered.contains(where: { $0.type == type }) else {
       return .unableToPresentPaymentMethod(
         paymentMethodType: type,
@@ -23,6 +29,9 @@ enum PaymentMethodStartCheck {
     // The payment reads the same settings, so the check cannot disagree with it.
     let options = PrimerSettings.current.paymentMethodOptions
     switch type {
+    // Before the options check, so a sole Apple Pay fails as it does beside another method, where the list drops it.
+    case PrimerPaymentMethodType.applePay.rawValue where deviceCannotPayWithApplePay():
+      return .unableToPresentPaymentMethod(paymentMethodType: type, reason: "The device cannot pay with Apple Pay")
     case PrimerPaymentMethodType.applePay.rawValue where options.applePayOptions == nil:
       return .invalidMerchantIdentifier()
     case PrimerPaymentMethodType.payPal.rawValue:

@@ -87,13 +87,24 @@ final class PaymentMethodStartCheckTests: XCTestCase {
         assertFailure(unableToPresent: applePay.type)
     }
 
-    // Alone, the list keeps Apple Pay, so its screen tells the shopper why they cannot pay.
-    func test_onPaymentMethodSelected_soleApplePayOnADeviceThatCannotPay_startsIt() async throws {
+    // Alone, the list keeps Apple Pay, but inline there is no SDK screen to tell the shopper why.
+    func test_onPaymentMethodSelected_soleApplePayOnADeviceThatCannotPay_failsWithoutNavigating() async throws {
         sut = try await makeScope([applePay], canPayWithApplePay: false)
 
         sut.paymentMethodSelectionInternal.onPaymentMethodSelected(paymentMethod: handBuilt(applePay))
 
-        XCTAssertEqual(sut.navigationState, .paymentMethod(applePay.type))
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        assertFailure(unableToPresent: applePay.type)
+    }
+
+    // The same error as beside another method, where the list leaves Apple Pay out.
+    func test_onPaymentMethodSelected_soleApplePayWithoutOptionsOnADeviceThatCannotPay_failsAsNotOffered() async throws {
+        registerSettings(urlScheme: "testapp://payment", applePay: false)
+        sut = try await makeScope([applePay], canPayWithApplePay: false)
+
+        sut.paymentMethodSelectionInternal.onPaymentMethodSelected(paymentMethod: handBuilt(applePay))
+
+        assertFailure(unableToPresent: applePay.type)
     }
 
     func test_onPaymentMethodSelected_offeredMethod_startsIt() async throws {
@@ -175,6 +186,17 @@ final class PaymentMethodStartCheckTests: XCTestCase {
             return XCTFail("Expected the error screen, got \(sut.navigationState)")
         }
         XCTAssertFalse(sut.canRetryPayment)
+    }
+
+    // The modal keeps Apple Pay's own screen, which tells the shopper why they cannot pay.
+    func test_modal_soleApplePayOnADeviceThatCannotPay_opensItsScreen() async throws {
+        sut = try await makeScope([applePay], isInlineFlow: false, canPayWithApplePay: false)
+        XCTAssertEqual(sut.navigationState, .paymentMethod(applePay.type))
+
+        sut.paymentMethodSelection.onPaymentMethodSelected(paymentMethod: handBuilt(applePay))
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(applePay.type))
+        guard case .ready = sut.currentState else { return XCTFail("Expected .ready, got \(sut.currentState)") }
     }
 
     // MARK: - Helpers

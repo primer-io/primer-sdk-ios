@@ -543,7 +543,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// Fails a method that cannot start before any of its UI shows. Not a payment attempt, so no funnel event.
   /// - Returns: true when the method cannot start.
   func rejectsStart(of type: String) -> Bool {
-    guard let error = PaymentMethodStartCheck.error(starting: type, offered: availablePaymentMethods) else { return false }
+    // The modal keeps Apple Pay's own screen, which tells the shopper why they cannot pay.
+    guard let error = PaymentMethodStartCheck.error(
+      starting: type,
+      offered: availablePaymentMethods,
+      deviceCannotPayWithApplePay: isInlineFlow && !canPayWithApplePay()
+    ) else { return false }
     logger.warn(message: "[Checkout] \(type) cannot start: \(error.localizedDescription)")
     if case .dismissed = internalState { return true }
     internalState = .failure(error)

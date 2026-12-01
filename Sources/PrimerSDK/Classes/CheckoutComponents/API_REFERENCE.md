@@ -272,9 +272,10 @@ public final class PrimerSelectionSession: ObservableObject {
 `select(_:)` starts the method's flow without the SDK list, matching Android's `PrimerPaymentMethodsController.select(method)`.
 A method that cannot start opens no SDK screen and does not reach `onBeforePaymentCreate`; `onCompletion`
 receives `.failure` instead: `unableToPresentPaymentMethod` for a method the session does not offer
-(Apple Pay hidden on a device that cannot pay included), `invalidMerchantIdentifier` for Apple Pay without
+or for Apple Pay on a device that cannot pay, `invalidMerchantIdentifier` for Apple Pay without
 `applePayOptions`, `invalidValue(key: "urlScheme")` for PayPal without a valid `urlScheme`. In `PrimerCheckout`
 the same check shows the error screen at once, without Retry, for a row tap or for the only method opening itself.
+There Apple Pay on a device that cannot pay, listed only when it is the only method, opens "Apple Pay Unavailable".
 
 `selectVaulted(_:)` is the pay verb, matching Android's `PrimerVaultedPaymentMethodsController.select(method)`.
 It returns at once and the payment runs on. The outcome arrives through the modifier's
