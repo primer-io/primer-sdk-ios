@@ -68,6 +68,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   private var hasTrackedSelection = false
   private var hasTrackedDetailsEntered = false
   private var isCard: Bool { paymentMethodType == PrimerPaymentMethodType.paymentCard.rawValue }
+  // As in Drop-in, only card payments check the networks; Bancontact cards read as Maestro.
+  var allowedCardNetworks: [CardNetwork]? { isCard ? nil : [] }
 
   init(
     checkoutScope: DefaultCheckoutScope,

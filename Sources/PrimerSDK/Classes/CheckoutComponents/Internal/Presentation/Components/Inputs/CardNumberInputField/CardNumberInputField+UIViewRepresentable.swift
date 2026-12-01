@@ -86,9 +86,13 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
     private var hasLeftField = false
     private var lastAvailableNetworks: [CardNetwork] = []
 
-    /// BIN detection's networks for the number, which decide whether the card is allowed.
-    private var detectedNetworks: [CardNetwork] {
-      scope.currentState.availableNetworks.map(\.network)
+    /// The number's BIN networks and the form's allowed networks decide whether the card is supported.
+    private func validate(_ number: String) -> ValidationResult {
+      validationService.validateCardNumber(
+        number,
+        detectedNetworks: scope.currentState.availableNetworks.map(\.network),
+        allowedCardNetworks: scope.allowedCardNetworks
+      )
     }
 
     init(
@@ -351,7 +355,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
       let network = CardNetwork(cardNumber: number)
       if network != .unknown, let validation = network.validation,
         validation.lengths.contains(number.count) {
-        let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
+        let validationResult = validate(number)
         if validationResult.isValid {
           isValid = true
           errorMessage = nil
@@ -362,7 +366,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
           scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
         }
       } else if number.count >= 16 {
-        let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
+        let validationResult = validate(number)
         if validationResult.isValid {
           isValid = true
           errorMessage = nil
@@ -390,7 +394,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
         return
       }
 
-      let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
+      let validationResult = validate(number)
       isValid = validationResult.isValid
       if validationResult.isValid {
         errorMessage = nil

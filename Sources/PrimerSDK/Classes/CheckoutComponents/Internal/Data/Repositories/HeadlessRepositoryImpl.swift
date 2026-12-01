@@ -164,7 +164,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     surchargeNetwork: CardNetwork? = nil,
     paymentMethodType: String = PrimerPaymentMethodType.paymentCard.rawValue
   ) async throws -> PaymentResult {
-    try await rejectUnsupportedCard(cardNumber)
+    // As in Drop-in, only card payments check the networks; Bancontact cards read as Maestro.
+    if paymentMethodType == PrimerPaymentMethodType.paymentCard.rawValue { try await rejectUnsupportedCard(cardNumber) }
     return try await withCheckedThrowingContinuation { continuation in
       let oneShot = OneShotContinuation(continuation)
       Task { @MainActor [self] in

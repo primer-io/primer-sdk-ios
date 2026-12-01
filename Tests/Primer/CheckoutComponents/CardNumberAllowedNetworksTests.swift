@@ -21,6 +21,7 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
     private let detection = MockCardNetworkDetectionInteractor()
     private let binLookup = StubCardValidationService()
     private let rawDataManagerFactory = MockRawDataManagerFactory()
+    private let bancontact = PrimerPaymentMethodType.adyenBancontactCard.rawValue
     private lazy var field = SecureTextField()
 
     override func setUp() async throws {
@@ -103,6 +104,27 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
         XCTAssertEqual(cardNumberErrorCode(in: scope), TestData.ErrorCodes.unsupportedCardType)
     }
 
+    func test_bancontactForm_cardReadAsMaestro_showsNoError() async {
+        let (scope, coordinator) = await makeField(paymentMethodType: bancontact)
+
+        type(TestData.CardNumbers.bancontact, with: coordinator)
+        await leaveField(with: coordinator)
+
+        XCTAssertNil(errorMessage)
+        XCTAssertTrue(isValid)
+        XCTAssertNil(scope.getFieldError(.cardNumber))
+    }
+
+    func test_cardForm_cardReadAsMaestro_keepsTheUnsupportedError() async {
+        let (scope, coordinator) = await makeField()
+
+        type(TestData.CardNumbers.bancontact, with: coordinator)
+        await leaveField(with: coordinator)
+
+        XCTAssertFalse(isValid)
+        XCTAssertEqual(cardNumberErrorCode(in: scope), TestData.ErrorCodes.unsupportedCardType)
+    }
+
     // MARK: - Submit
 
     func test_merchantSubmit_cardWithNoAllowedNetwork_isRejectedBeforeTokenization() async throws {
@@ -141,12 +163,34 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
         XCTAssertEqual(rawDataManagerFactory.createCallCount, 1)
     }
 
+    func test_bancontactSubmit_cardReadAsMaestro_reachesTokenization() async {
+        let (scope, _) = await makeSubmittingScope(binNetworks: [.maestro], paymentMethodType: bancontact)
+        fill(scope, cardNumber: TestData.CardNumbers.bancontact)
+
+        await scope.performSubmit()
+
+        XCTAssertEqual(rawDataManagerFactory.createCallCount, 1)
+    }
+
+    func test_cardSubmit_cardReadAsMaestro_isRejectedBeforeTokenization() async {
+        let (scope, checkoutScope) = await makeSubmittingScope(binNetworks: [.maestro])
+        fill(scope, cardNumber: TestData.CardNumbers.bancontact)
+
+        await scope.performSubmit()
+
+        XCTAssertEqual(rawDataManagerFactory.createCallCount, 0)
+        assertRejectedAsUnsupported(checkoutScope)
+    }
+
     // MARK: - Helpers
 
-    private func makeField() async -> (DefaultCardFormScope, CardNumberTextField.Coordinator) {
+    private func makeField(
+        paymentMethodType: String = PrimerPaymentMethodType.paymentCard.rawValue
+    ) async -> (DefaultCardFormScope, CardNumberTextField.Coordinator) {
         let scope = DefaultCardFormScope(
             checkoutScope: await ContainerTestHelpers.createMockCheckoutScope(),
             presentationContext: .fromPaymentSelection,
+            paymentMethodType: paymentMethodType,
             processCardPaymentInteractor: MockProcessCardPaymentInteractor(),
             validateInputInteractor: MockValidateInputInteractor(),
             cardNetworkDetectionInteractor: detection,
@@ -166,7 +210,10 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
     }
 
     /// Pays through the real repository, whose BIN lookup answers `binNetworks` and whose tokenization never starts.
-    private func makeSubmittingScope(binNetworks: [CardNetwork]) async -> (DefaultCardFormScope, DefaultCheckoutScope) {
+    private func makeSubmittingScope(
+        binNetworks: [CardNetwork],
+        paymentMethodType: String = PrimerPaymentMethodType.paymentCard.rawValue
+    ) async -> (DefaultCardFormScope, DefaultCheckoutScope) {
         binLookup.stubbedMetadata = PrimerCardNumberEntryMetadata(
             source: .remote,
             selectableCardNetworks: nil,
@@ -177,6 +224,7 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
         let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
         let scope = DefaultCardFormScope(
             checkoutScope: checkoutScope,
+            paymentMethodType: paymentMethodType,
             processCardPaymentInteractor: ProcessCardPaymentInteractorImpl(repository: repository),
             cardNetworkDetectionInteractor: detection,
             analyticsInteractor: MockAnalyticsInteractor(),

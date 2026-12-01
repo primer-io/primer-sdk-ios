@@ -48,9 +48,13 @@ protocol CardFormFieldScopeInternal: PrimerCardFormScope {
   func autoSelectDetectedNetwork(_ network: String)
 
   func formattedPayAmount(surchargeAmount: Int?) -> String?
+
+  /// Networks the card number must match: `nil` for the session's list, empty to skip the check.
+  var allowedCardNetworks: [CardNetwork]? { get }
 }
 
 @available(iOS 15.0, *)
 extension CardFormFieldScopeInternal {
   func formattedPayAmount(surchargeAmount: Int?) -> String? { nil }
+  var allowedCardNetworks: [CardNetwork]? { nil }
 }
