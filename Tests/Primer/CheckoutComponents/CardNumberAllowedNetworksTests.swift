@@ -19,6 +19,8 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
     private var errorMessage: String?
     private var isFocused = false
     private let detection = MockCardNetworkDetectionInteractor()
+    private let binLookup = StubCardValidationService()
+    private let rawDataManagerFactory = MockRawDataManagerFactory()
     private lazy var field = SecureTextField()
 
     override func setUp() async throws {
@@ -101,6 +103,44 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
         XCTAssertEqual(cardNumberErrorCode(in: scope), TestData.ErrorCodes.unsupportedCardType)
     }
 
+    // MARK: - Submit
+
+    func test_merchantSubmit_cardWithNoAllowedNetwork_isRejectedBeforeTokenization() async throws {
+        let (scope, checkoutScope) = await makeSubmittingScope(binNetworks: [.visa])
+        fill(scope, cardNumber: TestData.CardNumbers.validVisaAlternate)
+        XCTAssertFalse(scope.structuredState.isValid)
+
+        await scope.performSubmit()
+
+        XCTAssertEqual(rawDataManagerFactory.createCallCount, 0)
+        assertRejectedAsUnsupported(checkoutScope)
+    }
+
+    func test_submit_cardPastedOverAnAllowedOne_isCheckedWithItsOwnNetworks() async throws {
+        let (scope, checkoutScope) = await makeSubmittingScope(binNetworks: [.visa])
+        fill(scope, cardNumber: TestData.CardNumbers.coBadgedCartesBancairesVisa)
+        try await emit([.cartesBancaires], to: scope)
+        scope.updateValidationState(cardNumber: true, cvv: true, expiry: true, cardholderName: true)
+
+        // Submitted before detection answers for the pasted number, so the form still shows the old one's networks.
+        scope.updateCardNumber(TestData.CardNumbers.validVisaAlternate)
+        await scope.performSubmit()
+
+        XCTAssertEqual(scope.structuredState.availableNetworks.map(\.network), [.cartesBancaires])
+        XCTAssertEqual(binLookup.remoteMetadataRequests, [TestData.CardNumbers.validVisaAlternate])
+        XCTAssertEqual(rawDataManagerFactory.createCallCount, 0)
+        assertRejectedAsUnsupported(checkoutScope)
+    }
+
+    func test_submit_coBadgedCardBeforeItsNetworksShow_isPaid() async throws {
+        let (scope, _) = await makeSubmittingScope(binNetworks: [.visa, .cartesBancaires])
+        fill(scope, cardNumber: TestData.CardNumbers.coBadgedCartesBancairesVisa)
+
+        await scope.performSubmit()
+
+        XCTAssertEqual(rawDataManagerFactory.createCallCount, 1)
+    }
+
     // MARK: - Helpers
 
     private func makeField() async -> (DefaultCardFormScope, CardNumberTextField.Coordinator) {
@@ -123,6 +163,41 @@ final class CardNumberAllowedNetworksTests: XCTestCase {
             isFocused: binding(\.isFocused)
         )
         return (scope, coordinator)
+    }
+
+    /// Pays through the real repository, whose BIN lookup answers `binNetworks` and whose tokenization never starts.
+    private func makeSubmittingScope(binNetworks: [CardNetwork]) async -> (DefaultCardFormScope, DefaultCheckoutScope) {
+        binLookup.stubbedMetadata = PrimerCardNumberEntryMetadata(
+            source: .remote,
+            selectableCardNetworks: nil,
+            detectedCardNetworks: binNetworks.map(PrimerCardNetwork.init(network:))
+        )
+        rawDataManagerFactory.createError = PrimerError.unknown(message: "Tokenization started")
+        let repository = HeadlessRepositoryImpl(rawDataManagerFactory: rawDataManagerFactory, binLookup: binLookup)
+        let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+        let scope = DefaultCardFormScope(
+            checkoutScope: checkoutScope,
+            processCardPaymentInteractor: ProcessCardPaymentInteractorImpl(repository: repository),
+            cardNetworkDetectionInteractor: detection,
+            analyticsInteractor: MockAnalyticsInteractor(),
+            configurationService: MockConfigurationService.withDefaultConfiguration()
+        )
+        return (scope, checkoutScope)
+    }
+
+    private func fill(_ scope: DefaultCardFormScope, cardNumber: String) {
+        scope.updateCardNumber(cardNumber)
+        scope.updateExpiryDate("03/30")
+        scope.updateCvv("737")
+        scope.updateCardholderName("Jane Doe")
+    }
+
+    private func assertRejectedAsUnsupported(_ checkoutScope: DefaultCheckoutScope, line: UInt = #line) {
+        guard case let .failure(.underlyingErrors(errors, _), _) = checkoutScope.navigationState,
+              case let .invalidCardType(message, _) = errors.first as? PrimerValidationError
+        else { return XCTFail("Expected the unsupported card type, got \(checkoutScope.navigationState)", line: line) }
+        XCTAssertEqual((errors.first as? PrimerValidationError)?.errorId, TestData.ErrorCodes.unsupportedCardType, line: line)
+        XCTAssertEqual(message, CheckoutComponentsStrings.formErrorCardTypeNotSupported, line: line)
     }
 
     private func type(_ digits: String, with coordinator: CardNumberTextField.Coordinator) {

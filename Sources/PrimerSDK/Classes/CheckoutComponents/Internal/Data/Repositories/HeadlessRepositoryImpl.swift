@@ -72,6 +72,7 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   private var configurationServiceFactory: (() -> ConfigurationService)?
   private let rawDataManagerFactory: RawDataManagerFactoryProtocol
   private let vaultManagerFactory: (() -> any VaultManagerProtocol)?
+  private let binLookup: CardValidationService?
 
   init(
     clientSessionActionsFactory: @escaping () -> ClientSessionActionsProtocol = {
@@ -80,13 +81,15 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     configurationServiceFactory: (() -> ConfigurationService)? = nil,
     rawDataManagerFactory: RawDataManagerFactoryProtocol = DefaultRawDataManagerFactory(),
     vaultManagerFactory: (() -> any VaultManagerProtocol)? = nil,
-    analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil
+    analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil,
+    binLookup: CardValidationService? = nil
   ) {
     self.clientSessionActionsFactory = clientSessionActionsFactory
     self.configurationServiceFactory = configurationServiceFactory
     self.rawDataManagerFactory = rawDataManagerFactory
     self.vaultManagerFactory = vaultManagerFactory
     self.analyticsInteractor = analyticsInteractor
+    self.binLookup = binLookup
   }
 
   private func injectConfigurationService() async {
@@ -156,7 +159,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     selectedNetwork: CardNetwork?,
     surchargeNetwork: CardNetwork? = nil
   ) async throws -> PaymentResult {
-    try await withCheckedThrowingContinuation { continuation in
+    try await rejectUnsupportedCard(cardNumber)
+    return try await withCheckedThrowingContinuation { continuation in
       let oneShot = OneShotContinuation(continuation)
       Task { @MainActor [self] in
         do {
@@ -194,6 +198,15 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
         }
       }
     }
+  }
+
+  private func rejectUnsupportedCard(_ cardNumber: String) async throws {
+    // The form can still show the networks of a number pasted over, so this number's own are looked up.
+    let lookup = binLookup ?? (rawDataManager?.rawDataTokenizationBuilder as? PrimerRawCardDataTokenizationBuilder)?.cardValidationService
+    let networks = await lookup?.remoteMetadata(forCardNumber: cardNumber)?.detectedCardNetworks.items.map(\.network) ?? []
+    let result = CardNumberRule().validate(cardNumber, detectedNetworks: networks)
+    guard result.errorCode == "unsupported-card-type", let message = result.errorMessage else { return }
+    throw PrimerError.underlyingErrors(errors: [PrimerValidationError.invalidCardType(message: message)])
   }
 
   private func createCardData(
