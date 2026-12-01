@@ -214,22 +214,20 @@ public struct CardNetworkFieldContent: View {
 @available(iOS 15.0, *)
 public struct CardSubmitButton: View {
   @ObservedObject var session: PrimerCardFormSession
-  @Environment(\.designTokens) private var tokens
 
   public var body: some View {
     let title = session.payButtonTitle
-    return Button(action: session.submit) {
-      Text(title)
-        .frame(maxWidth: .infinity)
-        .padding(PrimerSpacing.medium(tokens: tokens))
-    }
-    .disabled(!session.state.isValid || session.state.isLoading)
-    .accessibility(
-      config: .submitButton(
+    return PrimerCheckoutButton(
+      title,
+      isEnabled: session.state.isValid,
+      isLoading: session.state.isLoading,
+      accessibilityConfiguration: .submitButton(
         identifier: AccessibilityIdentifiers.CardForm.submitButton,
         title: title,
         isEnabled: session.state.isValid,
         isLoading: session.state.isLoading
-      ))
+      ),
+      action: session.submit
+    )
   }
 }

@@ -102,4 +102,72 @@ final class CardFormDefaultsTests: XCTestCase {
     let content: CardNetworkFieldContent = CardFormDefaults.cardNetwork(session)
     XCTAssertTrue(content.session === session)
   }
+
+  // MARK: - Submit button follows the theme
+
+  private let brand: [UInt8] = [255, 0, 0]
+  private let onBrand: [UInt8] = [0, 255, 0]
+
+  func test_submitButton_drawsTheBrandFill_onBrandLabel_andRadius() throws {
+    let bitmap = try renderSubmitButton(isValid: true, isLoading: false)
+
+    XCTAssertGreaterThan(bitmap.count(of: brand), bitmap.pixelCount / 2)
+    XCTAssertGreaterThan(bitmap.count(of: onBrand), 0)
+    XCTAssertFalse(bitmap.matches(brand, at: 0), "the corner is rounded")
+  }
+
+  func test_submitButton_keepsTheBrandFill_whileLoading() throws {
+    let bitmap = try renderSubmitButton(isValid: true, isLoading: true)
+
+    XCTAssertGreaterThan(bitmap.count(of: brand), bitmap.pixelCount / 2)
+  }
+
+  func test_submitButton_dropsTheBrandFill_whenTheFormIsInvalid() throws {
+    XCTAssertEqual(try renderSubmitButton(isValid: false, isLoading: false).count(of: brand), 0)
+  }
+
+  private func renderSubmitButton(isValid: Bool, isLoading: Bool) throws -> Bitmap {
+    guard #available(iOS 16.0, *) else { throw XCTSkip("ImageRenderer needs iOS 16") }
+    let tokens = try DesignTokensManager.makeTokens(for: .light)
+    tokens.primerColorBrand = Color(red: 1, green: 0, blue: 0)
+    tokens.primerColorOnBrand = Color(red: 0, green: 1, blue: 0)
+    tokens.primerRadiusMedium = 20
+    let session = PrimerCardFormSession(
+      scope: MockCardFormScope(isLoading: isLoading, isValid: isValid, enableLogging: false)
+    )
+    let renderer = ImageRenderer(
+      content: CardFormDefaults.submitButton(session).frame(width: 300).environment(\.designTokens, tokens)
+    )
+    renderer.scale = 2
+    return try Bitmap(XCTUnwrap(renderer.cgImage))
+  }
+}
+
+/// An sRGB copy of a rendered image, to read its colors.
+private struct Bitmap {
+  let pixelCount: Int
+  private let bytes: [UInt8]
+
+  init(_ image: CGImage) {
+    pixelCount = image.width * image.height
+    var bytes = [UInt8](repeating: 0, count: pixelCount * 4)
+    bytes.withUnsafeMutableBytes {
+      CGContext(
+        data: $0.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+        bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      )?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    }
+    self.bytes = bytes
+  }
+
+  /// Compares the color without its opacity, because a disabled button is drawn dimmed.
+  func matches(_ rgb: [UInt8], at pixel: Int) -> Bool {
+    let alpha = Int(bytes[pixel * 4 + 3])
+    return alpha > 0 && (0 ..< 3).allSatisfy { abs(Int(bytes[pixel * 4 + $0]) * 255 / alpha - Int(rgb[$0])) < 8 }
+  }
+
+  func count(of rgb: [UInt8]) -> Int {
+    (0 ..< pixelCount).filter { matches(rgb, at: $0) }.count
+  }
 }
