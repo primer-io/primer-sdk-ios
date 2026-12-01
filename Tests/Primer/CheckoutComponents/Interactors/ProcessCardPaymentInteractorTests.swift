@@ -110,6 +110,16 @@ final class ProcessCardPaymentInteractorTests: XCTestCase {
         XCTAssertEqual(mockRepository.lastSurchargeNetwork, .cartesBancaires)
     }
 
+    func test_execute_passesThePaymentMethodTypeToTheRepository() async throws {
+        var cardData = createTestCardData()
+        cardData.paymentMethodType = PrimerPaymentMethodType.adyenBancontactCard.rawValue
+        mockRepository.paymentResultToReturn = PaymentResult(paymentId: "test-payment", status: .success)
+
+        _ = try await sut.execute(cardData: cardData)
+
+        XCTAssertEqual(mockRepository.lastPaymentMethodType, PrimerPaymentMethodType.adyenBancontactCard.rawValue)
+    }
+
     // MARK: - Error Tests
 
     func test_execute_whenPaymentFails_throwsError() async {

@@ -395,6 +395,7 @@ final class ProcessCardPaymentEdgeCasesTests: XCTestCase {
     private var mockRawDataManagerFactory: MockRawDataManagerFactory!
     private var mockRawDataManager: MockRawDataManager!
     private var repository: HeadlessRepositoryImpl!
+    private let bancontact = PrimerPaymentMethodType.adyenBancontactCard.rawValue
 
     override func setUp() {
         super.setUp()
@@ -809,6 +810,61 @@ final class ProcessCardPaymentEdgeCasesTests: XCTestCase {
         XCTAssertEqual(capturedCardData?.cardNumber, "4242424242424242")
     }
 
+    // MARK: - Bancontact
+
+    func testProcessCardPayment_Bancontact_SubmitsBancontactDataWithoutCvv() async throws {
+        let rawDataSet = expectation(description: "RawData set")
+        mockRawDataManager.onRawDataSet = { _ in rawDataSet.fulfill() }
+
+        let task = Task {
+            try await payWithBancontact()
+        }
+        await fulfillment(of: [rawDataSet], timeout: 2.0)
+        task.cancel()
+
+        XCTAssertEqual(mockRawDataManagerFactory.lastCreateCall?.paymentMethodType, bancontact)
+        let rawData = try XCTUnwrap(mockRawDataManager.rawData as? PrimerBancontactCardData)
+        XCTAssertEqual(rawData.cardNumber, "4871049999999910")
+        XCTAssertEqual(rawData.expiryDate, "03/2030")
+        XCTAssertEqual(rawData.cardholderName, "John Doe")
+    }
+
+    func testProcessCardPayment_Bancontact_SelectsBancontactWithTheShownNetworkAndReportsItsType() async throws {
+        // The mock's validation callback builds a card raw data manager, which needs the card in the session.
+        SDKSessionHelper.setUp()
+        addTeardownBlock { SDKSessionHelper.tearDown() }
+        let clientSessionActions = MockClientSessionActionsModule()
+        repository = HeadlessRepositoryImpl(
+            clientSessionActionsFactory: { clientSessionActions },
+            rawDataManagerFactory: mockRawDataManagerFactory
+        )
+        mockRawDataManager.autoTriggerValidation = true
+        mockRawDataManager.onSubmit = {
+            PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(
+                PrimerCheckoutData(payment: PrimerCheckoutDataPayment(id: "pay_1", orderId: nil, paymentFailureReason: nil, status: "SETTLED"))
+            )
+        }
+
+        let result = try await payWithBancontact()
+
+        let params = clientSessionActions.lastDispatchActionsCall?.first?.params
+        XCTAssertEqual(params?["paymentMethodType"] as? String, bancontact)
+        XCTAssertEqual((params?["binData"] as? [String: Any])?["network"] as? String, "VISA")
+        XCTAssertEqual(result.paymentMethodType, bancontact)
+    }
+
+    private func payWithBancontact() async throws -> PaymentResult {
+        try await repository.processCardPayment(
+            cardNumber: "4871 0499 9999 9910",
+            cvv: "",
+            expiryMonth: "03",
+            expiryYear: "2030",
+            cardholderName: "John Doe",
+            selectedNetwork: nil,
+            surchargeNetwork: .visa,
+            paymentMethodType: bancontact
+        )
+    }
 }
 
 // CreateCardDataDirectTests removed — createCardData is now private

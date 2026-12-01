@@ -46,6 +46,7 @@ final class MockHeadlessRepository: HeadlessRepository {
     private(set) var lastCardholderName: String?
     private(set) var lastSelectedNetwork: CardNetwork?
     private(set) var lastSurchargeNetwork: CardNetwork?
+    private(set) var lastPaymentMethodType: String?
     private(set) var lastVaultedPaymentMethodId: String?
     private(set) var lastVaultedPaymentMethodType: String?
     private(set) var lastVaultedPaymentAdditionalData: PrimerVaultedPaymentMethodAdditionalData?
@@ -74,7 +75,8 @@ final class MockHeadlessRepository: HeadlessRepository {
         expiryYear: String,
         cardholderName: String,
         selectedNetwork: CardNetwork?,
-        surchargeNetwork: CardNetwork?
+        surchargeNetwork: CardNetwork?,
+        paymentMethodType: String
     ) async throws -> PaymentResult {
         processCardPaymentCallCount += 1
 
@@ -85,6 +87,7 @@ final class MockHeadlessRepository: HeadlessRepository {
         lastCardholderName = cardholderName
         lastSelectedNetwork = selectedNetwork
         lastSurchargeNetwork = surchargeNetwork
+        lastPaymentMethodType = paymentMethodType
 
         if let processCardPaymentError {
             throw processCardPaymentError
@@ -186,6 +189,7 @@ final class MockHeadlessRepository: HeadlessRepository {
         lastCardholderName = nil
         lastSelectedNetwork = nil
         lastSurchargeNetwork = nil
+        lastPaymentMethodType = nil
         lastVaultedPaymentMethodId = nil
         lastVaultedPaymentMethodType = nil
         lastVaultedPaymentAdditionalData = nil

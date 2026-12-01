@@ -18,7 +18,8 @@ protocol HeadlessRepository {
     expiryYear: String,
     cardholderName: String,
     selectedNetwork: CardNetwork?,
-    surchargeNetwork: CardNetwork?
+    surchargeNetwork: CardNetwork?,
+    paymentMethodType: String
   ) async throws -> PaymentResult
   nonisolated func getNetworkDetectionStream() -> AsyncStream<[CardNetwork]>
   nonisolated func getBinDataStream() -> AsyncStream<PrimerBinData>

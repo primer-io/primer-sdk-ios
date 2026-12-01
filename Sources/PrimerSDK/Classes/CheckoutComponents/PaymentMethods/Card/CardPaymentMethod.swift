@@ -70,10 +70,9 @@ struct CardPaymentMethod: PaymentMethodProtocol {
 
   @MainActor
   static func createView(checkoutScope: any PrimerCheckoutScope) -> AnyView? {
-    // CardFormScreen takes `any CardFormFieldScopeInternal` (sub-protocol of PrimerCardFormScope);
-    // keep the concrete metatype to avoid a downcast through an internal protocol.
-    checkoutScope.getPaymentMethodScope(DefaultCardFormScope.self)
-      .map { AnyView(CardFormScreen(scope: $0)) }
+    // By key, because the open Bancontact form is a `DefaultCardFormScope` too.
+    let scope: DefaultCardFormScope? = checkoutScope.getPaymentMethodScope(for: paymentMethodType)
+    return scope.map { AnyView(CardFormScreen(scope: $0)) }
   }
 }
 
