@@ -84,7 +84,6 @@ struct InlineFlowHost: View, LogReporter {
     .environment(\.layoutDirection, RTLSupport.layoutDirection)
     // The sheet is SDK UI, so it follows a forced appearance the way `PrimerCheckout` does.
     .applyAppearanceMode(appearanceMode)
-    // Outside the navigation stack, which drops the dismissal lock.
     .modifier(PaymentSwipeLock(scope: scope, isProcessing: state == .processing))
   }
 
@@ -143,7 +142,7 @@ struct PaymentSwipeLock: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .interactiveDismissDisabled(isProcessing || isAwaitingPaymentDecision)
+      .background(ModalPresentationLock(isLocked: isProcessing || isAwaitingPaymentDecision))
       .task {
         for await isAwaiting in scope.isAwaitingPaymentDecisionStream {
           isAwaitingPaymentDecision = isAwaiting

@@ -31,7 +31,6 @@ struct CheckoutScopeObserver: View, LogReporter {
   var body: some View {
     makeWrappedContent()
       .background(CheckoutColors.background(tokens: designTokensManager.tokens))
-      // Outside the navigation stack, which drops the dismissal lock.
       .modifier(PaymentSwipeLock(scope: scope, isProcessing: navigationState == .processing))
   }
 

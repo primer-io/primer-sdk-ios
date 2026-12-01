@@ -9,8 +9,8 @@ import SwiftUI
 import UIKit
 import XCTest
 
-/// The inline flow's sheet keeps the shopper from swiping away a payment that cannot be stopped.
-/// A modifier inside the flow's navigation stack never reaches the sheet, so this hosts the real one.
+/// The checkout's sheet keeps the shopper from swiping away a payment that cannot be stopped.
+/// The lock lands on the presented controller, so these tests present real sheets.
 @available(iOS 15.0, *)
 @MainActor
 final class ProcessingSheetDismissalTests: XCTestCase {
@@ -35,9 +35,6 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertTrue(isModal)
     }
 
-    // The lock during the merchant gate reads the scope from a `.task` in the sheet, and the test host
-    // never starts tasks inside a sheet, so the scope side is covered in `DefaultCheckoutScope` tests.
-
     func test_inlineSheet_onAMethodScreenBeforePay_canBeSwipedAway() async throws {
         let scope = try await makeScope()
         let host = show(InlineFlowHost(scope: scope))
@@ -56,6 +53,55 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         let isModal = try await presentedSheetIsModal(from: host)
 
         XCTAssertFalse(isModal)
+    }
+
+    func test_merchantSheet_withANavigationView_whileProcessing_cannotBeSwipedAway() async throws {
+        let model = MerchantSheetModel()
+        let host = try await show(MerchantNavigationSheet(scope: makeScope(), model: model))
+
+        let isModal = try await presentedSheetIsModal(from: host)
+        // A later update inside the sheet must not hand the swipe back.
+        model.title = "Updated"
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertTrue(isModal)
+        XCTAssertEqual(host.presentedViewController?.isModalInPresentation, true)
+    }
+
+    func test_merchantSheet_withANavigationView_whileTheGateWaits_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+        let host = show(MerchantNavigationSheet(scope: scope, model: MerchantSheetModel(isProcessing: false)))
+
+        let isModal = try await presentedSheetIsModal(from: host)
+        decide?(.abortPaymentCreation())
+        _ = try? await gate.value
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_merchantSheet_withANavigationView_afterProcessing_canBeSwipedAway() async throws {
+        let model = MerchantSheetModel()
+        let host = try await show(MerchantNavigationSheet(scope: makeScope(), model: model))
+        _ = try await presentedSheetIsModal(from: host)
+
+        model.isProcessing = false
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertEqual(host.presentedViewController?.isModalInPresentation, false)
+    }
+
+    func test_releasedLock_keepsASheetThatWasAlreadyModal() async throws {
+        let model = MerchantSheetModel()
+        let host = try await show(MerchantNavigationSheet(scope: makeScope(), model: model))
+        _ = try await presentedSheetIsModal(from: host, alreadyModal: true)
+
+        model.isProcessing = false
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertEqual(host.presentedViewController?.isModalInPresentation, true)
     }
 
     /// The scope's own setup ends in `.failure` without a container, so it settles before a test sets its state.
@@ -81,12 +127,16 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         return host
     }
 
-    private func presentedSheetIsModal(from host: UIViewController) async throws -> Bool {
+    /// The test host runs no presentation transition, so the sheet's view goes on screen by hand.
+    private func presentedSheetIsModal(from host: UIViewController, alreadyModal: Bool = false) async throws -> Bool {
         let presented = Date().addingTimeInterval(2)
         while host.presentedViewController == nil, Date() < presented {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         let sheet = try XCTUnwrap(host.presentedViewController)
+        if alreadyModal { sheet.isModalInPresentation = true }
+        window?.addSubview(sheet.view)
+        sheet.view.frame = window?.bounds ?? .zero
         let settled = Date().addingTimeInterval(1.5)
         while !sheet.isModalInPresentation, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
@@ -94,5 +144,32 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         // A value that flips back would let the shopper swipe after all.
         try await Task.sleep(nanoseconds: 500_000_000)
         return sheet.isModalInPresentation
+    }
+}
+
+@MainActor
+private final class MerchantSheetModel: ObservableObject {
+    @Published var title = "Checkout"
+    @Published var isProcessing: Bool
+
+    init(isProcessing: Bool = true) {
+        self.isProcessing = isProcessing
+    }
+}
+
+/// A merchant's sheet that wraps the checkout in its own `NavigationView`, as every Debug App demo does.
+@available(iOS 15.0, *)
+private struct MerchantNavigationSheet: View {
+    let scope: DefaultCheckoutScope
+    @ObservedObject var model: MerchantSheetModel
+
+    var body: some View {
+        Color.clear.sheet(isPresented: .constant(true)) {
+            NavigationView {
+                Text(model.title)
+                    .navigationTitle(model.title)
+                    .modifier(PaymentSwipeLock(scope: scope, isProcessing: model.isProcessing))
+            }
+        }
     }
 }
