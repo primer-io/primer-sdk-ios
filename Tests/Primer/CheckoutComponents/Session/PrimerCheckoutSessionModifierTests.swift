@@ -51,4 +51,17 @@ final class PrimerCheckoutSessionModifierTests: XCTestCase {
     let view = Color.clear.primerCheckoutSession(session) { _ in }
     XCTAssertTrue(SwiftUIRenderProbe.render(view))
   }
+
+  // The probe's teardown fires `onDisappear` before the `.task` body runs. A start from there failed
+  // its setup with the fake token and cleared the global client token while later tests ran.
+  func test_modifier_doesNotStartTheSession_afterTheViewDisappears() async throws {
+    let (session, task) = try await driveToReady()
+    defer { task.cancel() }
+
+    SwiftUIRenderProbe.render(Color.clear.primerCheckoutSession(session) { _ in })
+    // why: asserting that nothing starts, so give the `.task` body time to run
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    XCTAssertNil(session.initializer)
+  }
 }

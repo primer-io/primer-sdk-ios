@@ -72,6 +72,8 @@ private struct PrimerCheckoutSessionModifier: ViewModifier, LogReporter {
         }
       }
       .task {
+        // SwiftUI can run this only after `onDisappear` cancelled it.
+        guard !Task.isCancelled else { return }
         session.setCompletionHandler(onCompletion)
         await session.start()
       }
