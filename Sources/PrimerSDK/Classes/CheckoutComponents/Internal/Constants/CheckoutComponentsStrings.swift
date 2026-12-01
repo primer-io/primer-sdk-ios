@@ -1922,7 +1922,7 @@ enum CheckoutComponentsStrings {
     "primer_ach_mandate_button_decline",
     tableName: tableName,
     bundle: .primerResources,
-    value: "Cancel",
+    value: "Cancel payment",
     comment: "ACH mandate decline button text"
   )
 

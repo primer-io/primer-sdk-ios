@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Continuar";
 "primer_ach_mandate_title" = "Autorización";
 "primer_ach_mandate_button_accept" = "Aceptar";
-"primer_ach_mandate_button_decline" = "Cancelar";
+"primer_ach_mandate_button_decline" = "Cancelar pago";
 "primer_ach_mandate_template" = "Al hacer clic en «aceptar», autorizas a %1$@ a cargar en la cuenta bancaria seleccionada cualquier importe adeudado por cargos derivados de tu uso de los servicios de %1$@ o la compra de productos de %1$@, de conformidad con el sitio web y las condiciones de %1$@ y hasta que se revoque esta autorización. Podrás modificar o cancelar esta autorización cuando lo desees notificándolo a %1$@ con 30 (treinta) días de antelación.\n\nSi utilizas los servicios de %1$@ o adquieres productos adicionales periódicamente de conformidad con las condiciones de %1$@, autorizas a %1$@ a realizar cargos periódicos en tu cuenta bancaria. Los pagos que no se encuentren dentro de los cargos periódicos autorizados mencionados anteriormente solo se cargarán en tu cuenta después de que los hayas aprobado.";
 "primer_ach_success_subtitle" = "Has autorizado el cargo en tu cuenta bancaria. Se te notificará por correo electrónico una vez que el pago se haya cobrado correctamente.";
 "accessibility_ach_continue_hint" = "Continuar a la selección de cuenta bancaria";

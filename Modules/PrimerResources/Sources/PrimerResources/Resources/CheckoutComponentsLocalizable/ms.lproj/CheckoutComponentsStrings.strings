@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Teruskan";
 "primer_ach_mandate_title" = "Kebenaran";
 "primer_ach_mandate_button_accept" = "Terima";
-"primer_ach_mandate_button_decline" = "Batal";
+"primer_ach_mandate_button_decline" = "Batalkan bayaran";
 "primer_ach_mandate_template" = "Dengan mengklik Terima, anda memberi kuasa kepada %1$@ untuk mendebit akaun bank yang dipilih untuk sebarang jumlah yang perlu dibayar hasil daripada penggunaan perkhidmatan %1$@ dan/atau pembelian produk daripada %1$@, tertakluk kepada laman web dan terma %1$@, sehingga kebenaran ini dibatalkan. Anda boleh meminda atau membatalkan kebenaran ini pada bila-bila masa dengan memberi notis kepada %1$@ dengan notis 30 (tiga puluh) hari.\n\nJika anda menggunakan perkhidmatan %1$@ atau membeli produk tambahan secara berkala mengikut terma %1$@, anda memberi kuasa kepada %1$@ untuk mendebit akaun bank anda secara berkala. Bayaran yang berada di luar debit tetap yang dibenarkan di atas hanya akan didebit selepas kebenaran anda diperoleh.";
 "primer_ach_success_subtitle" = "Anda kini telah membenarkan akaun bank anda didebit. Anda akan dimaklumkan melalui e-mel sebaik sahaja bayaran berjaya dikutip.";
 "accessibility_ach_continue_hint" = "Teruskan ke pemilihan akaun bank";

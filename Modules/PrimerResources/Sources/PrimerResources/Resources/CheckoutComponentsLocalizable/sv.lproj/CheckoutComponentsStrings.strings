@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Fortsätt";
 "primer_ach_mandate_title" = "Auktorisering";
 "primer_ach_mandate_button_accept" = "Acceptera";
-"primer_ach_mandate_button_decline" = "Avbryt";
+"primer_ach_mandate_button_decline" = "Avbryt betalning";
 "primer_ach_mandate_template" = "Genom att klicka på Acceptera ger du %1$@ tillstånd att debitera det valda bankkontot för alla belopp som skulle uppstå till följd av din användning av %1$@s tjänster och/eller köp av produkter från %1$@, i enlighet med %1$@s webbplats och villkor, tills detta tillstånd återkallas. Du kan när som helst ändra eller avbryta detta tillstånd genom att meddela %1$@ med 30 (trettio) dagars varsel.\n\nOm du regelbundet använder %1$@s tjänster eller köper ytterligare produkter i enlighet med %1$@s villkor, ger du %1$@ tillstånd att regelbundet debitera ditt bankkonto. Betalningar som faller utanför de ovan godkända regelbundna debiteringarna kommer endast att debiteras efter att ditt tillstånd har erhållits.";
 "primer_ach_success_subtitle" = "Du har nu godkänt att ditt bankkonto kan debiteras. Du meddelas via e-post när betalningen har dragits.";
 "accessibility_ach_continue_hint" = "Fortsätt till val av bankkonto";

@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Weiter";
 "primer_ach_mandate_title" = "Autorisierung";
 "primer_ach_mandate_button_accept" = "Akzeptieren";
-"primer_ach_mandate_button_decline" = "Abbrechen";
+"primer_ach_mandate_button_decline" = "Zahlung abbrechen";
 "primer_ach_mandate_template" = "Durch Klicken auf Akzeptieren autorisieren Sie %1$@, das ausgewählte Bankkonto mit jedem geschuldeten Betrag zu belasten, der sich aus Ihrer Nutzung der Dienste von %1$@ und/oder dem Kauf von Produkten von %1$@ gemäß der Website und den Bedingungen von %1$@ ergibt, bis diese Autorisierung widerrufen wird. Sie können diese Autorisierung jederzeit ändern oder kündigen, indem Sie %1$@ mit einer Frist von 30 (dreißig) Tagen benachrichtigen.\n\nWenn Sie die Dienste von %1$@ regelmäßig nutzen oder gemäß den Bedingungen von %1$@ weitere Produkte erwerben, autorisieren Sie %1$@, Ihr Bankkonto regelmäßig zu belasten. Zahlungen, die über die oben genehmigten regelmäßigen Lastschriften hinausgehen, werden erst nach Einholung Ihrer Genehmigung abgebucht.";
 "primer_ach_success_subtitle" = "Sie haben nun autorisiert, dass Ihr Bankkonto belastet wird. Sie werden per E-Mail benachrichtigt, sobald die Zahlung erfolgreich eingezogen wurde.";
 "accessibility_ach_continue_hint" = "Zur Bankkontoauswahl fortfahren";

@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Bidomîne";
 "primer_ach_mandate_title" = "Destûr";
 "primer_ach_mandate_button_accept" = "Qebûl bike";
-"primer_ach_mandate_button_decline" = "Betal bike";
+"primer_ach_mandate_button_decline" = "Dravdanê betal bike";
 "primer_ach_mandate_template" = "Bi tikandina \"Qebûl bike\", hûn destûr didin %1$@ ku ji hesabê bankê yê hilbijartî ji bo her mîqdarê deyndarî ji bo lêçûnên ku ji bikaranîna karûbarên %1$@ û/an kirîna hilberên ji %1$@ derdikevin, li gorî malpera û mercên %1$@, heya ku ev destûr were betalkirin, were derxistin. Hûn dikarin vê destûrê her dem bi agahdarkirina %1$@ bi 30 (sî) roj berê biguherînin an betal bikin.\n\nHeke hûn karûbarên %1$@ bi awayekî periyodîk bi kar tînin an li gorî mercên %1$@ hilberên zêde bi awayekî periyodîk dikirin, hûn destûrê didin %1$@ ku bi awayekî periyodîk ji hesabê bankê yê we pere derxe. Dravdanên ku li derveyî derxistinên birêkûpêk ên li jor destûr hatine dayîn in, tenê piştî ku destûra we were wergirtin dê werin derxistin.";
 "primer_ach_success_subtitle" = "We niha destûr da ku ji hesabê bankê yê we pere were derxistin. Gava ku dravdan bi serkeftî were berhevkirin, hûn ê bi e-nameyê werin agahdarkirin.";
 "accessibility_ach_continue_hint" = "Berdewamî hilbijartina hesabê bankê";

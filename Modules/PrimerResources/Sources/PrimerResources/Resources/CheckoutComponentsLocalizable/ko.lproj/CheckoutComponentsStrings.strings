@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "계속";
 "primer_ach_mandate_title" = "승인";
 "primer_ach_mandate_button_accept" = "수락";
-"primer_ach_mandate_button_decline" = "취소";
+"primer_ach_mandate_button_decline" = "결제 취소";
 "primer_ach_mandate_template" = "수락을 클릭하면 귀하는 %1$@가 %1$@의 웹사이트 및 약관에 따라 귀하의 %1$@ 서비스 이용 및/또는 %1$@ 제품 구매로 인해 발생하는 청구 금액을 선택한 은행 계좌에서 인출할 수 있도록 승인하며, 이 승인은 취소될 때까지 유효합니다. 귀하는 %1$@에 30일 전에 통지함으로써 언제든지 이 승인을 수정하거나 취소할 수 있습니다.\n\n귀하가 %1$@의 약관에 따라 정기적으로 %1$@의 서비스를 이용하거나 추가 제품을 구매하는 경우, 귀하는 %1$@가 귀하의 은행 계좌에서 정기적으로 인출하도록 승인합니다. 위에서 승인된 정기 인출 범위를 벗어나는 결제는 귀하의 승인을 받은 후에만 인출됩니다.";
 "primer_ach_success_subtitle" = "이제 은행 계좌 출금을 승인하셨습니다. 결제가 성공적으로 완료되면 이메일로 알려드립니다.";
 "accessibility_ach_continue_hint" = "은행 계좌 선택으로 계속";

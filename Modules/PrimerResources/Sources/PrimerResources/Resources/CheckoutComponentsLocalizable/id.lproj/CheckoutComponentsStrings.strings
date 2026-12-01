@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Lanjutkan";
 "primer_ach_mandate_title" = "Otorisasi";
 "primer_ach_mandate_button_accept" = "Terima";
-"primer_ach_mandate_button_decline" = "Batal";
+"primer_ach_mandate_button_decline" = "Batalkan pembayaran";
 "primer_ach_mandate_template" = "Dengan mengeklik Terima, Anda memberi wewenang kepada %1$@ untuk mendebit rekening bank yang dipilih atas sejumlah biaya yang terutang yang timbul dari penggunaan layanan %1$@ dan/atau pembelian produk dari %1$@, sesuai dengan situs web dan ketentuan %1$@, hingga wewenang ini dicabut. Anda dapat mengubah atau membatalkan wewenang ini kapan saja dengan memberikan pemberitahuan kepada %1$@ 30 (tiga puluh) hari sebelumnya.\n\nJika Anda menggunakan layanan %1$@ atau membeli produk tambahan secara berkala sesuai ketentuan %1$@, Anda memberi wewenang kepada %1$@ untuk mendebit rekening bank Anda secara berkala. Pembayaran yang berada di luar debit reguler yang diizinkan di atas hanya akan didebit setelah wewenang Anda diperoleh.";
 "primer_ach_success_subtitle" = "Anda kini telah mengizinkan rekening bank Anda untuk didebit. Anda akan diberi tahu melalui email setelah pembayaran berhasil ditagih.";
 "accessibility_ach_continue_hint" = "Lanjutkan ke pemilihan rekening bank";

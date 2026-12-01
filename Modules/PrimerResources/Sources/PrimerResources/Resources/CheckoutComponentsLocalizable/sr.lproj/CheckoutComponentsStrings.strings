@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Nastavi";
 "primer_ach_mandate_title" = "Autorizacija";
 "primer_ach_mandate_button_accept" = "Prihvati";
-"primer_ach_mandate_button_decline" = "Otkaži";
+"primer_ach_mandate_button_decline" = "Otkaži plaćanje";
 "primer_ach_mandate_template" = "Klikom na Prihvati, ovlašćujete %1$@ da zaduži izabrani bankovni račun za bilo koji dugovani iznos nastao usled vašeg korišćenja usluga %1$@ i/ili kupovine proizvoda od %1$@, u skladu sa veb-sajtom i uslovima %1$@, sve dok se ovo ovlašćenje ne opozove. Ovo ovlašćenje možete izmeniti ili otkazati u bilo kom trenutku obaveštavajući %1$@ sa otkaznim rokom od 30 (trideset) dana.\n\nAko povremeno koristite usluge %1$@ ili kupujete dodatne proizvode u skladu sa uslovima %1$@, ovlašćujete %1$@ da povremeno zadužuje vaš bankovni račun. Plaćanja koja ne spadaju u redovna zaduženja odobrena gore biće naplaćena tek nakon dobijanja vašeg ovlašćenja.";
 "primer_ach_success_subtitle" = "Sada ste ovlastili zaduženje vašeg bankovnog računa. Bićete obavešteni imejlom čim uplata bude uspešno naplaćena.";
 "accessibility_ach_continue_hint" = "Nastavite na izbor bankovnog računa";

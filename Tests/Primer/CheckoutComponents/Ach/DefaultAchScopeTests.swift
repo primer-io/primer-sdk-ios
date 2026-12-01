@@ -865,6 +865,12 @@ final class DefaultAchScopeTests: XCTestCase {
         XCTAssertEqual(CheckoutComponentsStrings.successSubtitle(for: nil), redirect)
     }
 
+    // MARK: - Mandate Button Tests
+
+    func test_mandateDeclineButton_isCancelPayment() {
+        XCTAssertEqual(CheckoutComponentsStrings.achMandateDeclineButton, "Cancel payment")
+    }
+
     @MainActor
     func test_acceptMandate_whenNotInMandateAcceptance_doesNotComplete() async throws {
         // Given

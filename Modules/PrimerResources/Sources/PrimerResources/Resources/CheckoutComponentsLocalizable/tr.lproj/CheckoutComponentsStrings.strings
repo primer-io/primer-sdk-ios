@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Devam Et";
 "primer_ach_mandate_title" = "Yetkilendirme";
 "primer_ach_mandate_button_accept" = "Kabul Et";
-"primer_ach_mandate_button_decline" = "İptal";
+"primer_ach_mandate_button_decline" = "Ödemeyi iptal et";
 "primer_ach_mandate_template" = "Kabul Et'e tıklayarak, %1$@ hizmetlerini kullanmanızdan ve/veya %1$@'den ürün satın almanızdan kaynaklanan, %1$@'in web sitesi ve şartlarına tabi olarak borçlu olunan herhangi bir tutarın, bu yetkilendirme iptal edilene kadar seçilen banka hesabından tahsil edilmesi için %1$@'i yetkilendirmiş olursunuz. Bu yetkilendirmeyi, %1$@'e 30 (otuz) gün önceden bildirimde bulunarak istediğiniz zaman değiştirebilir veya iptal edebilirsiniz.\n\n%1$@ hizmetlerini periyodik olarak kullanırsanız veya %1$@ şartlarına tabi olarak periyodik olarak ek ürünler satın alırsanız, %1$@'i banka hesabınızı periyodik olarak tahsil etmesi için yetkilendirmiş olursunuz. Yukarıda yetkilendirilen düzenli tahsilatların dışında kalan ödemeler, ancak yetkilendirmeniz alındıktan sonra tahsil edilecektir.";
 "primer_ach_success_subtitle" = "Artık banka hesabınızın borçlandırılmasına izin verdiniz. Ödeme başarıyla tahsil edildiğinde e-posta ile bilgilendirileceksiniz.";
 "accessibility_ach_continue_hint" = "Banka hesabı seçimine devam edin";

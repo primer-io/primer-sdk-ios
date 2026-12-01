@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Folytatás";
 "primer_ach_mandate_title" = "Felhatalmazás";
 "primer_ach_mandate_button_accept" = "Elfogadás";
-"primer_ach_mandate_button_decline" = "Mégse";
+"primer_ach_mandate_button_decline" = "Fizetés törlése";
 "primer_ach_mandate_template" = "Az Elfogadás gombra kattintva Ön felhatalmazza a %1$@-t, hogy a kiválasztott bankszámláról levonjon bármilyen esedékes összeget, amely a %1$@ szolgáltatásainak igénybevételéből és/vagy a %1$@-től vásárolt termékekből ered, a %1$@ weboldalával és feltételeivel összhangban, amíg ezt a felhatalmazást vissza nem vonják. Ezt a felhatalmazást bármikor módosíthatja vagy visszavonhatja úgy, hogy 30 (harminc) napos felmondási idővel értesíti a %1$@-t.\n\nHa rendszeresen igénybe veszi a %1$@ szolgáltatásait, vagy a %1$@ feltételei szerint további termékeket vásárol, felhatalmazza a %1$@-t, hogy rendszeresen megterhelje bankszámláját. A fent engedélyezett rendszeres terhelésektől eltérő fizetéseket csak az Ön felhatalmazásának beszerzése után terhelik meg.";
 "primer_ach_success_subtitle" = "Ezennel felhatalmazást adott bankszámlája megterhelésére. E-mailben értesítjük, amint a fizetést sikeresen beszedték.";
 "accessibility_ach_continue_hint" = "Folytatás a bankszámla kiválasztásához";

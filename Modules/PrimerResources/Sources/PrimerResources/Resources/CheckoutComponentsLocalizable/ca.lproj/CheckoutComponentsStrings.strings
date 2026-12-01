@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Continua";
 "primer_ach_mandate_title" = "Autorització";
 "primer_ach_mandate_button_accept" = "Accepta";
-"primer_ach_mandate_button_decline" = "Cancel·la";
+"primer_ach_mandate_button_decline" = "Cancel·la el pagament";
 "primer_ach_mandate_template" = "En fer clic a Accepta, autoritzeu %1$@ a carregar al compte bancari seleccionat qualsevol import degut per càrrecs derivats de l'ús dels serveis de %1$@ i/o de la compra de productes a %1$@, d'acord amb el lloc web i les condicions de %1$@, fins que aquesta autorització sigui revocada. Podeu modificar o cancel·lar aquesta autorització en qualsevol moment notificant-ho a %1$@ amb un preavís de 30 (trenta) dies.\n\nSi utilitzeu els serveis de %1$@ o compreu productes addicionals periòdicament d'acord amb les condicions de %1$@, autoritzeu %1$@ a carregar periòdicament el vostre compte bancari. Els pagaments que no s'ajustin als càrrecs regulars autoritzats anteriorment només es carregaran un cop obtinguda la vostra autorització.";
 "primer_ach_success_subtitle" = "Ara heu autoritzat que es carregui el vostre compte bancari. Rebreu una notificació per correu electrònic quan el pagament s'hagi cobrat correctament.";
 "accessibility_ach_continue_hint" = "Continua a la selecció de compte bancari";

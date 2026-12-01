@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Magpatuloy";
 "primer_ach_mandate_title" = "Awtorisasyon";
 "primer_ach_mandate_button_accept" = "Tanggapin";
-"primer_ach_mandate_button_decline" = "Kanselahin";
+"primer_ach_mandate_button_decline" = "Kanselahin ang bayad";
 "primer_ach_mandate_template" = "Sa pag-click sa \"Tanggapin\", binibigyan mo ng awtorisasyon ang %1$@ na i-debit ang napiling bank account para sa anumang halagang utang para sa mga singil na nagmumula sa paggamit mo ng mga serbisyo ng %1$@ at/o pagbili ng mga produkto mula sa %1$@, alinsunod sa website at mga tuntunin ng %1$@, hanggang sa mabawi ang awtorisasyong ito. Maaari mong baguhin o kanselahin ang awtorisasyong ito anumang oras sa pamamagitan ng pagbibigay ng abiso sa %1$@ na may 30 (tatlumpung) araw na paunawa.\n\nKung gumagamit ka ng mga serbisyo ng %1$@ o bumibili ng mga karagdagang produkto nang pana-panahon alinsunod sa mga tuntunin ng %1$@, binibigyan mo ng awtorisasyon ang %1$@ na i-debit ang iyong bank account nang pana-panahon. Ang mga bayad na hindi saklaw ng mga regular na debit na pinahintulutan sa itaas ay ide-debit lamang kapag nakuha na ang iyong awtorisasyon.";
 "primer_ach_success_subtitle" = "Pinahintulutan mo na ang pag-debit sa iyong bank account. Aabisuhan ka sa pamamagitan ng email kapag matagumpay nang nakolekta ang bayad.";
 "accessibility_ach_continue_hint" = "Magpatuloy sa pagpili ng bank account";

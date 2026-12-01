@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Continua";
 "primer_ach_mandate_title" = "Autorizzazione";
 "primer_ach_mandate_button_accept" = "Accetta";
-"primer_ach_mandate_button_decline" = "Annulla";
+"primer_ach_mandate_button_decline" = "Annulla pagamento";
 "primer_ach_mandate_template" = "Facendo clic su Accetta, autorizzi %1$@ ad addebitare sul conto bancario selezionato qualsiasi importo dovuto per addebiti derivanti dall'utilizzo dei servizi di %1$@ e/o dall'acquisto di prodotti da %1$@, ai sensi del sito web e dei termini di %1$@, fino alla revoca di questa autorizzazione. Puoi modificare o annullare questa autorizzazione in qualsiasi momento notificandolo a %1$@ con un preavviso di 30 (trenta) giorni.\n\nSe utilizzi periodicamente i servizi di %1$@ o acquisti ulteriori prodotti ai sensi dei termini di %1$@, autorizzi %1$@ ad addebitare periodicamente il tuo conto bancario. I pagamenti che esulano dagli addebiti regolari sopra autorizzati verranno addebitati solo dopo aver ottenuto la tua autorizzazione.";
 "primer_ach_success_subtitle" = "Hai ora autorizzato l'addebito sul tuo conto bancario. Riceverai una notifica via e-mail non appena il pagamento sarà stato riscosso con successo.";
 "accessibility_ach_continue_hint" = "Continua alla selezione del conto bancario";

@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Nadaljuj";
 "primer_ach_mandate_title" = "Pooblastilo";
 "primer_ach_mandate_button_accept" = "Sprejmi";
-"primer_ach_mandate_button_decline" = "Prekliči";
+"primer_ach_mandate_button_decline" = "Prekliči plačilo";
 "primer_ach_mandate_template" = "S klikom na Sprejmi pooblaščate %1$@, da bremeni izbrani bančni račun za kateri koli dolgovani znesek, ki izhaja iz vaše uporabe storitev %1$@ in/ali nakupa izdelkov pri %1$@, v skladu s spletnim mestom in pogoji %1$@, dokler to pooblastilo ni preklicano. To pooblastilo lahko kadar koli spremenite ali prekličete tako, da o tem obvestite %1$@ z 30-dnevnim (tridesetdnevnim) odpovednim rokom.\n\nČe redno uporabljate storitve %1$@ ali redno kupujete dodatne izdelke v skladu s pogoji %1$@, pooblaščate %1$@, da redno bremeni vaš bančni račun. Plačila, ki ne spadajo med zgoraj odobrene redne bremenitve, bodo bremenjena šele po pridobitvi vašega pooblastila.";
 "primer_ach_success_subtitle" = "Zdaj ste odobrili bremenitev vašega bančnega računa. Po uspešni izterjavi plačila boste obveščeni po e-pošti.";
 "accessibility_ach_continue_hint" = "Nadaljuj na izbiro bančnega računa";

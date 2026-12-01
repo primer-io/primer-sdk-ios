@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Pokračovať";
 "primer_ach_mandate_title" = "Autorizácia";
 "primer_ach_mandate_button_accept" = "Prijať";
-"primer_ach_mandate_button_decline" = "Zrušiť";
+"primer_ach_mandate_button_decline" = "Zrušiť platbu";
 "primer_ach_mandate_template" = "Kliknutím na Prijať oprávňujete %1$@ odpísať z vybraného bankového účtu akúkoľvek dlžnú sumu vyplývajúcu z vášho používania služieb %1$@ a/alebo nákupu produktov od %1$@, v súlade s webovou stránkou a podmienkami %1$@, kým nebude toto oprávnenie odvolané. Toto oprávnenie môžete kedykoľvek zmeniť alebo zrušiť oznámením spoločnosti %1$@ s 30 (tridsaťdňovou) výpovednou lehotou.\n\nAk pravidelne používate služby %1$@ alebo nakupujete ďalšie produkty v súlade s podmienkami %1$@, oprávňujete %1$@ pravidelne odpisovať z vášho bankového účtu. Platby, ktoré nespadajú do vyššie schválených pravidelných inkás, budú odpísané až po získaní vášho oprávnenia.";
 "primer_ach_success_subtitle" = "Teraz ste autorizovali odpísanie z vášho bankového účtu. Budete informovaní e-mailom, hneď ako bude platba úspešne vybraná.";
 "accessibility_ach_continue_hint" = "Pokračovať k výberu bankového účtu";

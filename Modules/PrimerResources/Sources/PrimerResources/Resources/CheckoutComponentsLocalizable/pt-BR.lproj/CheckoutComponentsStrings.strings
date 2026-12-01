@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "Continuar";
 "primer_ach_mandate_title" = "Autorização";
 "primer_ach_mandate_button_accept" = "Aceitar";
-"primer_ach_mandate_button_decline" = "Cancelar";
+"primer_ach_mandate_button_decline" = "Cancelar pagamento";
 "primer_ach_mandate_template" = "Ao clicar em Aceitar, você autoriza a %1$@ a debitar da conta bancária selecionada qualquer valor devido por cobranças decorrentes do uso dos serviços da %1$@ e/ou da compra de produtos da %1$@, conforme o site e os termos da %1$@, até que essa autorização seja revogada. Você pode alterar ou cancelar essa autorização a qualquer momento, notificando a %1$@ com aviso prévio de 30 (trinta) dias.\n\nSe você usar os serviços da %1$@ ou comprar produtos adicionais periodicamente conforme os termos da %1$@, você autoriza a %1$@ a debitar sua conta bancária periodicamente. Pagamentos que não se enquadrem nos débitos regulares autorizados acima só serão debitados após a obtenção da sua autorização.";
 "primer_ach_success_subtitle" = "Agora você autorizou que sua conta bancária seja debitada. Você será notificado por e-mail assim que o pagamento for cobrado com sucesso.";
 "accessibility_ach_continue_hint" = "Continuar para a seleção da conta bancária";

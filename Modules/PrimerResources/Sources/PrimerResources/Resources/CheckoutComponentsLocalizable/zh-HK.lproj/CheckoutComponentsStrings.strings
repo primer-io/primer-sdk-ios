@@ -224,7 +224,7 @@
 "primer_ach_button_continue" = "繼續";
 "primer_ach_mandate_title" = "授權";
 "primer_ach_mandate_button_accept" = "接受";
-"primer_ach_mandate_button_decline" = "取消";
+"primer_ach_mandate_button_decline" = "取消付款";
 "primer_ach_mandate_template" = "點擊「接受」，即表示您授權%1$@從所選銀行帳戶中扣除因您使用%1$@的服務及/或向%1$@購買產品而產生的任何欠款，具體依據%1$@的網站及條款執行，直至此授權被撤銷為止。您可以隨時透過提前30（三十）天通知%1$@來修改或取消此授權。\n\n如果您根據%1$@的條款定期使用%1$@的服務或購買額外產品，即表示您授權%1$@定期從您的銀行帳戶扣款。超出上述授權的定期扣款範圍之外的付款，只有在獲得您的授權後才會被扣除。";
 "primer_ach_success_subtitle" = "您現已授權從您的銀行帳戶扣款。付款成功收取後，您將收到電郵通知。";
 "accessibility_ach_continue_hint" = "繼續選擇銀行帳戶";
