@@ -145,7 +145,8 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
       stripeClientSecret: stripeClientSecret,
       sdkCompleteUrl: sdkCompleteUrl,
       paymentId: paymentId,
-      decodedJWTToken: decodedJWTToken
+      decodedJWTToken: decodedJWTToken,
+      paymentStatus: PaymentStatus(from: paymentResponse.status)
     )
   }
 
@@ -240,7 +241,7 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
 
     return PaymentResult(
       paymentId: stripeData.paymentId,
-      status: .success,
+      status: stripeData.paymentStatus,
       token: nil,
       amount: nil,
       paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue

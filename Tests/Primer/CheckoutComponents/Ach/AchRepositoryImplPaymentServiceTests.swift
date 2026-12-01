@@ -198,7 +198,8 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
             stripeClientSecret: "secret_456",
             sdkCompleteUrl: AchTestData.Constants.sdkCompleteUrl,
             paymentId: "pay_custom",
-            decodedJWTToken: AchTestData.mockDecodedJWTToken
+            decodedJWTToken: AchTestData.mockDecodedJWTToken,
+            paymentStatus: .success
         )
 
         // When
@@ -207,6 +208,24 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
         // Then
         XCTAssertEqual(result.paymentId, "pay_custom")
         XCTAssertEqual(result.paymentMethodType, PrimerPaymentMethodType.stripeAch.rawValue)
+    }
+
+    func test_completePayment_reportsTheStatusOfTheCreatedPayment() async throws {
+        // Given - the complete call returns no payment, so the created payment's status is the result
+        sut = makeSUT()
+        let stripeData = AchStripeData(
+            stripeClientSecret: AchTestData.Constants.stripeClientSecret,
+            sdkCompleteUrl: AchTestData.Constants.sdkCompleteUrl,
+            paymentId: AchTestData.Constants.paymentId,
+            decodedJWTToken: AchTestData.mockDecodedJWTToken,
+            paymentStatus: .pending
+        )
+
+        // When
+        let result = try await sut.completePayment(stripeData: stripeData)
+
+        // Then
+        XCTAssertEqual(result.status, .pending)
     }
 
     // MARK: - startPaymentAndGetStripeData — Payment Service Integration

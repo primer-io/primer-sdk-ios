@@ -52,4 +52,12 @@ public enum PaymentStatus: Sendable {
     case .failed: self = .failed
     }
   }
+
+  init(checkoutDataStatus status: String?) {
+    switch status {
+    case "PENDING": self = .pending
+    case "FAILED", "DECLINED": self = .failed
+    default: self = .success
+    }
+  }
 }

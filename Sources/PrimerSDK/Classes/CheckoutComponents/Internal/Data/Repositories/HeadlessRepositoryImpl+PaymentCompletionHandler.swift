@@ -48,7 +48,7 @@ final class PaymentCompletionHandler: NSObject,
 
     let result = PaymentResult(
       paymentId: data.payment?.id ?? UUID().uuidString,
-      status: .success,
+      status: PaymentStatus(checkoutDataStatus: data.payment?.status),
       token: data.payment?.id,
       amount: nil,
       paymentMethodType: paymentMethodType
