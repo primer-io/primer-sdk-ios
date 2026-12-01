@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import Foundation
 @_spi(PrimerInternal) import PrimerBDCCore
 @_spi(PrimerInternal) import PrimerFoundation
 @_spi(PrimerInternal) import PrimerNetworking
@@ -29,18 +30,12 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     }
 
     func fetchSetupFlow() async throws -> SetupFlow {
-        let endpoint: BackendDrivenCheckoutEndpoint = .setup(paymentMethod: paymentMethod)
+        let endpoint: BackendDrivenCheckoutEndpoint = .setup(paymentMethod: paymentMethod, idempotencyKey: UUID().uuidString)
         switch try await request(endpoint, attempts: Self.startAttempts) as SetupStartResponse {
         case let .ended(ended):
             throw SetupEnded(reason: ended.reason)
         case let .started(response):
-            return SetupFlow(
-                schema: response.instruction.payload.schema,
-                parameters: response.instruction.payload.parameters,
-                setupId: response.paymentMethodSetupId,
-                nextPoll: response.instruction.nextPoll,
-                pollDelayMilliseconds: response.instruction.pollDelayMilliseconds ?? Self.defaultPollDelayMilliseconds
-            )
+            return try response.toSetupFlow(defaultPollDelayMilliseconds: Self.defaultPollDelayMilliseconds)
         }
     }
 
@@ -125,7 +120,18 @@ private extension PrimerCheckoutDataPayment {
     }
 }
 
-private extension ClientInstructionSetupStateResponse {
+extension ClientInstructionSetupStateResponse {
+    func toSetupFlow(defaultPollDelayMilliseconds: Int) throws -> SetupFlow {
+        if instruction.type == .execute, instruction.payload?.parameters == nil { throw SetupStateError.missingParameters }
+        return SetupFlow(
+            instruction: try toSetupInstruction(),
+            parameters: instruction.payload?.parameters ?? .object([:]),
+            setupId: paymentMethodSetupId,
+            nextPoll: instruction.nextPoll ?? .suspend,
+            pollDelayMilliseconds: instruction.pollDelayMilliseconds ?? defaultPollDelayMilliseconds
+        )
+    }
+
     func toSetupInstruction() throws -> SetupInstruction {
         switch instruction.type {
         case .wait:
@@ -142,5 +148,6 @@ private extension ClientInstructionSetupStateResponse {
 
 private enum SetupStateError: Error {
     case missingScreen
+    case missingParameters
     case missingToken
 }

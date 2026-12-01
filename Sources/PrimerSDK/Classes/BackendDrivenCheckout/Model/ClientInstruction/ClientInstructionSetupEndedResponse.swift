@@ -25,7 +25,7 @@ struct ClientInstructionSetupEndedResponse: Decodable {
 }
 
 enum SetupStartResponse: Decodable, NonSuccessDecodable {
-    case started(ClientInstructionSetupResponse)
+    case started(ClientInstructionSetupStateResponse)
     case ended(ClientInstructionSetupEndedResponse)
 
     static let decodableStatusCodes: Set<Int> = [410]
@@ -34,7 +34,7 @@ enum SetupStartResponse: Decodable, NonSuccessDecodable {
         if try SetupStatusProbe(from: decoder).isEnded {
             self = .ended(try ClientInstructionSetupEndedResponse(from: decoder))
         } else {
-            self = .started(try ClientInstructionSetupResponse(from: decoder))
+            self = .started(try ClientInstructionSetupStateResponse(from: decoder))
         }
     }
 }

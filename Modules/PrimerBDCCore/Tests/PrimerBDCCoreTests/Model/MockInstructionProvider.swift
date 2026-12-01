@@ -17,7 +17,7 @@ final class MockInstructionProvider: ClientInstructionProvider {
         self.instructions = instructions
     }
 
-    var setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
+    var setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
 
     private(set) var paidPaymentInstrumentTokenIds: [String] = []
 

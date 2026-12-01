@@ -375,7 +375,7 @@ final class MockBDCInstructionProvider: ClientInstructionProvider {
 
     func fetchSetupFlow() async throws -> SetupFlow {
         setupFlowFetches += 1
-        return SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
+        return SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
     }
     func fetchNextInstruction() async throws -> ClientInstruction { try next() }
     

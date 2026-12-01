@@ -39,15 +39,30 @@ final class ClientInstructionDecodingTests: XCTestCase {
     }
 }
 
-final class ClientInstructionSetupResponseDecodingTests: XCTestCase {
+final class SetupStartDecodingTests: XCTestCase {
 
-    func testDecodesExecuteInstructionEnvelope() throws {
+    func testAnExecuteStartCarriesItsScreenAndParameters() throws {
         let json = #"{"id": "setup-1", "instruction": {"type": "EXECUTE", "pollDelayMilliseconds": 1000, "nextPoll": "INTERVAL", "payload": {"schema": { "steps": [] }, "parameters": { "key": "value" } } } }"#
-        let result = try decode(json)
-        XCTAssertEqual(result.paymentMethodSetupId, "setup-1")
-        XCTAssertEqual(result.instruction.nextPoll, .interval)
-        XCTAssertEqual(result.instruction.payload.schema, .object(["steps": .array([])]))
-        XCTAssertEqual(result.instruction.payload.parameters, .object(["key": .string("value")]))
+        let flow = try decode(json)
+        XCTAssertEqual(flow.setupId, "setup-1")
+        XCTAssertEqual(flow.nextPoll, .interval)
+        XCTAssertEqual(flow.pollDelayMilliseconds, 1000)
+        XCTAssertEqual(flow.parameters, .object(["key": .string("value")]))
+        guard case let .execute(screen) = flow.instruction else { return XCTFail("Expected an execute start") }
+        XCTAssertEqual(screen, .object(["steps": .array([])]))
+    }
+
+    func testACompletedStartCarriesItsToken() throws {
+        let flow = try decode(#"{"id": "setup-1", "instruction": {"type": "SETUP_COMPLETE", "payload": {"paymentInstrumentToken": "tok_123"} } }"#)
+        guard case let .setupComplete(token) = flow.instruction else { return XCTFail("Expected a completed start") }
+        XCTAssertEqual(token, "tok_123")
+    }
+
+    func testAWaitingStartKeepsItsPollTiming() throws {
+        let flow = try decode(#"{"id": "setup-1", "instruction": {"type": "WAIT", "pollDelayMilliseconds": 1000, "nextPoll": "INTERVAL"} }"#)
+        guard case .wait = flow.instruction else { return XCTFail("Expected a waiting start") }
+        XCTAssertEqual(flow.nextPoll, .interval)
+        XCTAssertEqual(flow.pollDelayMilliseconds, 1000)
     }
 
     func testDoesNotDecodeBareSchemaAndParameters() {
@@ -55,8 +70,13 @@ final class ClientInstructionSetupResponseDecodingTests: XCTestCase {
         XCTAssertThrowsError(try decode(json))
     }
 
-    func testThrowsWhenParametersMissing() {
+    func testAnExecuteStartWithoutParametersThrows() {
         let json = #"{"id": "setup-1", "instruction": {"type": "EXECUTE", "nextPoll": "SUSPEND", "payload": {"schema": { "steps": [] } } } }"#
+        XCTAssertThrowsError(try decode(json))
+    }
+
+    func testAnExecuteStartWithoutAScreenThrows() {
+        let json = #"{"id": "setup-1", "instruction": {"type": "EXECUTE", "nextPoll": "SUSPEND", "payload": {"parameters": {} } } }"#
         XCTAssertThrowsError(try decode(json))
     }
 }
@@ -137,9 +157,14 @@ private extension ClientInstructionSetupStateResponseDecodingTests {
     }
 }
 
-private extension ClientInstructionSetupResponseDecodingTests {
-    func decode(_ json: String) throws -> ClientInstructionSetupResponse {
-        try JSONDecoder().decode(ClientInstructionSetupResponse.self, from: Data(json.utf8))
+private extension SetupStartDecodingTests {
+    struct NotStarted: Error {}
+
+    func decode(_ json: String) throws -> SetupFlow {
+        guard case let .started(started) = try JSONDecoder().decode(SetupStartResponse.self, from: Data(json.utf8)) else {
+            throw NotStarted()
+        }
+        return try started.toSetupFlow(defaultPollDelayMilliseconds: 0)
     }
 }
 
