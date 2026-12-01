@@ -22,6 +22,7 @@ private final class MockVaultManager: VaultManagerProtocol {
     private(set) var lastDeletedId: String?
     var paymentCheckoutData: PrimerCheckoutData?
     weak var requiredActionObserver: RequiredActionObserver?
+    private(set) var vaultedPaymentMethods: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]?
 
     var fetchResult: ([PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]?, Error?)
     var deleteError: Error?
@@ -42,6 +43,8 @@ private final class MockVaultManager: VaultManagerProtocol {
         completion: @escaping ([PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]?, Error?) -> Void
     ) {
         fetchCallCount += 1
+        // Like VaultManager: a failed fetch keeps the last list.
+        if fetchResult.1 == nil { vaultedPaymentMethods = fetchResult.0 }
         completion(fetchResult.0, fetchResult.1)
     }
 
@@ -203,7 +206,7 @@ final class HeadlessRepositoryVaultMockTests: XCTestCase {
 
     // MARK: - deleteVaultedPaymentMethod — Fetches Before Deleting
 
-    func test_deleteVaultedPaymentMethod_fetchesBeforeDelete() async throws {
+    func test_deleteVaultedPaymentMethod_notCached_fetchesBeforeDelete() async throws {
         // Given
         mockVaultManager.fetchResult = (makeVaultedPaymentMethods(count: 1), nil)
         mockVaultManager.deleteError = nil
@@ -211,9 +214,26 @@ final class HeadlessRepositoryVaultMockTests: XCTestCase {
         // When
         try await sut.deleteVaultedPaymentMethod("vault_0")
 
-        // Then — fetch is called before delete (architecture requirement)
+        // Then — the vault manager deletes only methods it has listed, so an empty cache needs a fetch first
         XCTAssertEqual(mockVaultManager.fetchCallCount, 1)
         XCTAssertEqual(mockVaultManager.deleteCallCount, 1)
+    }
+
+    // MARK: - deleteVaultedPaymentMethod — Cached Method Skips The Fetch
+
+    func test_deleteVaultedPaymentMethod_cachedAndFetchFails_deletesWithoutFetching() async throws {
+        // Given
+        mockVaultManager.fetchResult = (makeVaultedPaymentMethods(count: 1), nil)
+        _ = try await sut.fetchVaultedPaymentMethods()
+        mockVaultManager.fetchResult = (nil, TestError.networkFailure)
+
+        // When
+        try await sut.deleteVaultedPaymentMethod("vault_0")
+
+        // Then
+        XCTAssertEqual(mockVaultManager.fetchCallCount, 1)
+        XCTAssertEqual(mockVaultManager.deleteCallCount, 1)
+        XCTAssertEqual(mockVaultManager.lastDeletedId, "vault_0")
     }
 
     // MARK: - deleteVaultedPaymentMethod — Fetch Fails Before Delete
