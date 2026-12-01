@@ -154,6 +154,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   // MARK: - Public Methods
 
   func onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod) {
+    // Before the start check, which would fail the running payment for a method it rejects.
+    guard checkoutScope?.isPaymentInProgress != true else { return }
     guard checkoutScope?.rejectsStart(of: paymentMethod.type) != true else { return }
     internalState.selectedPaymentMethod = paymentMethod
 
@@ -191,6 +193,9 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   // MARK: - Vault Payment
 
   func payWithVaultedPaymentMethod() async {
+    guard checkoutScope?.isPaymentInProgress != true else {
+      return logger.warn(message: "[Vault] Another payment is in flight, ignoring the submit")
+    }
     guard let vaultedMethod = internalState.selectedVaultedPaymentMethod else {
       logger.warn(message: "[Vault] No vaulted payment method selected")
       return
@@ -257,7 +262,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     additionalData: PrimerVaultedPaymentMethodAdditionalData?
   ) async {
     // A merchant's own pay button need not disable itself, so guard against a double tap here.
-    guard !internalState.isVaultPaymentLoading else {
+    guard !internalState.isVaultPaymentLoading, checkoutScope?.isPaymentInProgress != true else {
       return logger.warn(message: "[Vault] A payment is already in flight, ignoring the repeat submit")
     }
 
@@ -335,7 +340,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
   func showAllVaultedPaymentMethods() {
     // As row picks, the list takes no taps while the merchant decides, since leaving the screen drops the decision.
-    guard let checkoutScope, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.isLaunchingPaymentMethod else { return }
+    guard let checkoutScope, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.isLaunchingPaymentMethod,
+          !checkoutScope.isPaymentInProgress else { return }
     logger.info(message: "[Vault] Navigating to all vaulted payment methods screen")
     checkoutScope.updateNavigationState(.vaultedPaymentMethods)
   }
@@ -397,6 +403,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   }
 
   func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
+    guard checkoutScope?.isPaymentInProgress != true else { return }
     checkoutScope?.setSelectedVaultedPaymentMethod(method)
   }
 

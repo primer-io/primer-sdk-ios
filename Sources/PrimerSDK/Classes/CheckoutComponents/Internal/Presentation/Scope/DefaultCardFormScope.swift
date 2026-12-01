@@ -417,8 +417,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func performSubmit() async {
-    // Checked and set before any await, so a second tap or retry cannot start another payment.
-    guard !structuredState.isLoading else { return }
+    // Checked and set before any await, so a second tap, a retry or another method's payment cannot start another one.
+    guard !structuredState.isLoading, checkoutScope?.isPaymentInProgress != true else { return }
     structuredState.isLoading = true
     networkSelectionTask?.cancel()
     lastSentNetwork = nil

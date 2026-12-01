@@ -288,6 +288,9 @@ It returns at once and the payment runs on. The outcome arrives through the modi
 `onCompletion`. Keep which row looks selected in your own view state. A card that needs CVV
 recapture raises the SDK's CVV screen first, and that screen finishes the payment.
 
+While a payment is processing, `select(_:)`, `selectVaulted(_:)`, `showAll()`, `PrimerCardFormSession.submit()`
+and `PrimerCheckoutSession.refresh()` do nothing, so they cannot start a second payment or leave the processing screen.
+
 ---
 
 ## State Types

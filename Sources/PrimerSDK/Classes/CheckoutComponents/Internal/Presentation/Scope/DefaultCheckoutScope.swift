@@ -665,7 +665,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return true
   }
 
+  /// A payment that runs cannot be stopped, so nothing may start another one or navigate away from it.
+  var isPaymentInProgress: Bool { navigationState == .processing }
+
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
+    guard !isPaymentInProgress else { return logger.debug(message: "Ignoring \(method.type) while a payment runs") }
     // The merchant is still deciding on the method picked or the payment submitted before.
     // After a success the payment would be refused, so the method's screen would only spin.
     guard launchGate == nil, pendingDecision == nil, !hasPaid else { return }
