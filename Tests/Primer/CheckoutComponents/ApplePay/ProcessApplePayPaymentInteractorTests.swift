@@ -138,6 +138,62 @@ final class ProcessApplePayPaymentInteractorTests: XCTestCase {
         }
     }
 
+    func test_execute_declinedUnderCheckoutComplete_returnsFailedResult() async throws {
+        // Given - the workflow completes the checkout for a declined payment
+        setupValidConfiguration()
+        mockTokenizationService.onTokenize = { _ in .success(ApplePayTestData.tokenizationResponse) }
+        mockCreatePaymentService.onCreatePayment = { _ in
+            ApplePayTestData.paymentResponse(status: .failed, checkoutOutcome: .complete)
+        }
+
+        // When
+        let result = try await sut.execute(payment: SharedMockPKPayment())
+
+        // Then
+        XCTAssertEqual(result.status, .failed)
+        XCTAssertEqual(result.paymentId, ApplePayTestData.Constants.paymentId)
+    }
+
+    func test_execute_pendingUnderCheckoutComplete_returnsPendingResult() async throws {
+        // Given
+        setupValidConfiguration()
+        mockTokenizationService.onTokenize = { _ in .success(ApplePayTestData.tokenizationResponse) }
+        mockCreatePaymentService.onCreatePayment = { _ in
+            ApplePayTestData.paymentResponse(status: .pending, checkoutOutcome: .complete)
+        }
+
+        // When
+        let result = try await sut.execute(payment: SharedMockPKPayment())
+
+        // Then
+        XCTAssertEqual(result.status, .pending)
+    }
+
+    func test_execute_requiredActionUnderCheckoutComplete_throwsFailedToCreatePayment() async throws {
+        // Given - this path cannot resume a payment, whatever the outcome
+        setupValidConfiguration()
+        mockTokenizationService.onTokenize = { _ in .success(ApplePayTestData.tokenizationResponse) }
+        mockCreatePaymentService.onCreatePayment = { _ in
+            ApplePayTestData.paymentResponse(
+                status: .pending,
+                requiredAction: Response.Body.Payment.RequiredAction(
+                    clientToken: "client_token",
+                    name: .threeDSAuthentication,
+                    description: nil
+                ),
+                checkoutOutcome: .complete
+            )
+        }
+
+        // When/Then
+        do {
+            _ = try await sut.execute(payment: SharedMockPKPayment())
+            XCTFail("Expected error to be thrown for required action")
+        } catch let error as PrimerError {
+            guard case .failedToCreatePayment = error else { return XCTFail("Expected failedToCreatePayment, got \(error)") }
+        }
+    }
+
     func test_execute_requiredActionPresent_throwsFailedToCreatePayment() async throws {
         // Given - create response carries a 3DS required action this native path cannot handle
         setupValidConfiguration()

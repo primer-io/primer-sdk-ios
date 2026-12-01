@@ -143,7 +143,8 @@ enum ApplePayTestData {
     static func paymentResponse(
         status: Response.Body.Payment.Status = .success,
         requiredAction: Response.Body.Payment.RequiredAction? = nil,
-        showSuccessCheckoutOnPendingPayment: Bool? = nil
+        showSuccessCheckoutOnPendingPayment: Bool? = nil,
+        checkoutOutcome: Response.Body.Payment.CheckoutOutcome? = nil
     ) -> Response.Body.Payment {
         Response.Body.Payment(
             id: Constants.paymentId,
@@ -159,7 +160,7 @@ enum ApplePayTestData {
             status: status,
             paymentFailureReason: nil,
             showSuccessCheckoutOnPendingPayment: showSuccessCheckoutOnPendingPayment,
-            checkoutOutcome: nil
+            checkoutOutcome: checkoutOutcome
         )
     }
 }
