@@ -85,6 +85,7 @@ final class BackendDrivenCheckoutFlow {
         let orchestrator = try await makeOrchestrator(context)
         self.orchestrator = orchestrator
         orchestrator.onURLOpened = host.onURLOpened
+        orchestrator.onFlowFinished = { [weak self] in await self?.hideUI(host: host) }
         logStarted()
         presenter = SDUIPresentingResolver(present: host.presentUI)
         PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(), for: .httpRequest)
@@ -119,9 +120,13 @@ final class BackendDrivenCheckoutFlow {
             coreUrl: session.coreUrl,
             instructionProvider: session.instructionProvider
         )
+        await hideUI(host: host)
+        return token
+    }
+
+    private func hideUI(host: Host) async {
         await host.dismissUI()
         presenter = SDUIPresentingResolver(present: host.presentUI)
-        return token
     }
 
     private func pay(withToken token: String, in session: Session, host: Host) async throws -> CheckoutResult {

@@ -12,6 +12,7 @@ import Foundation
 @MainActor
 protocol StepOrchestrating: AnyObject {
     var onURLOpen: (() -> Void)? { get set }
+    var onFlowFinished: (@MainActor () async -> Void)? { get set }
     func start(rawSchema: String, initialState: CodableValue) async throws
     func applyEvent(_ value: CodableValue) async throws
     func leave() async -> Bool
@@ -24,6 +25,8 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     var onURLOpen: (() -> Void)? {
         didSet { harness.onURLOpen = onURLOpen }
     }
+
+    var onFlowFinished: (@MainActor () async -> Void)?
 
     private let logger = Logger()
     private let engine: any BDCEngineProtocol
@@ -83,6 +86,7 @@ final class PrimerStepOrchestrator: StepOrchestrating {
             try await render(layers)
             if layers.isEmpty { logger.info("Step settled without an action or terminal — waiting on the instruction loop.") }
         case let .finished(outcome, _):
+            if outcome == .success { await onFlowFinished?() }
             try handleOutcome(outcome)
         case let .failed(error, _):
             throw error
