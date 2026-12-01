@@ -31,6 +31,24 @@ final class NolPayCheckoutTests: XCTestCase {
         try await super.tearDown()
     }
 
+    func test_launch_withOnlyNolPay_opensThePhoneNumberScreen() async throws {
+        sut = try await makeSettledScope()
+
+        let step = try await openedStep()
+
+        XCTAssertEqual(step, .phoneNumber)
+    }
+
+    func test_launch_withOnlyNolPay_onADeviceWithoutNFC_opensTheMessage() async throws {
+        repository.isNFCAvailable = false
+        sut = try await makeSettledScope()
+
+        let step = try await openedStep()
+
+        XCTAssertEqual(step, .nfcUnavailable)
+        XCTAssertTrue(repository.calls.isEmpty)
+    }
+
     func test_closingTheCheckoutWhileThePaymentIsCreated_stopsWithoutAnOutcome() async throws {
         sut = try await makeSettledScope()
         let scope = try await showCards()
@@ -58,6 +76,12 @@ final class NolPayCheckoutTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func openedStep() async throws -> PrimerNolPayState.Step {
+        XCTAssertEqual(sut.navigationState, .paymentMethod("NOL_PAY"))
+        let scope = try XCTUnwrap(sut.getPaymentMethodScope(DefaultNolPayScope.self))
+        return try await awaitFirst(scope.state).step
+    }
 
     private func closeWhileCompleting(with result: Result<PaymentResult, Error>) async throws -> PrimerNolPayState.Step {
         sut = try await makeSettledScope()
