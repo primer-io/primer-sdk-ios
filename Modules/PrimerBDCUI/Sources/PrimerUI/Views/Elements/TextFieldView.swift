@@ -13,6 +13,7 @@ struct TextFieldView: View {
     let text: String
     let autoComplete: AutoComplete?
     let keyboardType: KeyboardType?
+    var identifier = ""
     
     let onChange: (String) -> Void
     
@@ -27,6 +28,7 @@ struct TextFieldView: View {
                     TextField(placeholder, text: Binding<String>(get: { text }, set: onChange))
                 }
             }
+            .accessibilityIdentifier(identifier)
 			
             Divider()
                 .frame(height: 1)

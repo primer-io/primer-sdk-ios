@@ -12,10 +12,16 @@ import Foundation
 public final class BackendDrivenCheckoutOrchestrator {
 
     private static let suspendedPollFloorMilliseconds = 30000
+    private static let maxDeadlineRestarts = 2
 
     public var onURLOpened: (() -> Void)? {
         get { stepOrchestrator.onURLOpen }
         set { stepOrchestrator.onURLOpen = newValue }
+    }
+
+    public var onFlowFinished: (@MainActor () async -> Void)? {
+        get { stepOrchestrator.onFlowFinished }
+        set { stepOrchestrator.onFlowFinished = newValue }
     }
     
     private let stepOrchestrator: any StepOrchestrating
@@ -32,12 +38,16 @@ public final class BackendDrivenCheckoutOrchestrator {
         try await stepOrchestrator.applyEvent(value)
     }
 
+    public func leave() async -> Bool {
+        await stepOrchestrator.leave()
+    }
+
     public func run(
         pciUrl: String?,
         coreUrl: String?,
         instructionProvider: ClientInstructionProvider
     ) async throws -> CheckoutResult {
-        let instruction = try await instructionProvider.fetchPayInstruction()
+        let instruction = try await abandoningOnCancel { try await instructionProvider.fetchPayInstruction() }
         return try await follow(instruction, pciUrl: pciUrl, coreUrl: coreUrl, instructionProvider: instructionProvider)
     }
 
@@ -47,7 +57,9 @@ public final class BackendDrivenCheckoutOrchestrator {
         coreUrl: String?,
         instructionProvider: ClientInstructionProvider
     ) async throws -> CheckoutResult {
-        let instruction = try await instructionProvider.fetchPayInstruction(paymentInstrumentTokenId: paymentInstrumentTokenId)
+        let instruction = try await abandoningOnCancel {
+            try await instructionProvider.fetchPayInstruction(paymentInstrumentTokenId: paymentInstrumentTokenId)
+        }
         return try await follow(instruction, pciUrl: pciUrl, coreUrl: coreUrl, instructionProvider: instructionProvider)
     }
 
@@ -63,14 +75,14 @@ public final class BackendDrivenCheckoutOrchestrator {
             switch instruction {
             case let .wait(delay):
                 try await Task.sleep(nanoseconds: UInt64(max(0, delay)) * 1_000_000)
-                instruction = try await instructionProvider.fetchNextInstruction()
+                instruction = try await abandoningOnCancel { try await instructionProvider.fetchNextInstruction() }
             case let .execute(delay, schema, parameters, currentAttempt):
                 try await Task.sleep(nanoseconds: UInt64(max(0, delay)) * 1_000_000)
                 let sdk = SDKUrls(pciUrl: pciUrl, coreUrl: coreUrl)
                 let object = InitialState(params: parameters, sdk: sdk, currentAttempt: currentAttempt)
                 let initialState = try object.casted(to: CodableValue.self)
                 try await stepOrchestrator.start(rawSchema: schema.jsonString, initialState: initialState)
-                instruction = try await instructionProvider.fetchNextInstruction()
+                instruction = try await abandoningOnCancel { try await instructionProvider.fetchNextInstruction() }
             case let .end(outcome, payment):
                 return try resolveOutcome(outcome, payment: payment)
             }
@@ -83,22 +95,43 @@ public final class BackendDrivenCheckoutOrchestrator {
         coreUrl: String?,
         instructionProvider: ClientInstructionProvider
     ) async throws -> String {
-        let flow = try await instructionProvider.fetchSetupFlow()
+        var restarts = 0
+        while true {
+            do {
+                return try await runSetupOnce(pciUrl: pciUrl, coreUrl: coreUrl, instructionProvider: instructionProvider)
+            } catch let ended as SetupEnded where ended.reason.startsAgain && restarts < Self.maxDeadlineRestarts {
+                restarts += 1
+            }
+        }
+    }
+
+    private func runSetupOnce(
+        pciUrl: String?,
+        coreUrl: String?,
+        instructionProvider: ClientInstructionProvider
+    ) async throws -> String {
+        let flow = try await abandoningOnCancel { try await instructionProvider.fetchSetupFlow() }
         let sdk = SDKUrls(pciUrl: pciUrl, coreUrl: coreUrl)
         let object = InitialState(params: flow.parameters, sdk: sdk, currentAttempt: nil)
         let initialState = try object.casted(to: CodableValue.self)
         try await stepOrchestrator.start(rawSchema: flow.schema.jsonString, initialState: initialState)
 
+        var screen = flow.schema
         var wait = pollWait(flow.nextPoll, delay: flow.pollDelayMilliseconds)
         while true {
             try Task.checkCancellation()
             try await stepOrchestrator.waitToPoll(milliseconds: wait)
-            let state = try await instructionProvider.fetchSetupState(setupId: flow.setupId)
+            let state = try await abandoningOnCancel { try await instructionProvider.fetchSetupState(setupId: flow.setupId) }
             switch state.instruction {
             case .wait: break
             case let .setupComplete(token): return token
-            case let .execute(screen):
-                try await stepOrchestrator.start(rawSchema: screen.jsonString, initialState: initialState)
+            case let .execute(next) where next != screen:
+                try await stepOrchestrator.start(rawSchema: next.jsonString, initialState: initialState)
+                screen = next
+            case .execute:
+                break
+            case let .ended(reason):
+                throw SetupEnded(reason: reason)
             }
             wait = pollWait(state.nextPoll, delay: state.pollDelayMilliseconds)
         }
@@ -115,6 +148,23 @@ public final class BackendDrivenCheckoutOrchestrator {
         case .none: throw Error.missingCheckoutOutcome
         case .determineFromPaymentStatus: throw Error.unexpectedOutcome
         }
+    }
+}
+
+private extension BackendDrivenCheckoutOrchestrator {
+    func abandoningOnCancel<Value>(_ operation: @escaping @MainActor () async throws -> Value) async throws -> Value {
+        let result = AsyncThrowingStream<Value, Swift.Error> { continuation in
+            Task { @MainActor in
+                do {
+                    continuation.yield(try await operation())
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+        }
+        for try await value in result { return value }
+        throw CancellationError()
     }
 }
 

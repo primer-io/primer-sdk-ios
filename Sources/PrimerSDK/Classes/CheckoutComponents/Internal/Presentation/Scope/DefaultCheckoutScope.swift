@@ -217,6 +217,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       .filter { $0.implementationType == .webRedirect }
       .map(\.type) ?? []
     WebRedirectPaymentMethod.register(types: webRedirectTypes)
+
+    if #available(iOS 16.0, *) {
+      let backendDrivenTypes = PrimerAPIConfigurationModule.apiConfiguration?
+        .paymentMethods?
+        .filter(\.isBackendDriven)
+        .map(\.type) ?? []
+      BackendDrivenPaymentMethod.register(types: backendDrivenTypes)
+    }
   }
 
   private func setupInteractors() async -> Bool {
@@ -730,8 +738,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     case let .resubmit(scope):
       scope.submit()
     case .vaulted:
-      // Goes through the full entry point, so a card that needs its CVV asks for it again.
-      Task { await paymentMethodSelectionInternal.payWithVaultedPaymentMethod() }
+      updateNavigationState(.paymentMethodSelection)
     }
   }
 

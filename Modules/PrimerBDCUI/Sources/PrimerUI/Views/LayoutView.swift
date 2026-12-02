@@ -13,6 +13,7 @@ struct LayoutView: View {
     let uiDefinition: UIDefinition
 
     @EnvironmentObject private var viewModel: SDUIViewModel
+    @Environment(\.sduiTokens) private var tokens
     
     var body: some View {
         ComponentView(
@@ -69,6 +70,9 @@ private extension LayoutView {
                         .contentShape(Rectangle())
                         .onTapGesture { onTap?(children[index]) }
                 )
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(optionIdentifier(for: children[index]))
         }
     }
     
@@ -78,22 +82,17 @@ private extension LayoutView {
         }
         .environment(\.flexAxis, .row)
         .environment(\.flexCrossAxisStretch, props.alignItems == .stretch)
-        .padding(props.padding?.string.map(resolveSpacing) ?? .zero)
-        .background(props.backgroundColor.map(resolveColor))
-        .cornerRadius(props.borderRadius ?? 0)
-        .overlay(
-            RoundedRectangle(cornerRadius: props.borderRadius ?? 0)
-                .strokeBorder(props.borderColor.map(resolveColor) ?? .clear, lineWidth: props.borderWidth ?? 0)
-        )
+        .decorated(by: props)
     }
     
     func makeRowStack(children: [UIDefinition], props: RowProps) -> some View {
-        HStack(spacing: props.spacing?.string.map(resolveSpacing)) {
+        HStack(spacing: props.spacing.flatMap { Spacing.value(of: $0, resolve: tokens.spacing) }) {
             makeStackContent(children: children, props: props)
         }
+        .frame(minHeight: props.minHeight?(tokens.size))
         .frame(
-            maxWidth: props.width(),
-            maxHeight: props.height(),
+            maxWidth: props.width(tokens.size),
+            maxHeight: props.height(tokens.size),
             alignment: props.frameAlignment
         )
     }
@@ -104,22 +103,17 @@ private extension LayoutView {
         }
         .environment(\.flexCrossAxisStretch, props.alignItems == .stretch)
         .environment(\.flexAxis, .column)
-        .padding(props.padding?.string.map(resolveSpacing) ?? .zero)
-        .background(props.backgroundColor.map(resolveColor))
-        .cornerRadius(props.borderRadius ?? 0)
-        .overlay(
-            RoundedRectangle(cornerRadius: props.borderRadius ?? 0)
-                .strokeBorder(props.borderColor.map(resolveColor) ?? .clear, lineWidth: props.borderWidth ?? 0)
-        )
+        .decorated(by: props)
     }
     
     func makeColumnStack(children: [UIDefinition], props: ColumnProps) -> some View {
-        VStack(spacing: props.spacing?.string.map(resolveSpacing)) {
+        VStack(spacing: props.spacing.flatMap { Spacing.value(of: $0, resolve: tokens.spacing) }) {
             makeStackContent(children: children, props: props)
         }
+        .frame(minHeight: props.minHeight?(tokens.size))
         .frame(
-            maxWidth: props.width(),
-            maxHeight: props.height(),
+            maxWidth: props.width(tokens.size),
+            maxHeight: props.height(tokens.size),
             alignment: props.frameAlignment
         )
     }
@@ -145,6 +139,11 @@ private extension LayoutView {
         ForEach(children.indices, id: \.self) { index in
             makeLayoutView(children: children, index: index)
         }
+    }
+
+    func optionIdentifier(for child: UIDefinition) -> String {
+        guard case let .selectionOption(props) = child.component else { return "" }
+        return SDUIAccessibilityIdentifier.option(groupID: uiDefinition.componentID, value: props.value)
     }
 
     func onTapSelectable(child: UIDefinition) {
