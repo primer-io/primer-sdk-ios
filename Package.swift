@@ -97,3 +97,28 @@ private func target(name: String, dependencies: [Target.Dependency] = [], resour
 private func testTarget(name: String, dependencies: [Target.Dependency]) -> Target {
     .testTarget(name: "\(name)Tests", dependencies: dependencies, path: "Modules/\(name)/Tests/\(name)Tests")
 }
+//
+//  wrapper-addition.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+let packageDep: Package.Dependency = .package(
+    url: "https://github.com/primer-io/primer-stripe-sdk-ios",
+    from: "1.0.1"
+)
+
+let targetDep: Target.Dependency = .product(
+    name: "PrimerStripeSDK",
+    package: "primer-stripe-sdk-ios"
+)
+
+package.dependencies.append(packageDep)
+
+let targets = package.targets
+let sdk = targets.first { $0.name == "PrimerSDK" }
+let tests = targets.first { $0.name == "Tests" }
+
+sdk?.dependencies.append(targetDep)
+tests?.dependencies.append(targetDep)
+tests?.sources?.append("Stripe/")
