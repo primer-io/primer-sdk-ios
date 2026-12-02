@@ -87,7 +87,7 @@ struct DropdownCardNetworkSelector: View {
       DropdownCardNetworkSelector(
         availableNetworks: networks,
         selectedNetwork: $selected,
-        position: .right,
+        position: .end,
         onNetworkSelected: { network in
           print("Selected: \(network.displayName)")
         }

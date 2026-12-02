@@ -5,8 +5,8 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 public enum CardNetworkSelectorPosition: String, Codable {
-    case left
-    case right
+    case start
+    case end
 }
 
 public struct PrimerCardFormUIOptions: Codable {
@@ -22,7 +22,7 @@ public struct PrimerCardFormUIOptions: Codable {
         payButtonAddNewCard: Bool = false,
         payButtonText: String? = nil,
         networkSelectorStyle: CardNetworkSelectorStyle = .dropdown,
-        networkSelectorPosition: CardNetworkSelectorPosition = .right
+        networkSelectorPosition: CardNetworkSelectorPosition = .end
     ) {
         self.payButtonAddNewCard = payButtonAddNewCard
         self.payButtonText = payButtonText
@@ -39,6 +39,6 @@ public struct PrimerCardFormUIOptions: Codable {
         payButtonAddNewCard = try container.decodeIfPresent(Bool.self, forKey: .payButtonAddNewCard) ?? false
         payButtonText = try container.decodeIfPresent(String.self, forKey: .payButtonText)
         networkSelectorStyle = try container.decodeIfPresent(CardNetworkSelectorStyle.self, forKey: .networkSelectorStyle) ?? .dropdown
-        networkSelectorPosition = try container.decodeIfPresent(CardNetworkSelectorPosition.self, forKey: .networkSelectorPosition) ?? .right
+        networkSelectorPosition = try container.decodeIfPresent(CardNetworkSelectorPosition.self, forKey: .networkSelectorPosition) ?? .end
     }
 }

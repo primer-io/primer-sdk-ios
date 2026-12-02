@@ -57,8 +57,8 @@ struct CardNumberInputField: View, LogReporter {
     scope.cardFormUIOptions ?? PrimerCardFormUIOptions()
   }
 
-  private var isNetworkSelectorOnLeft: Bool {
-    cardFormUIOptions.networkSelectorPosition == .left
+  private var isNetworkSelectorAtStart: Bool {
+    cardFormUIOptions.networkSelectorPosition == .start
   }
 
   // MARK: - Body
@@ -71,7 +71,7 @@ struct CardNumberInputField: View, LogReporter {
       errorMessage: $errorMessage,
       isFocused: $isFocused,
       textFieldBuilder: {
-        if isNetworkSelectorOnLeft {
+        if isNetworkSelectorAtStart {
           makeNetworkContent()
         }
         if let validationService {
@@ -93,7 +93,7 @@ struct CardNumberInputField: View, LogReporter {
         }
       },
       rightComponent: {
-        if !isNetworkSelectorOnLeft {
+        if !isNetworkSelectorAtStart {
           makeNetworkContent()
         }
       }
@@ -119,7 +119,7 @@ struct CardNumberInputField: View, LogReporter {
 
   private func makeNetworkContent() -> some View {
     HStack(spacing: PrimerSpacing.xsmall(tokens: tokens)) {
-      if !isNetworkSelectorOnLeft {
+      if !isNetworkSelectorAtStart {
         surchargeAmount.map(makeSurchargeBadge)
       }
 
@@ -136,7 +136,7 @@ struct CardNumberInputField: View, LogReporter {
         CardNetworkBadge(network: displayNetwork)
       }
 
-      if isNetworkSelectorOnLeft {
+      if isNetworkSelectorAtStart {
         surchargeAmount.map(makeSurchargeBadge)
       }
     }
