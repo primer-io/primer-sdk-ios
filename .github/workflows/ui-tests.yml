@@ -94,7 +94,7 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_KEY }}
 
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0 # zizmor: ignore[cache-poisoning] ruby gem cache for the build runner; not a published release artifact
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.338.0 # zizmor: ignore[cache-poisoning] ruby gem cache for the build runner; not a published release artifact
         with:
           ruby-version: "3.2"
           bundler-cache: true
