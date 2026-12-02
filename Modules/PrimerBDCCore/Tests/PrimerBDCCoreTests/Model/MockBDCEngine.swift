@@ -17,8 +17,9 @@ final class MockBDCEngine: BDCEngineProtocol {
     var applyResultCallCount = 0
     var lastApplyOutcome: String?
 
-    var applyEventResult: [String: Any] = ["newState": [:]]
+    var applyEventResult: [String: Any] = ["kind": "awaitInput", "state": [:]]
     var lastEventState: String?
+    var handledEvents: [CodableValue] = []
 
     var checkClientRequirementsResult: ClientRequirementsVerdicts = [:]
     var checkClientRequirementsError: Error?
@@ -27,7 +28,7 @@ final class MockBDCEngine: BDCEngineProtocol {
 
     var probesToRunResult: [ProbeRequest] = []
 
-    func start(
+    func startFlow(
         schema: String,
         context: SDKContext,
         state: CodableValue
@@ -36,7 +37,7 @@ final class MockBDCEngine: BDCEngineProtocol {
         return startResult
     }
 
-    func applyResult(
+    func handleActionResult(
         schema: String,
         context: SDKContext,
         actionId: String,
@@ -49,12 +50,13 @@ final class MockBDCEngine: BDCEngineProtocol {
         return applyResultResult
     }
     
-    func applyEvent<State>(
+    func handleEvent<State>(
         _ event: PrimerFoundation.CodableValue,
         context: PrimerFoundation.SDKContext,
         schema: String,
         state: State
     ) async throws -> [String: Any] where State: Encodable {
+        handledEvents.append(event)
         lastEventState = (try? JSONEncoder().encode(state)).flatMap { String(data: $0, encoding: .utf8) }
         return applyEventResult
     }

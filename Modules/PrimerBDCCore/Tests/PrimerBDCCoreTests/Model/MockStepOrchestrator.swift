@@ -9,6 +9,7 @@
 
 final class MockStepOrchestrator: StepOrchestrating {
     var onURLOpen: (() -> Void)?
+    var onFlowFinished: (@MainActor () async -> Void)?
     var startCallCount = 0
     var startError: Swift.Error?
     var startedInitialStates: [CodableValue] = []
@@ -22,6 +23,8 @@ final class MockStepOrchestrator: StepOrchestrating {
     }
     
     func applyEvent(_ value: PrimerFoundation.CodableValue) async throws {}
+
+    func leave() async -> Bool { true }
 
     func waitToPoll(milliseconds: Int) async throws {
         pollWaits.append(milliseconds)

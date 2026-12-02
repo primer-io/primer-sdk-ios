@@ -4,29 +4,23 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-import CryptoKit
 import Foundation
 @_spi(PrimerInternal) import PrimerBDCCore
-@_spi(PrimerInternal) import PrimerBDCEngine
 @_spi(PrimerInternal) import PrimerBDCUI
 @_spi(PrimerInternal) import PrimerCore
 @_spi(PrimerInternal) import PrimerFoundation
 @_spi(PrimerInternal) import PrimerNetworking
-@_spi(PrimerInternal) import PrimerStepResolver
 import SwiftUI
 import UIKit
 
 final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
 
-    typealias OrchestratorFactory = (SDKContext) async throws -> BackendDrivenCheckoutOrchestrator
-    typealias InstructionProviderFactory = (PrimerPaymentMethod) -> ClientInstructionProvider
+    typealias OrchestratorFactory = BackendDrivenCheckoutFlow.OrchestratorFactory
+    typealias InstructionProviderFactory = BackendDrivenCheckoutFlow.InstructionProviderFactory
 
-    private let makeOrchestrator: OrchestratorFactory
-    private let makeInstructionProvider: InstructionProviderFactory
-    private var orchestrator: BackendDrivenCheckoutOrchestrator?
+    private let flow: BackendDrivenCheckoutFlow
     private var checkoutTask: Task<Void, Never>?
     private var sduiController: UIViewController?
-    private var sduiPresenter: SDUIPresentingResolver?
     private var vaultedPaymentInstrumentTokenId: String?
 
     convenience init(
@@ -49,8 +43,11 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
         makeOrchestrator: @escaping OrchestratorFactory = BackendDrivenCheckoutOrchestrator.init,
         makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init
     ) {
-        self.makeOrchestrator = makeOrchestrator
-        self.makeInstructionProvider = makeInstructionProvider
+        flow = BackendDrivenCheckoutFlow(
+            config: config,
+            makeOrchestrator: makeOrchestrator,
+            makeInstructionProvider: makeInstructionProvider
+        )
         super.init(
             config: config,
             uiManager: uiManager,
@@ -68,62 +65,21 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
     override func start() {
         checkoutTask = Task { @MainActor in
             defer { config.tokenizationViewModel = nil }
-            do {
-                PrimerUIManager.primerRootViewController?.showLoadingScreenIfNeeded(imageView: nil, message: nil)
-                
-                try await checkWillCreatePaymentDecision()
-                
-                try await setupOrchestrator()
-                logBDCStarted()
-                sduiPresenter = SDUIPresentingResolver { [weak self] in await self?.presentSDUI() ?? false }
+            PrimerUIManager.primerRootViewController?.showLoadingScreenIfNeeded(imageView: nil, message: nil)
 
-                let instructionProvider = makeInstructionProvider(config)
-                await PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(), for: .httpRequest)
-                
-                let pciUrl = PrimerAPIConfigurationModule.apiConfiguration?.pciUrl
-                let coreUrl = PrimerAPIConfigurationModule.apiConfiguration?.coreUrl
-                let result: CheckoutResult?
-
-                if let vaultedPaymentInstrumentTokenId {
-                    result = try await orchestrator?.pay(
-                        paymentInstrumentTokenId: vaultedPaymentInstrumentTokenId,
-                        pciUrl: pciUrl,
-                        coreUrl: coreUrl,
-                        instructionProvider: instructionProvider
-                    )
-                } else if config.entry.requiresSetup {
-                    await presentSDUI()
-                    let token = try await orchestrator?.runSetup(
-                        pciUrl: pciUrl,
-                        coreUrl: coreUrl,
-                        instructionProvider: instructionProvider
-                    )
-                    await dismissSDUI()
-                    guard let token, PrimerSettings.current.paymentHandling == .auto else { return }
-                    result = try await orchestrator?.pay(
-                        paymentInstrumentTokenId: token,
-                        pciUrl: pciUrl,
-                        coreUrl: coreUrl,
-                        instructionProvider: instructionProvider
-                    )
-                } else {
-                    result = try await orchestrator?.run(
-                        pciUrl: pciUrl,
-                        coreUrl: coreUrl,
-                        instructionProvider: instructionProvider
-                    )
+            let host = BackendDrivenCheckoutFlow.Host(
+                willCreatePayment: { [weak self] in try await self?.checkWillCreatePaymentDecision() },
+                presentUI: { [weak self] in await self?.presentSDUI() ?? false },
+                dismissUI: { [weak self] in await self?.dismissSDUI() },
+                onURLOpened: { [weak self] in
+                    guard let self else { return }
+                    PrimerDelegateProxy.primerHeadlessUniversalCheckoutUIDidShowPaymentMethod(for: paymentMethodType)
                 }
-                await dismissSDUI()
+            )
 
-                switch result {
-                case let .success(payment): await handleSuccess(payment)
-                case let .failure(payment): await handleFailure(payment, diagnosticsId: .uuid)
-                case .none: await handleError(PrimerError.unknown())
-                }
-                
-            } catch {
-                await dismissSDUI()
-                await handleError(error)
+            switch await flow.run(paymentInstrumentTokenId: vaultedPaymentInstrumentTokenId, host: host) {
+            case let .paid(payment): await handleSuccess(payment)
+            case let .failed(error): await handleFailure(error)
             }
         }
     }
@@ -134,33 +90,29 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
         }
     }
     
-    @MainActor
-    private func setupOrchestrator() async throws {
-        let context = SDKContext.generate(payment: SDKPayment(paymentMethodType: config.type))
-        let orchestrator = try await makeOrchestrator(context)
-        self.orchestrator = orchestrator
-        orchestrator.onURLOpened = { [weak self] in
-            guard let self else { return }
-            PrimerDelegateProxy.primerHeadlessUniversalCheckoutUIDidShowPaymentMethod(for: paymentMethodType)
-        }
-    }
-    
     @discardableResult
     @MainActor
     private func presentSDUI() async -> Bool {
-        guard #available(iOS 16.0, *), let orchestrator, sduiController == nil,
+        guard #available(iOS 16.0, *), sduiController == nil,
               let root = PrimerUIManager.primerRootViewController else { return false }
         let controller = UIHostingController(rootView: SDUIView(
-            onEvent: orchestrator.applyEvent,
-            onClose: { [weak self] in self?.checkoutTask?.cancel() },
+            onEvent: { [flow] in try await flow.applyEvent($0) },
+            onClose: { [weak self] in self?.leave() },
             titleImage: config.logo
-        ))
+        ).modifier(SDUIDesignTokens()))
         controller.modalPresentationStyle = .pageSheet
         sduiController = controller
         await withCheckedContinuation { continuation in
             root.present(controller, animated: true) { continuation.resume() }
         }
         return true
+    }
+
+    private func leave() {
+        Task { @MainActor [weak self, flow] in
+            guard await flow.leave() else { return }
+            self?.checkoutTask?.cancel()
+        }
     }
 
     @MainActor
@@ -186,84 +138,23 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
     
     @MainActor
     private func handleSuccess(_ payment: PaymentInfo?) async {
-        if PrimerSettings.current.paymentHandling == .auto {
-            let checkoutData = PrimerCheckoutData(payment: payment?.toPrimerPayment())
-            await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(checkoutData)
-        }
+        let checkoutData = PrimerCheckoutData(payment: payment?.toPrimerPayment())
+        await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(checkoutData)
         let categories = config.paymentMethodManagerCategories ?? []
         uiManager.dismissOrShowResultScreen(type: .success, paymentMethodManagerCategories: categories, withMessage: nil)
     }
     
-    private func handleFailure(_ payment: PaymentInfo?, diagnosticsId: String) async {
-        guard let payment, let paymentId = payment.id else {
-            return await handleError(PrimerError.unknown(message: "Payment or paymentId was nil"))
-        }
-        await handleError(PrimerError.paymentFailed(
-            paymentMethodType: config.type,
-            paymentId: paymentId,
-            orderId: payment.orderId,
-            status: payment.status,
-            diagnosticsId: diagnosticsId
-        ))
-    }
-    
     @MainActor
-    private func handleError(_ error: Swift.Error) async {
-        if error is BackendDrivenCheckoutCancellation || error is CancellationError {
-            return await handleError(PrimerError.cancelled(paymentMethodType: config.type))
-        }
-        Analytics.Service.fire(event: .message(message: "BDC Failed: \(error)", messageType: .error, severity: .error))
-        let primerError: PrimerErrorProtocol = (error as? PrimerErrorProtocol) ?? PrimerError.unknown(
-            message: error.localizedDescription,
-            diagnosticsId: error.diagnosticId
-        )
-        let decision = await PrimerDelegateProxy.primerDidFailWithError(primerError, data: paymentCheckoutData)
+    private func handleFailure(_ error: PrimerErrorProtocol) async {
+        let decision = await PrimerDelegateProxy.primerDidFailWithError(error, data: paymentCheckoutData)
         switch decision.type {
         case let .fail(message): handleFailureFlow(errorMessage: message)
         }
-    }
-    
-    private func logBDCStarted() {
-        let event = Analytics.Event.message(
-            message: "BDC flow started.",
-            messageType: .backendDrivenCheckoutStarted,
-            severity: .info,
-            context: ["trustedKeyFingerprints": ManifestValidator.trustedPublicKeys.map(\.fingerprint)]
-        )
-        Analytics.Service.fire(event: event)
     }
 }
 
 private extension PaymentInfo {
     func toPrimerPayment() -> PrimerCheckoutDataPayment {
         PrimerCheckoutDataPayment(id: id, orderId: orderId, paymentFailureReason: nil, status: status)
-    }
-}
-
-private extension Error {
-    var diagnosticId: String { (self as? StateProcessorError)?.diagnosticsId ?? .uuid }
-}
-
-private extension BackendDrivenCheckoutOrchestrator {
-    convenience init(context: SDKContext) async throws {
-        let provider = NetworkSignedManifestProvider(token: PrimerAPIConfigurationModule.decodedJWTToken)
-        let engine: any BDCEngineProtocol
-        do {
-            engine = try await BDCEngineProvider.shared.engine(manifestProvider: provider)
-        } catch {
-            let message = "BDC engine failed to load: \(error)"
-            Analytics.Service.fire(event: .message(message: message, messageType: .backendDrivenEngineLoadFailed, severity: .error))
-            throw error
-        }
-        self.init(engine: engine, context: context)
-    }
-}
-
-private extension String {
-    var fingerprint: String? {
-        guard let keyBytes = Data(base64Encoded: self) else { return nil }
-        return SHA256.hash(data: keyBytes)
-            .map { String(format: "%02x", $0) }
-            .joined(separator: "")
     }
 }

@@ -34,10 +34,12 @@ final class MockInstructionProvider: ClientInstructionProvider {
         return setupFlow
     }
     var setupStates: [SetupState] = []
+    var setupStateDelayNanoseconds: UInt64 = 0
     private var setupStateIndex = 0
 
     func fetchSetupState(setupId: String) async throws -> SetupState {
         fetchCount += 1
+        if setupStateDelayNanoseconds > 0 { try? await Task.sleep(nanoseconds: setupStateDelayNanoseconds) }
         if let error { throw error }
         guard setupStateIndex < setupStates.count else {
             return SetupState(instruction: .wait, nextPoll: .suspend)
