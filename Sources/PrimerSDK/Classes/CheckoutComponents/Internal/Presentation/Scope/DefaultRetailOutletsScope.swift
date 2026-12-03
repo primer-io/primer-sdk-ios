@@ -123,8 +123,15 @@ final class DefaultRetailOutletsScope: PrimerRetailOutletsScope, ObservableObjec
         internalState.status = .submitting
 
         do {
-            // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
-            try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+            do {
+                // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
+                try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+                try Task.checkCancellation()
+            } catch is CancellationError {
+                // Stopped before the payment started: the outlets come back and no outcome is reported.
+                internalState.status = .outletSelection
+                return
+            }
 
             checkoutScope.startProcessing(payingWith: self)
 

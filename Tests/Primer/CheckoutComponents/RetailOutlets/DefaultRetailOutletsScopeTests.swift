@@ -70,6 +70,36 @@ final class DefaultRetailOutletsScopeTests: XCTestCase {
         XCTAssertEqual((result.additionalInfo as? XenditCheckoutVoucherAdditionalInfo)?.couponCode, "ABC123")
     }
 
+    func test_selectOutlet_whenTheGateEndsCancelled_returnsToTheOutletsWithoutPaying() async throws {
+        // Given
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .outletSelection })
+        let route = checkoutScope.navigationState
+        let checkoutState = checkoutScope.currentState
+        var gateRan = false
+        checkoutScope.onBeforePaymentCreate = { _, decide in
+            // Cancels the paying task while the merchant decides, so the gate ends with CancellationError.
+            withUnsafeCurrentTask { $0?.cancel() }
+            gateRan = true
+            decide(.continuePaymentCreation())
+        }
+
+        // When
+        sut.selectOutlet(MockRetailOutletsRepository.outlets[0])
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        // Then
+        XCTAssertTrue(gateRan)
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.status, .outletSelection)
+        XCTAssertTrue(repository.paidOutletIds.isEmpty)
+        XCTAssertEqual(checkoutScope.navigationState, route)
+        XCTAssertEqual(checkoutScope.currentState, checkoutState)
+    }
+
     func test_selectOutlet_disabled_doesNotPay() async throws {
         sut.start()
         _ = try await awaitValue(sut.state, matching: { $0.status == .outletSelection })
