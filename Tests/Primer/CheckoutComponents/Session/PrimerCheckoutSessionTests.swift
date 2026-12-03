@@ -73,6 +73,23 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     XCTAssertNil(sut.cardForm)
   }
 
+  func test_start_inACancelledTask_buildsNothing() async {
+    // Given
+    let sut = PrimerCheckoutSession(clientToken: token)
+    var completions: [PrimerCheckoutState] = []
+    sut.setCompletionHandler { completions.append($0) }
+
+    // When: the task body runs on the main actor, so only after the cancel.
+    let task = Task { await sut.start() }
+    task.cancel()
+    await task.value
+
+    // Then
+    XCTAssertNil(sut.initializer)
+    XCTAssertEqual(sut.phase, .initializing)
+    XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
+  }
+
   func test_refresh_beforeReady_isNoOp() async {
     // refresh() is gated on `.ready`; calling it during initialization must be a safe no-op.
     let sut = PrimerCheckoutSession(clientToken: token)
