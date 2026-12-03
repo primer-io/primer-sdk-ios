@@ -437,7 +437,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func updateNavigationState(_ newState: CheckoutNavigationState, syncToNavigator: Bool) {
     let previous = navigationState
     navigationState = newState
-    trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
+    // Closing the screen of a payment that completes on it does not leave its method.
+    if !isCompletingPayment {
+      trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
+    }
     // Leaving the screen drops the merchant's pending answer, so a late one starts nothing.
     if newState != previous { cancelPendingLaunch() }
 

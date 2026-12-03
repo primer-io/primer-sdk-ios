@@ -147,6 +147,37 @@ final class ApplePayFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    // The payment runs on after the shopper swipes the inline sheet away, so its outcome still counts.
+    func test_swipingTheInlineSheetAwayAfterAuthorization_keepsTheOutcome() async throws {
+        let held = HeldApplePayPayment(ProcessApplePayPaymentInteractorImpl(tokenizationService: tokenization, createPaymentService: payments))
+        try await makeSettledScope(
+            paymentMethods: [ApplePayTestData.applePayPaymentMethod, Mocks.PaymentMethods.paymentCardPaymentMethod],
+            interactor: held,
+            isInlineFlow: true
+        )
+        try await funnel.waitFor(.checkoutFlowStarted)
+        shopperAnswersTheSheet(authorizing: true)
+        sut.paymentMethodSelection.onPaymentMethodSelected(
+            paymentMethod: CheckoutPaymentMethod(id: applePay, type: applePay, name: "Apple Pay")
+        )
+        applePayScope.submit()
+        await held.waitUntilStarted()
+
+        InlineFlowHost(scope: sut).handleSheetDismiss()
+        held.end()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, applePay, attempt: 1),
+            Sent(.paymentProcessingStarted, applePay, attempt: 1),
+            Sent(.paymentSubmitted, applePay, attempt: 1),
+            Sent(.paymentSuccess, applePay, attempt: 1)
+        ])
+    }
+
     // MARK: - Helpers
 
     /// The sheet answers on the main actor after it is presented, as PassKit does.
@@ -164,14 +195,18 @@ final class ApplePayFunnelConformanceTests: XCTestCase {
         }
     }
 
-    private func makeSettledScope(paymentMethods: [PrimerPaymentMethod]) async throws {
+    private func makeSettledScope(
+        paymentMethods: [PrimerPaymentMethod],
+        interactor: ProcessApplePayPaymentInteractor? = nil,
+        isInlineFlow: Bool = false
+    ) async throws {
         SDKSessionHelper.setUp(withPaymentMethods: paymentMethods)
         ApplePayTestData.registerApplePaySettings()
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
             analyticsInteractor: funnel
         )
-        let interactor = ProcessApplePayPaymentInteractorImpl(tokenizationService: tokenization, createPaymentService: payments)
+        let interactor = interactor ?? ProcessApplePayPaymentInteractorImpl(tokenizationService: tokenization, createPaymentService: payments)
         _ = try await container.register(ProcessApplePayPaymentInteractor.self)
             .asSingleton()
             .with { _ in interactor }
@@ -181,6 +216,7 @@ final class ApplePayFunnelConformanceTests: XCTestCase {
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+            isInlineFlow: isInlineFlow,
             canPayWithApplePay: { true }
         )
         // Replaces the registration the scope's init just made, before its load task preloads the method scopes.
@@ -216,6 +252,30 @@ final class ApplePayFunnelConformanceTests: XCTestCase {
         }
         throw TestError.timeout
     }
+}
+
+/// Holds the authorized payment until the test ends it, then pays.
+@available(iOS 15.0, *)
+private final class HeldApplePayPayment: ProcessApplePayPaymentInteractor {
+    private let interactor: ProcessApplePayPaymentInteractor
+    private let started = AsyncStream<Void>.makeStream()
+    private let release = AsyncStream<Void>.makeStream()
+
+    init(_ interactor: ProcessApplePayPaymentInteractor) {
+        self.interactor = interactor
+    }
+
+    func execute(payment: PKPayment) async throws -> PaymentResult {
+        started.continuation.yield()
+        for await _ in release.stream {}
+        return try await interactor.execute(payment: payment)
+    }
+
+    func waitUntilStarted() async {
+        for await _ in started.stream { return }
+    }
+
+    func end() { release.continuation.finish() }
 }
 
 /// Calls back at once, because the coordinator resumes only inside the dismiss completion.

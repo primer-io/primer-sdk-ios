@@ -252,9 +252,8 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// What `InlineFlowHost` does when the shopper swipes its sheet away.
     private func swipeTheSheetAway() {
-        sut.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: sut.currentNavigationState != .processing)
+        InlineFlowHost(scope: sut).handleSheetDismiss()
     }
 
     private func assertSwipeBlocksANewPaymentUntil(_ held: HeldPayment, line: UInt = #line) async throws {

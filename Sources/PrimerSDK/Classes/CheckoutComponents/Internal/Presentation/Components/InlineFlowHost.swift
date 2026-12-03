@@ -111,7 +111,7 @@ struct InlineFlowHost: View, LogReporter {
   func handleSheetDismiss() {
     // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
     if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
-    scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: scope.currentNavigationState != .processing)
+    scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: !scope.isPaymentInProgress)
   }
 
   /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
