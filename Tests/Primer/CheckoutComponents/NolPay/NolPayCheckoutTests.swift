@@ -75,6 +75,28 @@ final class NolPayCheckoutTests: XCTestCase {
         XCTAssertEqual(step, .paying)
     }
 
+    func test_selectCard_whenTheGateEndsCancelled_returnsToTheCardsWithoutPaying() async throws {
+        // Given
+        sut = try await makeSettledScope()
+        let scope = try await showCards()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        scope.selectCard(card)
+        _ = try await awaitValue(sut.isAwaitingPaymentDecisionStream, equalTo: true)
+
+        // When the paying task is cancelled while the merchant decides
+        scope.checkoutDidClose()
+        decide?(.continuePaymentCreation())
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        // Then
+        let step = try await awaitFirst(scope.state).step
+        XCTAssertEqual(step, .cards)
+        XCTAssertFalse(repository.calls.contains("createPayment"))
+        XCTAssertEqual(sut.navigationState, .paymentMethod("NOL_PAY"))
+        guard case .ready = sut.currentState else { return XCTFail("Expected no outcome, got \(sut.currentState)") }
+    }
+
     // MARK: - Helpers
 
     private func openedStep() async throws -> PrimerNolPayState.Step {

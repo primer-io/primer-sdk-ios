@@ -183,8 +183,15 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
         internalState.errorMessage = nil
 
         do {
-            // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
-            try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+            do {
+                // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
+                try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+                try Task.checkCancellation()
+            } catch is CancellationError {
+                // Stopped before the payment started: the cards come back and no outcome is reported.
+                internalState.step = .cards
+                return
+            }
             checkoutScope.startProcessing(payingWith: self)
             await analyticsInteractor?.trackProcessingStarted(paymentMethodType)
 
