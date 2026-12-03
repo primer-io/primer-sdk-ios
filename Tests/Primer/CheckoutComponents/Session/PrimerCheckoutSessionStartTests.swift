@@ -128,6 +128,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     XCTAssertEqual(sut.phase, .ready)
     XCTAssertNotNil(restartedScope)
     XCTAssertTrue(sut.checkoutScope === restartedScope)
+    XCTAssertEqual(restartedScope?.checkoutNavigator.checkoutCoordinator.navigationStack, [.paymentMethodSelection])
     XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === sut)
     XCTAssertNotNil(DIContainer.currentSync)
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")

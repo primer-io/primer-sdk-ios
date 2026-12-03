@@ -69,7 +69,6 @@ public final class PrimerCheckoutSession: ObservableObject {
   private let clientToken: String
   private let settings: PrimerSettings
   let theme: PrimerCheckoutTheme
-  let navigator = CheckoutNavigator()
   let presentationContext: PresentationContext = .fromPaymentSelection
   var initializer: CheckoutSDKInitializer?
   /// The backend the initializer of each `start()` uses; tests hold it to act mid-initialization.
@@ -134,7 +133,8 @@ public final class PrimerCheckoutSession: ObservableObject {
       clientToken: clientToken,
       primerSettings: settings,
       primerTheme: theme,
-      navigator: navigator,
+      // Its own per start, so dismissing a discarded scope cannot empty the live scope's stack.
+      navigator: CheckoutNavigator(),
       presentationContext: presentationContext,
       isInlineFlow: true,
       configurationModule: configurationModule
