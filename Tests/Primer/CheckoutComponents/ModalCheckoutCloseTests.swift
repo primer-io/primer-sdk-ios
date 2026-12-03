@@ -12,8 +12,8 @@ import UIKit
 import XCTest
 
 /// An app that closes the modal checkout stops the payment method still running, as the inline session does.
-/// Host dismiss, swipe and `PrimerCheckoutPresenter.dismiss` all end in the view's `onDisappear`. The test host
-/// has no window scene and never shows a presented controller, so this hosts the checkout as a window's root.
+/// A checkout only covered by a pushed screen keeps it running. The test host has no window scene and never shows a
+/// presented controller, so this hosts the checkout in a window.
 @available(iOS 15.0, *)
 @MainActor
 final class ModalCheckoutCloseTests: XCTestCase {
@@ -54,7 +54,35 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(repository.cancelPollingCallCount, 1)
     }
 
+    func test_screenPushedOverTheCheckout_keepsTheMethodRunningUntilTheCheckoutIsGone() async throws {
+        // Given
+        let navigation = try await UINavigationController(rootViewController: UIHostingController(rootView: makeCheckout()))
+        show(navigation)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        navigation.pushViewController(UIViewController(), animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertEqual(repository.cancelPollingCallCount, 0)
+
+        // When - the app drops the checkout for good
+        navigation.setViewControllers([UIViewController()], animated: false)
+
+        // Then
+        try await waitUntil { self.repository.cancelPollingCallCount > 0 }
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
     // MARK: - Helpers
+
+    private func show(_ root: UIViewController) {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = root
+        window.isHidden = false
+        self.window = window
+    }
 
     /// A checkout already past initialization, on a redirect method whose polling the test watches.
     private func makeCheckout() async throws -> InternalCheckout {

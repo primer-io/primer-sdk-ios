@@ -131,6 +131,7 @@ struct InternalCheckout: View, LogReporter {
   @State private var checkoutScope: DefaultCheckoutScope?
   @State private var initializationState: InitializationState = .idle
   @State private var outcomeRelay = CheckoutOutcomeRelay()
+  @StateObject private var lifetime: CheckoutLifetime
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.bridgeController) private var bridgeController
 
@@ -181,6 +182,7 @@ struct InternalCheckout: View, LogReporter {
     _checkoutScope = State(initialValue: checkoutScope)
     _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
     _activeInitializer = State(initialValue: checkoutScope == nil ? nil : sdkInitializer)
+    _lifetime = StateObject(wrappedValue: CheckoutLifetime(scope: checkoutScope))
   }
 
   var body: some View {
@@ -249,10 +251,10 @@ struct InternalCheckout: View, LogReporter {
     .onDisappear {
       // A full-screen merchant screen over the presenter's sheet is not a close: the checkout and its decision stay.
       if let bridgeController, !bridgeController.isClosing { return }
-      // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
+      // Host dismiss, UIKit swipe and presenter dismiss all land here.
       // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
       if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
-      checkoutScope?.checkoutDidClose()
+      // Also fires on a tab switch or a push, so the close hook waits for `lifetime`. The scope keeps analytics alive until sent.
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
       activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isPaymentInProgress == true)
     }
@@ -330,6 +332,7 @@ struct InternalCheckout: View, LogReporter {
       let result = try await sdkInitializer.initialize()
       handlers.apply(to: result.checkoutScope)
       checkoutScope = result.checkoutScope
+      lifetime.scope = result.checkoutScope
 
       initializationState = .initialized
     } catch {
@@ -362,6 +365,20 @@ final class CheckoutOutcomeRelay {
     case .initializing, .ready:
       break
     }
+  }
+}
+
+/// Stops the running payment method once SwiftUI releases the checkout view, which happens only when it is gone for good.
+@available(iOS 15.0, *)
+final class CheckoutLifetime: ObservableObject {
+  var scope: DefaultCheckoutScope?
+
+  init(scope: DefaultCheckoutScope?) {
+    self.scope = scope
+  }
+
+  deinit {
+    Task { @MainActor [scope] in scope?.checkoutDidClose() }
   }
 }
 
