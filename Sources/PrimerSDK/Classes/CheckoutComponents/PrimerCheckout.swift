@@ -199,6 +199,8 @@ struct InternalCheckout: View, LogReporter {
       }
     }
     .background(backgroundColor)
+    // Wraps the splash too, and stays the only lock on the sheet that hosts the checkout.
+    .modifier(PaymentSwipeLock(scope: checkoutScope, dismissalMechanism: settings.uiOptions.dismissalMechanism))
     .environment(\.designTokens, designTokensManager.tokens)
     .applyAppearanceMode(settings.uiOptions.appearanceMode)
     .environment(\.layoutDirection, RTLSupport.layoutDirection)

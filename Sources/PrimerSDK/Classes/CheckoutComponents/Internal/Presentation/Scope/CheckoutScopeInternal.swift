@@ -29,6 +29,7 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
   var isInitScreenEnabled: Bool { get }
   var isSuccessScreenEnabled: Bool { get }
   var isErrorScreenEnabled: Bool { get }
+  var dismissalMechanism: [DismissalMechanism] { get }
 
   func updateNavigationState(_ newState: CheckoutNavigationState)
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool)

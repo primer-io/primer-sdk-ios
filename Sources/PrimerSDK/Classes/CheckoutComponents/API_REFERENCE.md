@@ -462,6 +462,10 @@ public enum DismissalMechanism: String, Codable {
 Declared in `PrimerCore`, and passed to the SDK through `PrimerUIOptions`, not through
 CheckoutComponents directly.
 
+Without `.gestures`, the shopper cannot swipe away the `PrimerCheckoutPresenter` sheet, the sheet
+you present `PrimerCheckout` in, or the inline session's sheet, on any screen. With `.gestures`,
+the swipe is blocked only while a payment is processing or `onBeforePaymentCreate` has not answered.
+
 ### PaymentResult
 
 Delivered by `PrimerCheckoutState.success` and by the presenter delegate.
