@@ -22,6 +22,9 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
     /// When set, execute() suspends until release() is called.
     var shouldHold = false
     var shouldCallOnPollingStarted: Bool = false
+    /// When set, a successful run that polled suspends again after `onPollingCompleted`, as during the resume,
+    /// until the next release().
+    var shouldHoldResume = false
     private(set) var executeOnPollingStarted: (() -> Void)?
     /// Whether the paying task was cancelled when a held execution was released; nil until then.
     private(set) var executeWasCancelled: Bool?
@@ -30,7 +33,8 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
     func execute(
         paymentMethodType: String,
         sessionInfo: any OffSessionPaymentSessionInfo,
-        onPollingStarted: (() -> Void)? = nil
+        onPollingStarted: (() -> Void)? = nil,
+        onPollingCompleted: (@MainActor () throws -> Void)? = nil
     ) async throws -> PaymentResult {
         executeCallCount += 1
         executePaymentMethodType = paymentMethodType
@@ -48,6 +52,14 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
         if shouldHold {
             await withCheckedContinuation { heldExecutions.append($0) }
             executeWasCancelled = Task.isCancelled
+        }
+
+        // A run that polled and succeeds ended its polling first, as the real interactor does before the resume.
+        if shouldCallOnPollingStarted, case .success = executeResult {
+            try await onPollingCompleted?()
+            if shouldHoldResume {
+                await withCheckedContinuation { heldExecutions.append($0) }
+            }
         }
 
         switch executeResult {
@@ -83,6 +95,7 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
         executeDelay = 0
         shouldHold = false
         shouldCallOnPollingStarted = false
+        shouldHoldResume = false
         executeOnPollingStarted = nil
         cancelPollingCallCount = 0
         cancelPollingPaymentMethodType = nil

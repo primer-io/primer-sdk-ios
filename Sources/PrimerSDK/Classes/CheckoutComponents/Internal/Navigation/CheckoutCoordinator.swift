@@ -31,8 +31,8 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
     navigationStack.last ?? .splash
   }
 
-  func showExternalCompletionWait() {
-    isAwaitingExternalCompletion = currentRoute == .processing
+  func showExternalCompletionWait(_ isShown: Bool = true) {
+    isAwaitingExternalCompletion = isShown && currentRoute == .processing
   }
 
   func navigate(to route: CheckoutRoute) {

@@ -8,7 +8,7 @@ import Foundation
 @_spi(PrimerInternal) import PrimerCore
 @_spi(PrimerInternal) import PrimerFoundation
 
-/// Flow: `ready` -> `submitting` -> `awaitingExternalCompletion` -> `success` | `failure`
+/// Flow: `ready` -> `submitting` -> `awaitingExternalCompletion` -> `submitting` (resume) -> `success` | `failure`
 @available(iOS 15.0, *)
 struct PrimerFormRedirectState: Equatable, @unchecked Sendable {
 

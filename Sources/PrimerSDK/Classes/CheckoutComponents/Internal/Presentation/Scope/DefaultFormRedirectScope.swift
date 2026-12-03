@@ -288,6 +288,13 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
             // As in the Drop-in, a swipe ends the wait only when the merchant allows swipes.
             if dismissalMechanism.contains(.gestures) { checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait() }
           }
+        },
+        onPollingCompleted: { [self] in
+          // A poll sent before the shopper left the wait does not resume the payment.
+          guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
+          // The resume cannot be stopped, so the wait and its swipe end before it, in the same main-actor step.
+          internalState.status = .submitting
+          checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait(false)
         }
       )
 

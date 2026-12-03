@@ -32,7 +32,7 @@ typealias FormRedirectFormSectionComponent = (any PrimerFormRedirectScope) -> an
 ///
 /// ## State Flow
 /// ```
-/// ready → submitting → awaitingExternalCompletion → success | failure
+/// ready → submitting → awaitingExternalCompletion → submitting (resume) → success | failure
 /// ```
 ///
 /// ## Usage

@@ -315,6 +315,19 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertFalse(isModal)
     }
 
+    func test_inlineSheet_afterThePollCompletes_cannotBeSwipedAway() async throws {
+        interactor.shouldHoldResume = true
+        let scope = try await makeScope()
+        let host = show(InlineFlowHost(scope: scope))
+        let methodScope = try await startBlikWait(in: scope, interactor: interactor)
+        interactor.release()
+        _ = try await awaitValue(methodScope.state, matching: { $0.status == .submitting })
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(isModal)
+    }
+
     // Without `.gestures` the merchant keeps the swipe off, as the Drop-in does.
 
     func test_inlineSheet_whileTheShopperApproves_withCloseButtonOnly_cannotBeSwipedAway() async throws {

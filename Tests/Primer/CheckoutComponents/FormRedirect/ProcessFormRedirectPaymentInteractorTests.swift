@@ -125,6 +125,48 @@ final class ProcessFormRedirectPaymentInteractorTests: XCTestCase {
         XCTAssertEqual(mockRepository.resumePaymentPaymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
     }
 
+    func test_execute_pendingPayment_endsPollingBeforeTheResume() async throws {
+        // Given
+        mockRepository.createPaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
+        mockRepository.resumePaymentResult = .success(FormRedirectTestData.successPaymentResponse)
+        let repository = mockRepository!
+        let pollingEnded = expectation(description: "polling ended")
+
+        // When
+        _ = try await sut.execute(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            sessionInfo: FormRedirectTestData.blikSessionInfo,
+            onPollingCompleted: {
+                XCTAssertEqual(repository.pollForCompletionCallCount, 1)
+                XCTAssertEqual(repository.resumePaymentCallCount, 0)
+                pollingEnded.fulfill()
+            }
+        )
+
+        // Then
+        await fulfillment(of: [pollingEnded], timeout: 1)
+        XCTAssertEqual(mockRepository.resumePaymentCallCount, 1)
+    }
+
+    func test_execute_pendingPayment_whenTheEndOfPollingThrows_doesNotResume() async {
+        // Given - the shopper left the wait while the last poll was in flight
+        mockRepository.createPaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
+        let type = FormRedirectTestData.Constants.blikPaymentMethodType
+
+        // When / Then
+        do {
+            _ = try await sut.execute(
+                paymentMethodType: type,
+                sessionInfo: FormRedirectTestData.blikSessionInfo,
+                onPollingCompleted: { throw PrimerError.cancelled(paymentMethodType: type) }
+            )
+            XCTFail("Expected the cancel to end the payment")
+        } catch {
+            guard case .cancelled = PaymentFailure(unwrapping: error).error else { return XCTFail("Expected a cancel, got \(error)") }
+        }
+        XCTAssertEqual(mockRepository.resumePaymentCallCount, 0)
+    }
+
     func test_execute_blikPayment_withPendingStatusAndStatusUrl_callsPollingStartedCallback() async throws {
         // Given
         let sessionInfo = FormRedirectTestData.blikSessionInfo

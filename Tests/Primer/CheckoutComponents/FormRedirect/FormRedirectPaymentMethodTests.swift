@@ -423,7 +423,8 @@ private final class StubProcessFormRedirectPaymentInteractor: ProcessFormRedirec
     func execute(
         paymentMethodType: String,
         sessionInfo: any OffSessionPaymentSessionInfo,
-        onPollingStarted: (() -> Void)?
+        onPollingStarted: (() -> Void)?,
+        onPollingCompleted: (@MainActor () throws -> Void)?
     ) async throws -> PaymentResult {
         PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
     }

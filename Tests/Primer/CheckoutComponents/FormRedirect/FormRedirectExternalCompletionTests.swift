@@ -148,6 +148,37 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         XCTAssertEqual(interactor.cancelPollingCallCount, 0)
     }
 
+    func test_endExternalCompletionWait_whileTheLastPollIsInFlight_doesNotResumeThePayment() async throws {
+        // Given
+        _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        _ = checkoutScope.endExternalCompletionWait()
+
+        // When - a poll sent before the wait ended reports the approval, as the real polling module still does
+        interactor.release()
+        // why: asserting that no outcome lands, so give the run time to end
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        // Then
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+    }
+
+    func test_resumeAfterThePollCompletes_cannotBeSwipedAwayOrStopped() async throws {
+        // Given
+        interactor.shouldHoldResume = true
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+        // When - the poll reports the approval and the payment resumes
+        interactor.release()
+        _ = try await awaitValue(scope.state, matching: { $0.status == .submitting })
+        PrimerCheckoutPresenter.shared.activeNavigator = checkoutScope.checkoutNavigator
+
+        // Then
+        XCTAssertFalse(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss)
+        XCTAssertFalse(checkoutScope.endExternalCompletionWait())
+        interactor.release()
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+    }
+
     // MARK: - Helpers
 
     /// The scope's own setup ends in `.failure` without a container, so it settles before a test navigates.
