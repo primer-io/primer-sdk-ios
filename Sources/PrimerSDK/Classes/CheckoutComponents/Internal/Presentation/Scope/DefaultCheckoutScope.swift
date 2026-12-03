@@ -433,11 +433,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     navigationState = newState
     trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
     // Leaving the screen drops the merchant's pending answer, so a late one starts nothing.
-    if newState != previous {
-      pendingDecision?.cancel()
-      launchGate?.cancel()
-      launchGate = nil
-    }
+    if newState != previous { cancelPendingLaunch() }
 
     endVaultEditing(unlessShowing: newState)
     trackLifecycle(for: newState)
@@ -540,6 +536,13 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// Drops the merchant's pending decision, so a late answer starts nothing.
   func cancelPaymentDecision() {
     pendingDecision?.cancel()
+  }
+
+  /// Drops the merchant's pending decision and a picked method waiting on it, so a closed checkout starts nothing on a late answer.
+  func cancelPendingLaunch() {
+    pendingDecision?.cancel()
+    launchGate?.cancel()
+    launchGate = nil
   }
 
   /// The user backed out of the active payment method (closed a redirect/native sheet, declined,

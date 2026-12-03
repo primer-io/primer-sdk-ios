@@ -153,7 +153,8 @@ struct InternalCheckout: View, LogReporter {
     presentationContext: PresentationContext,
     integrationType: CheckoutComponentsIntegrationType,
     handlers: CheckoutHandlers,
-    onCompletion: ((PrimerCheckoutState) -> Void)?
+    onCompletion: ((PrimerCheckoutState) -> Void)?,
+    checkoutScope: DefaultCheckoutScope? = nil
   ) {
     self.clientToken = clientToken
     self.settings = settings
@@ -163,6 +164,9 @@ struct InternalCheckout: View, LogReporter {
     self.integrationType = integrationType
     self.handlers = handlers
     self.onCompletion = onCompletion
+    // A scope passed in is already initialized, so tests can host a running checkout.
+    _checkoutScope = State(initialValue: checkoutScope)
+    _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
 
     sdkInitializer = CheckoutSDKInitializer(
       clientToken: clientToken,
@@ -229,6 +233,7 @@ struct InternalCheckout: View, LogReporter {
     }
     .onDisappear {
       // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
+      checkoutScope?.cancelPendingLaunch()
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
       activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
     }
