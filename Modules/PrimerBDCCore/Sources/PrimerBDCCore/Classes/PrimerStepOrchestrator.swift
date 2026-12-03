@@ -13,6 +13,7 @@ import Foundation
 protocol StepOrchestrating: AnyObject {
     var onURLOpen: (() -> Void)? { get set }
     var onFlowFinished: (@MainActor () async -> Void)? { get set }
+    var onUIRendered: (() -> Void)? { get set }
     func start(rawSchema: String, initialState: CodableValue) async throws
     func applyEvent(_ value: CodableValue) async throws
     func leave() async -> Bool
@@ -27,6 +28,7 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     }
 
     var onFlowFinished: (@MainActor () async -> Void)?
+    var onUIRendered: (() -> Void)?
 
     private let logger = Logger()
     private let engine: any BDCEngineProtocol
@@ -96,7 +98,10 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     private func render(_ layers: [RenderLayer]) async throws {
         guard let layer = layers.last else { return }
         let result = try await registry.resolve("ui.render", data: layer.processedUI)
-        if result.outcome != .success { logger.error("Error: \(layer.stepId): \(result.outcome.rawValue)") }
+        guard result.outcome == .success else {
+            return logger.error("Error: \(layer.stepId): \(result.outcome.rawValue)")
+        }
+        onUIRendered?()
     }
 
     func applyEvent(_ value: CodableValue) async throws {

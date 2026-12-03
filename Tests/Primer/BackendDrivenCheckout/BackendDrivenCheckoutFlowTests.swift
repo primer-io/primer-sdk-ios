@@ -140,7 +140,38 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         XCTAssertEqual(shownWhileWaitingForSetup, true)
     }
 
-    private func makeSUT(stepOrchestrator: MockBDCStepOrchestrator? = nil) throws -> BackendDrivenCheckoutFlow {
+    func testASetupFlowReportsItsIdsAndTimingsWhenItEnds() async throws {
+        let stepOrchestrator = MockBDCStepOrchestrator()
+        stepOrchestrator.rendersOnStart = true
+        let service = MockRemoteLoggingService()
+        let sut = try makeSUT(stepOrchestrator: stepOrchestrator, remoteLog: BDCRemoteLog(service: service))
+
+        _ = await sut.run(host: host())
+
+        let end = await service.entries.last?.userInfo
+        XCTAssertEqual(end?["setup_id"] as? String, "setup-1")
+        XCTAssertEqual(end?["payment_id"] as? String, "pay_1")
+        let duration = try XCTUnwrap(end?["duration_ms"] as? Int)
+        let firstScreen = try XCTUnwrap(end?["time_to_first_screen_ms"] as? Int)
+        XCTAssertGreaterThanOrEqual(firstScreen, 0)
+        XCTAssertGreaterThanOrEqual(duration, firstScreen)
+    }
+
+    func testAFlowThatDrewNoScreenReportsNoTimeToFirstScreen() async throws {
+        let service = MockRemoteLoggingService()
+        let sut = try makeSUT(remoteLog: BDCRemoteLog(service: service))
+
+        _ = await sut.run(host: host())
+
+        let end = await service.entries.last?.userInfo
+        XCTAssertNotNil(end?["duration_ms"])
+        XCTAssertNil(end?["time_to_first_screen_ms"])
+    }
+
+    private func makeSUT(
+        stepOrchestrator: MockBDCStepOrchestrator? = nil,
+        remoteLog: BDCRemoteLog = BDCRemoteLog(service: MockRemoteLoggingService())
+    ) throws -> BackendDrivenCheckoutFlow {
         let stepOrchestrator = stepOrchestrator ?? MockBDCStepOrchestrator()
         let config = try JSONDecoder().decode(PrimerPaymentMethod.self, from: Data("""
         {"id": "mock_bdc_id", "implementationType": "NATIVE_SDK", "type": "MOCK_BDC", "name": "Mock BDC", "setupStart": "ON_SELECT"}
@@ -150,7 +181,8 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         return BackendDrivenCheckoutFlow(
             config: config,
             makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: stepOrchestrator) },
-            makeInstructionProvider: { [provider] _ in provider! }
+            makeInstructionProvider: { [provider] _ in provider! },
+            remoteLog: remoteLog
         )
     }
 
