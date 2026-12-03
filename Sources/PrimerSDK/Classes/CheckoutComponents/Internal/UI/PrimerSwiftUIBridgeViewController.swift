@@ -11,22 +11,12 @@ import SwiftUI
 
 @available(iOS 15.0, *)
 private struct BridgeControllerKey: EnvironmentKey {
-  static let defaultValue = WeakBridge()
-}
-
-/// Weak, because the bridge owns the view that holds it: a strong value kept the closed checkout alive.
-@available(iOS 15.0, *)
-private struct WeakBridge {
-  weak var controller: PrimerSwiftUIBridgeViewController?
+  static let defaultValue: PrimerSwiftUIBridgeViewController? = nil
 }
 
 @available(iOS 15.0, *)
 extension EnvironmentValues {
   var bridgeController: PrimerSwiftUIBridgeViewController? {
-    self[BridgeControllerKey.self].controller
-  }
-
-  fileprivate var weakBridge: WeakBridge {
     get { self[BridgeControllerKey.self] }
     set { self[BridgeControllerKey.self] = newValue }
   }
@@ -70,7 +60,7 @@ final class PrimerSwiftUIBridgeViewController: PrimerViewController {
     super.init()
 
     hostingController.rootView = AnyView(
-      swiftUIView.environment(\.weakBridge, WeakBridge(controller: self))
+      swiftUIView.environment(\.bridgeController, self)
     )
 
     logger.info(message: "[SwiftUIBridge] Initialized bridge controller for SwiftUI integration")
