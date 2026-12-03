@@ -1607,6 +1607,36 @@ final class DefaultCardFormScopeTests: XCTestCase {
         }
     }
 
+    // An idle form does not own the decision a saved card or a picked method waits on.
+    func test_cancel_ofAnIdleFormWhileAPickWaitsOnTheMerchant_keepsThatDecision() async throws {
+        try await assertIdleCancelKeepsTheDecision(on: .paymentMethodSelection)
+    }
+
+    func test_cancel_ofAnIdleFormWhileASavedCardWaitsOnTheMerchantForItsCvv_keepsThatDecision() async throws {
+        try await assertIdleCancelKeepsTheDecision(on: .cvvRecapture)
+    }
+
+    private func assertIdleCancelKeepsTheDecision(on screen: CheckoutNavigationState) async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            checkoutScope.updateNavigationState(screen)
+            var decide: ((PrimerPaymentCreationDecision) -> Void)?
+            checkoutScope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+            let otherPayment = Task { try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.payPal.rawValue) }
+            _ = try await awaitValue(checkoutScope.isAwaitingPaymentDecisionStream, equalTo: true)
+
+            scope.cancel()
+            decide?(.continuePaymentCreation())
+            let outcome = await otherPayment.result
+
+            XCTAssertNoThrow(try outcome.get())
+            XCTAssertEqual(checkoutScope.currentNavigationState, screen)
+        }
+    }
+
     func test_cancel_whileTheMerchantDecides_leavesInOneTap() async throws {
         let container = try await createTestContainer()
 
