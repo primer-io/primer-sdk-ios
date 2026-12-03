@@ -131,31 +131,22 @@ struct InlineFlowHost: View, LogReporter {
   }
 }
 
-/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. It also stays while the
-/// merchant gate or the processing runs; Back and Close still leave the gate. The scope's state is read here because
-/// a presented sheet does not pick up later state of the view that presents it.
+/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. With it, the sheet
+/// stays while the processing runs, and a swipe while the merchant gate waits drops the decision as Back and Close do.
+/// The scope's state is read here because a presented sheet does not pick up later state of the view that presents it.
 @available(iOS 15.0, *)
 struct PaymentSwipeLock: ViewModifier {
   let scope: (any CheckoutScopeInternal)?
   let dismissalMechanism: [DismissalMechanism]
   @State private var isProcessing = false
-  @State private var isAwaitingPaymentDecision = false
 
   func body(content: Content) -> some View {
     content
-      .background(ModalPresentationLock(
-        isLocked: !dismissalMechanism.contains(.gestures) || isProcessing || isAwaitingPaymentDecision
-      ))
+      .background(ModalPresentationLock(isLocked: !dismissalMechanism.contains(.gestures) || isProcessing))
       .task(id: scope.map(ObjectIdentifier.init)) {
         guard let scope else { return }
         for await state in scope.navigationStateStream {
           isProcessing = state == .processing
-        }
-      }
-      .task(id: scope.map(ObjectIdentifier.init)) {
-        guard let scope else { return }
-        for await isAwaiting in scope.isAwaitingPaymentDecisionStream {
-          isAwaitingPaymentDecision = isAwaiting
         }
       }
   }

@@ -93,6 +93,35 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
         XCTAssertEqual(interactor.executeCallCount, 0)
     }
 
+    // A swipe while the merchant decides ends the checkout as Close does.
+    func test_closingWhileTheMerchantDecides_reportsDismissedOnce() async throws {
+        let scope = try await makeScope()
+        let method = DefaultWebRedirectScope(paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect)
+        scope.paymentMethodScopeCache[ideal.type] = method
+        scope.updateNavigationState(.paymentMethod(ideal.type))
+        var dismissedCount = 0
+        try await show(scope) { if case .dismissed = $0 { dismissedCount += 1 } }
+
+        method.submit()
+        try await waitUntil { self.gate.decide != nil }
+        try await closeAndAnswer()
+
+        XCTAssertEqual(dismissedCount, 1)
+    }
+
+    // A swipe at any other time is the merchant's own sheet closing, as before.
+    func test_closingWithoutAPendingDecision_reportsNothing() async throws {
+        let scope = try await makeScope()
+        scope.updateNavigationState(.paymentMethodSelection)
+        var dismissedCount = 0
+        try await show(scope) { if case .dismissed = $0 { dismissedCount += 1 } }
+
+        close()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(dismissedCount, 0)
+    }
+
     // MARK: - Helpers
 
     /// Without a container the scope's own setup ends in `.failure`; waiting keeps it from overwriting the state a test sets.
@@ -107,7 +136,7 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
         return scope
     }
 
-    private func show(_ scope: DefaultCheckoutScope) async throws {
+    private func show(_ scope: DefaultCheckoutScope, onCompletion: ((PrimerCheckoutState) -> Void)? = nil) async throws {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = UIHostingController(rootView: InternalCheckout(
             clientToken: TestData.Tokens.valid,
@@ -117,7 +146,7 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
             presentationContext: .direct,
             integrationType: .uiKit,
             handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
-            onCompletion: nil,
+            onCompletion: onCompletion,
             checkoutScope: scope
         ))
         window.isHidden = false

@@ -52,7 +52,8 @@ public struct PrimerCheckout: View {
   ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address. Default: `nil`
   ///   - onShippingOptionChange: Express Checkout commit of the selected option. Default: `nil`
   ///   - onBeforePaymentCreate: Called before each payment is created. Answer the decision handler to continue,
-  ///     optionally with an idempotency key, or to abort. Until you answer, the sheet cannot be swiped away. Default: `nil`
+  ///     optionally with an idempotency key, or to abort. Until you answer, the sheet can be swiped away only with `.gestures`
+  ///     in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. Default: `nil`
   public init(
     clientToken: String,
     primerSettings: PrimerSettings = PrimerSettings(),
@@ -128,6 +129,7 @@ struct InternalCheckout: View, LogReporter {
   @State private var initializationState: InitializationState = .idle
   @State private var outcomeRelay = CheckoutOutcomeRelay()
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.bridgeController) private var bridgeController
 
   // Design tokens state for early theme application (splash screen)
   @StateObject private var designTokensManager = DesignTokensManager()
@@ -233,7 +235,8 @@ struct InternalCheckout: View, LogReporter {
     }
     .onDisappear {
       // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
-      checkoutScope?.cancelPendingLaunch()
+      // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
+      if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
       activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
     }

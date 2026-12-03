@@ -27,7 +27,7 @@ public struct PrimerCheckout: View {
 
 `onCompletion` follows the session's contract. It receives `.failure` once per failed attempt, including a failed initialization, while the SDK error screen stays up for a retry. Then it receives `.success` or `.dismissed` exactly once. `.success` arrives after the SDK success screen closes. Close your sheet on `.success` and `.dismissed`, not on `.failure`.
 
-`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. The sheet cannot be swiped away until you call the decision handler. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
+`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. Until you call the decision handler, the sheet can be swiped away only with `.gestures` in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
 
 ### PrimerCheckoutSession + modifier (SwiftUI — composable/inline)
 
@@ -197,7 +197,7 @@ Pre-built slot bodies and per-field building blocks for recomposition.
 }
 ```
 
-`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. The sheet cannot be swiped away until you call the decision handler. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
+`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. A swipe before you call the decision handler drops the decision and closes the checkout. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
 
 ### PrimerCheckoutPresenterDelegate
 

@@ -99,7 +99,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
     ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
-    ///     idempotency key, or to abort. Until you answer, the sheet cannot be swiped away.
+    ///     idempotency key, or to abort. A swipe before you answer drops the decision and closes the checkout.
     /// - Note: This method is not @objc compatible due to PrimerSettings parameter. For Objective-C, use the overload without settings parameter.
     public static func presentCheckout(
         clientToken: String,
@@ -134,7 +134,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
     ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
-    ///     idempotency key, or to abort. Until you answer, the sheet cannot be swiped away.
+    ///     idempotency key, or to abort. A swipe before you answer drops the decision and closes the checkout.
     public static func presentCheckout(
         clientToken: String,
         from viewController: UIViewController,
@@ -257,10 +257,9 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         delegate?.primerCheckoutPresenterDidDismiss()
     }
 
-    /// A payment under way, or one the merchant gate is deciding, cannot be stopped, so the sheet stays
-    /// until its outcome, as in the Drop-in.
+    /// A payment under way cannot be stopped, so the sheet stays until its outcome, as in the Drop-in.
+    /// A swipe while the merchant gate waits closes the checkout, which drops the decision.
     var allowsInteractiveDismiss: Bool {
-        if activeNavigator?.isAwaitingPaymentDecision == true { return false }
         if case .processing = activeNavigator?.checkoutCoordinator.currentRoute { return false }
         return true
     }
@@ -422,7 +421,7 @@ extension PrimerCheckoutPresenter {
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
     ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
-    ///     idempotency key, or to abort. Until you answer, the sheet cannot be swiped away.
+    ///     idempotency key, or to abort. A swipe before you answer drops the decision and closes the checkout.
     /// - Note: This method is not @objc compatible due to PrimerSettings parameter. For Objective-C, use the method that takes a UIViewController.
     public static func presentCheckout(
         clientToken: String,

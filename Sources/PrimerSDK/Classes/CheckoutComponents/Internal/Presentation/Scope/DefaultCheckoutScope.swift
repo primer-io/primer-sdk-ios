@@ -14,9 +14,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   @Published private var internalState = PrimerCheckoutState.initializing
   @Published var navigationState = CheckoutNavigationState.loading
-  @Published private(set) var isAwaitingPaymentDecision = false {
-    didSet { navigator.isAwaitingPaymentDecision = isAwaitingPaymentDecision }
-  }
+  @Published private(set) var isAwaitingPaymentDecision = false
   /// True from the pick of a method that pays once opened until it opens, fails or is left.
   @Published private(set) var isLaunchingPaymentMethod = false
   /// How long the merchant may take to answer `onBeforePaymentCreate` before the SDK warns, in nanoseconds.
@@ -539,10 +537,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// Drops the merchant's pending decision and a picked method waiting on it, so a closed checkout starts nothing on a late answer.
-  func cancelPendingLaunch() {
+  /// - Returns: Whether the merchant was deciding.
+  @discardableResult
+  func cancelPendingLaunch() -> Bool {
+    let wasDeciding = pendingDecision != nil
     pendingDecision?.cancel()
     launchGate?.cancel()
     launchGate = nil
+    return wasDeciding
   }
 
   /// The user backed out of the active payment method (closed a redirect/native sheet, declined,

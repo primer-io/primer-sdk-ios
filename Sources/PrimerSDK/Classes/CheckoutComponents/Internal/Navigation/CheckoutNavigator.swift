@@ -12,9 +12,6 @@ import SwiftUI
 @MainActor
 final class CheckoutNavigator: ObservableObject, LogReporter {
 
-  /// Mirrors the scope's gate wait for the UIKit presenter, which sees only the navigator.
-  var isAwaitingPaymentDecision = false
-
   private let coordinator: CheckoutCoordinator
 
   var navigationEvents: AsyncStream<CheckoutRoute> {

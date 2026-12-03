@@ -256,8 +256,7 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
 
     func test_invokeBeforePaymentCreate_cancelledWhileTheMerchantDecides_throwsCancellationError() async throws {
         // Given
-        let navigator = CheckoutNavigator()
-        let scope = createScope(navigator: navigator)
+        let scope = createScope()
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
         let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
@@ -269,7 +268,7 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         // Then
         let outcome = try await outcome(of: gate)
         XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
-        XCTAssertFalse(navigator.isAwaitingPaymentDecision)
+        XCTAssertFalse(scope.isAwaitingPaymentDecision)
         decide?(.abortPaymentCreation())
     }
 

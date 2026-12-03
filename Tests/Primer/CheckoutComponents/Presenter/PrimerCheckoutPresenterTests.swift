@@ -245,12 +245,18 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertFalse(sut.allowsInteractiveDismiss)
     }
 
-    func test_allowsInteractiveDismiss_whileGatePending_isFalse() {
-        let navigator = makeNavigator(showing: .paymentMethod(TestData.PaymentMethodTypes.card, .fromPaymentSelection))
-        navigator.isAwaitingPaymentDecision = true
-        sut.activeNavigator = navigator
+    // The swipe closes the checkout, which drops the decision. Without `.gestures` the sheet is modal and UIKit never asks.
+    func test_allowsInteractiveDismiss_whileTheGateWaits_isTrue() async throws {
+        let scope = try await makeSettledCheckoutScope()
+        scope.updateNavigationState(.paymentMethod(TestData.PaymentMethodTypes.card))
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card) }
+        _ = try await awaitValue(scope.isAwaitingPaymentDecisionStream, equalTo: true)
+        sut.activeNavigator = scope.checkoutNavigator
 
-        XCTAssertFalse(sut.allowsInteractiveDismiss)
+        XCTAssertTrue(sut.allowsInteractiveDismiss)
+        decide?(.abortPaymentCreation())
     }
 
     func test_allowsInteractiveDismiss_onTheOutcomeAndBeforeAPayment_isTrue() {
