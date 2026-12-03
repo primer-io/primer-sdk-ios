@@ -161,8 +161,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     scope?.onDismiss()
     guard self.initializer == nil || self.initializer === initializer else { return }
     self.initializer = nil
-    // `configure()` can install the container after `cancel()` cleared it.
-    await DIContainer.clearContainer()
+    // `configure()` can install the container after `cancel()` cleared it; another checkout may own it by now.
+    await initializer.clearInstalledContainer()
   }
 
   /// Wires the checkout scope and forwards its lifecycle: `.ready` flips `phase`, `.failure` is

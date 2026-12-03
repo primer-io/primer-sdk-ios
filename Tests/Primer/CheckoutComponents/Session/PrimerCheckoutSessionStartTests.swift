@@ -77,6 +77,29 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     assertDiscarded(sut)
   }
 
+  func test_cancelledInitializeReturningLate_keepsTheContainerAnotherCheckoutInstalled() async throws {
+    // Given: the cancelled start's cleanup has run, then another checkout installs its container.
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let start = try await startHeld(sut, by: gate)
+    sut.cancel()
+    try await withTimeout(3) {
+      while await DIContainer.current != nil { await Task.yield() }
+    }
+    let otherCheckouts = Container()
+    await DIContainer.setContainer(otherCheckouts)
+
+    // When
+    gate.finishSetup()
+    await start.value
+
+    // Then
+    let current = await DIContainer.current
+    XCTAssertTrue((current as? Container) === otherCheckouts)
+    XCTAssertTrue((DIContainer.currentSync as? Container) === otherCheckouts)
+    XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
+  }
+
   func test_restart_keepsItsSession_whenTheCancelledInitializeReturnsLate() async throws {
     // Given: a card on the configuration, so the restart reaches `.ready`.
     SDKSessionHelper.setUp()
