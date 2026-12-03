@@ -80,8 +80,10 @@ final class MockBINDataAPIClient: PrimerAPIClientBINDataProtocol {
 
     func fetchBinData(clientToken: PrimerSDK.DecodedJWTToken, bin: String) async throws -> PrimerSDK.Response.Body.Bin.Data {
         fetchBinDataRequests.append(bin)
+        // Read before the hook, which may let the test change the delay for the next request
+        let delay = fetchBinDataDelay
         onFetchBinData?(bin)
-        try await Task.sleep(nanoseconds: UInt64(fetchBinDataDelay * 1_000_000_000))
+        try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
 
         if let error {
             throw error
