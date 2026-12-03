@@ -221,7 +221,7 @@ public enum PrimerError: PrimerErrorProtocol {
     public var underlyingErrorCode: String? {
         switch self {
         case let .nolError(code, _, _):
-            String(describing: code)
+            code
         default:
             nil
         }
@@ -330,7 +330,7 @@ public enum PrimerError: PrimerErrorProtocol {
         case let .invalidVaultedPaymentMethodId(vaultedPaymentMethodId, _):
             return "The vaulted payment method with id '\(vaultedPaymentMethodId)' doesn't exist."
         case let .nolError(code, message, _):
-            return "Nol SDK encountered an error: \(String(describing: code)), \(String(describing: message))"
+            return "Nol SDK encountered an error: \(code ?? "nil"), \(message ?? "nil")"
         case .nolSdkInitError:
             return "Nol SDK initialization error"
         case let .klarnaError(message, _):
