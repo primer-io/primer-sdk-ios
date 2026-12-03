@@ -111,7 +111,8 @@ class HeadlessUniversalCheckoutAPIConfigurationTests: XCTestCase {
             paymentMethod: ClientSession.PaymentMethod(
                 vaultOnSuccess: false,
                 options: nil,
-                orderedAllowedCardNetworks: nil,
+                // Apple Pay is listed only with an allowed network that it supports.
+                orderedAllowedCardNetworks: ["VISA"],
                 descriptor: nil
             ),
             order: ClientSession.Order(
