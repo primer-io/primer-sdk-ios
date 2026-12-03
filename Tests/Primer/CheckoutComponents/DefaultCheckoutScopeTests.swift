@@ -737,7 +737,7 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
     // MARK: - invokeBeforePaymentCreate Tests
 
     func test_invokeBeforePaymentCreate_reportsTheWaitUntilTheMerchantAnswers() async throws {
-        sut = makeSut()
+        sut = try await makeSettledSut()
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
         var reported: [Bool] = []
@@ -755,7 +755,7 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
     }
 
     func test_invokeBeforePaymentCreate_checkoutClosedWhileTheMerchantDecides_startsNoPayment() async throws {
-        sut = makeSut()
+        sut = try await makeSettledSut()
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
         let gate = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card) }
@@ -771,7 +771,7 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
     }
 
     func test_invokeBeforePaymentCreate_checkoutClosedRightAfterTheMerchantAnswers_startsNoPayment() async throws {
-        sut = makeSut()
+        sut = try await makeSettledSut()
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
         let gate = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card) }
@@ -788,7 +788,7 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
 
     func test_invokeBeforePaymentCreate_merchantSlowToAnswer_logsAWarning() async throws {
         let spy = installWarningSpy()
-        sut = makeSut()
+        sut = try await makeSettledSut()
         sut.paymentDecisionWarningDelay = 10_000_000
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
@@ -821,20 +821,48 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
         return spy
     }
 
-    func test_cancelActivePaymentMethod_whileTheMerchantDecides_keepsTheScreen() async throws {
-        sut = makeSut()
+    func test_cancelActivePaymentMethod_whileTheMerchantDecides_leavesAndDropsTheDecision() async throws {
+        sut = try await makeSettledSut()
+        sut.updateNavigationState(.failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil)))
+
+        // The error screen's "Choose other payment method" during a retry's gate.
+        let outcome = try await leaveWhileTheMerchantDecides { sut.cancelActivePaymentMethod(returnToSelection: true) }
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
+    func test_navigatingBackWhileTheMerchantDecides_dropsTheDecision() async throws {
+        sut = try await makeSettledSut()
+        navigator.checkoutCoordinator.navigate(to: .paymentMethodSelection)
+        navigator.checkoutCoordinator.navigate(to: .cvvRecapture)
+        try await waitUntil { sut.navigationState == .cvvRecapture }
+
+        let outcome = try await leaveWhileTheMerchantDecides(navigator.navigateBack)
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
+    /// Starts a card gate, runs `leave` while it waits, then answers late with a key.
+    /// - Returns: How the gate ended, or `nil` when it was still waiting at the late answer.
+    private func leaveWhileTheMerchantDecides(_ leave: () -> Void) async throws -> Result<Void, Error>? {
+        PrimerInternal.shared.currentIdempotencyKey = nil
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
-        sut.updateNavigationState(.failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil)))
         let gate = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card) }
         try await waitUntil { decide != nil }
 
-        // The error screen's "Choose other payment method" during a retry's gate.
-        sut.cancelActivePaymentMethod(returnToSelection: true)
-
-        XCTAssertNotEqual(sut.navigationState, .paymentMethodSelection)
-        decide?(.abortPaymentCreation())
-        _ = try? await gate.value
+        leave()
+        var outcome: Result<Void, Error>?
+        Task { outcome = await gate.result }
+        try await waitUntil { outcome != nil }
+        let endedBeforeTheAnswer = outcome
+        decide?(.continuePaymentCreation(withIdempotencyKey: "late-key"))
+        _ = await gate.result
+        return endedBeforeTheAnswer
     }
 
     func test_updateNavigationState_afterTheCheckoutClosed_keepsItClosed() {

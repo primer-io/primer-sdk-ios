@@ -353,9 +353,11 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     }
   }
 
-  // A running payment cannot be stopped, so leaving the form would only hide it, as in the Drop-in.
+  // A running payment cannot be stopped, so leaving would only hide it; the merchant's pending decision is dropped instead.
+  private var canLeave: Bool { !structuredState.isLoading || checkoutScope?.isAwaitingPaymentDecision == true }
+
   func onBack() {
-    if presentationContext.shouldShowBackButton, !structuredState.isLoading {
+    if presentationContext.shouldShowBackButton, canLeave {
       lastSentNetwork = nil
       networkSelectionTask?.cancel()
       checkoutScope?.checkoutNavigator.navigateBack()
@@ -363,7 +365,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func cancel() {
-    guard !structuredState.isLoading else { return }
+    guard canLeave else { return }
     networkDetectionTask?.cancel()
     networkDetectionTask = nil
     binDataTask?.cancel()

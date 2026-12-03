@@ -1559,6 +1559,53 @@ final class DefaultCardFormScopeTests: XCTestCase {
         }
     }
 
+    func test_onBack_whileTheMerchantDecides_leavesAndALateAnswerStartsNoPayment() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            let coordinator = checkoutScope.checkoutNavigator.checkoutCoordinator
+            coordinator.navigate(to: .paymentMethodSelection)
+            coordinator.navigate(to: .paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue, .fromPaymentSelection))
+
+            let decide = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { Task { await scope.performSubmit() } },
+                cancel: scope.onBack
+            )
+            decide?(.continuePaymentCreation())
+            await Task.yield()
+
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+            XCTAssertEqual(coordinator.navigationStack, [.paymentMethodSelection])
+            XCTAssertFalse(scope.structuredState.isLoading)
+        }
+    }
+
+    func test_cancel_whileTheMerchantDecides_leavesInOneTap() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+
+            let decide = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { Task { await scope.performSubmit() } },
+                cancel: scope.cancel
+            )
+            decide?(.continuePaymentCreation())
+            await Task.yield()
+
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+            XCTAssertFalse(scope.structuredState.isLoading)
+        }
+    }
+
     // MARK: - cancel Tests
 
     func test_cancel_fromSelection_returnsToSelectionNotDismissed() async throws {

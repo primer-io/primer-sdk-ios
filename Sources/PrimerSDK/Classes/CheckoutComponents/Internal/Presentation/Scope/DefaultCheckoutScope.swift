@@ -14,7 +14,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   @Published private var internalState = PrimerCheckoutState.initializing
   @Published var navigationState = CheckoutNavigationState.loading
-  @Published private var isAwaitingPaymentDecision = false {
+  @Published private(set) var isAwaitingPaymentDecision = false {
     didSet { navigator.isAwaitingPaymentDecision = isAwaitingPaymentDecision }
   }
   /// How long the merchant may take to answer `onBeforePaymentCreate` before the SDK warns, in nanoseconds.
@@ -409,8 +409,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     let previous = navigationState
     navigationState = newState
     trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
-    // Leaving the screen the method was picked on drops the merchant's pending answer, so a late one opens nothing.
+    // Leaving the screen drops the merchant's pending answer, so a late one starts nothing.
     if newState != previous {
+      pendingDecision?.cancel()
       launchGate?.cancel()
       launchGate = nil
     }
@@ -520,8 +521,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// must use `handlePaymentError` instead (error screen + dismiss).
   /// - Parameter abandonsMethod: false when only the screen closes and the payment still runs.
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool = true) {
-    // Leaving while the merchant decides would only hide a payment that may still start, as in the Drop-in.
-    guard !isAwaitingPaymentDecision else { return }
     if abandonsMethod {
       trackInOrder { await $0.analyticsTracker?.trackMethodLeft(nil, reason: .shopperCancel) }
     }

@@ -131,10 +131,9 @@ struct InlineFlowHost: View, LogReporter {
   }
 }
 
-/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. A payment
-/// cannot be stopped once the merchant gate or the processing starts, so the sheet also stays until
-/// its outcome. The scope's state is read here because a presented sheet does not pick up later
-/// state of the view that presents it.
+/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. It also stays while the
+/// merchant gate or the processing runs; Back and Close still leave the gate. The scope's state is read here because
+/// a presented sheet does not pick up later state of the view that presents it.
 @available(iOS 15.0, *)
 struct PaymentSwipeLock: ViewModifier {
   let scope: (any CheckoutScopeInternal)?

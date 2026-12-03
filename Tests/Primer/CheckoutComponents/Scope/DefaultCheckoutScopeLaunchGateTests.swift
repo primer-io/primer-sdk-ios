@@ -188,6 +188,30 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         XCTAssertEqual(webRedirect.executeCallCount, 0)
     }
 
+    // "Choose other payment method" on the error screen while a retry waits for the merchant.
+    func test_leavingTheErrorScreenWhileARetryWaits_leavesInOneTapAndALateAnswerOpensNothing() async {
+        gate.answer = .abortPaymentCreation()
+        sut.handlePaymentMethodSelection(ideal)
+        await waitForErrorScreen()
+        gate.answer = nil
+        sut.retryPayment()
+        await waitUntil { self.gate.askCount == 2 && self.gate.decide != nil }
+
+        sut.cancelActivePaymentMethod(returnToSelection: true)
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        gate.decide?(.continuePaymentCreation())
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertEqual(webRedirect.executeCallCount, 0)
+
+        gate.answer = .continuePaymentCreation()
+        webRedirect.shouldHold = true
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { self.webRedirect.executeCallCount == 1 }
+        XCTAssertEqual(gate.askCount, 3)
+    }
+
     func test_closingTheCheckoutWhileTheMerchantDecides_opensNothing() async throws {
         let decide = try await cancelWhileTheMerchantDecides(
             on: sut,

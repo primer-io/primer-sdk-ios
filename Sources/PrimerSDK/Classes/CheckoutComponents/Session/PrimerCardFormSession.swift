@@ -87,6 +87,7 @@ public final class PrimerCardFormSession: ObservableObject {
   // MARK: - Lifecycle
 
   public func submit() { scope.submit() }
-  /// Leaves the card form. Ignored while a payment runs, because the payment cannot be stopped.
+  /// Leaves the card form. While `onBeforePaymentCreate` waits for your decision, it also drops that decision.
+  /// Ignored once the payment runs, because the payment cannot be stopped.
   public func cancel() { scope.cancel() }
 }
