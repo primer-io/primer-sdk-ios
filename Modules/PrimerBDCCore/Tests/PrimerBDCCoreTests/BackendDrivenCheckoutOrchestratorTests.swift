@@ -150,7 +150,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupPollsUnderIntervalUntilComplete() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [
             SetupState(instruction: .wait, nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -167,7 +167,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupReturnsTheTokenWhenComplete() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval)]
         let mock = MockStepOrchestrator()
         mock.pollWakes = 1
@@ -178,9 +178,39 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
         XCTAssertEqual(token, "token")
     }
 
+    func testAStartThatIsAlreadyCompleteReturnsItsTokenWithoutRunningAScreen() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .setupComplete(token: "token"), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
+        let mock = MockStepOrchestrator()
+
+        let token = try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(token, "token")
+        XCTAssertEqual(provider.fetchCount, 1)
+        XCTAssertEqual(mock.startCallCount, 0)
+    }
+
+    func testAStartThatWaitsRunsTheScreenAPollSendsLater() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .wait, parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupStates = [
+            SetupState(instruction: .execute(screen: .object([:])), nextPoll: .interval),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 2
+
+        let token = try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(token, "token")
+        XCTAssertEqual(mock.startCallCount, 1)
+    }
+
     func testSetupStartsAgainWhenItEndsAtTheDeadline() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [
             SetupState(instruction: .ended(reason: .deadline), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -198,7 +228,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStartsAgainWhenItIsOutdated() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [
             SetupState(instruction: .ended(reason: .outdated), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -215,7 +245,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupKeepsAnIdenticalScreenOnScreen() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object(["id": .string("a")]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object(["id": .string("a")])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [
             SetupState(instruction: .execute(screen: .object(["id": .string("a")])), nextPoll: .interval),
             SetupState(instruction: .execute(screen: .object(["id": .string("b")])), nextPoll: .interval),
@@ -232,7 +262,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupFailsWithTheReasonWhenItEnds() async {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [SetupState(instruction: .ended(reason: .failed), nextPoll: .interval)]
         let mock = MockStepOrchestrator()
         mock.pollWakes = 1
@@ -251,7 +281,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStopsStartingAgainAfterRepeatedDeadlines() async {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = Array(repeating: SetupState(instruction: .ended(reason: .deadline), nextPoll: .interval), count: 3)
         let mock = MockStepOrchestrator()
         mock.pollWakes = 3
@@ -280,7 +310,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStartsANewScreenOnExecute() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(schema: .object([:]), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
         provider.setupStates = [
             SetupState(instruction: .execute(screen: .object(["id": .string("next")])), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),

@@ -70,20 +70,20 @@ public enum NextPoll: String, SingleValueContained {
 
 @_spi(PrimerInternal)
 public struct SetupFlow {
-    public let schema: CodableValue
+    public let instruction: SetupInstruction
     public let parameters: CodableValue
     public let setupId: String
     public let nextPoll: NextPoll
     public let pollDelayMilliseconds: Int
 
     public init(
-        schema: CodableValue,
+        instruction: SetupInstruction,
         parameters: CodableValue,
         setupId: String,
         nextPoll: NextPoll,
         pollDelayMilliseconds: Int = 0
     ) {
-        self.schema = schema
+        self.instruction = instruction
         self.parameters = parameters
         self.setupId = setupId
         self.nextPoll = nextPoll

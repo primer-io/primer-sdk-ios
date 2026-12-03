@@ -13,7 +13,7 @@ enum BackendDrivenCheckoutEndpoint {
     case manifest(environment: PrimerEnvironment)
     case pay(paymentMethod: PrimerPaymentMethod)
     case payWithToken(paymentInstrumentTokenId: String)
-    case setup(paymentMethod: PrimerPaymentMethod)
+    case setup(paymentMethod: PrimerPaymentMethod, idempotencyKey: String)
     case pollSetup(setupId: String)
     case expandClientSession
 }
@@ -45,7 +45,8 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     
     var headers: [String : String]? {
         switch self {
-        case .setup, .pay, .payWithToken: PrimerRuntimeHeaders.idempotent
+        case let .setup(_, idempotencyKey): PrimerRuntimeHeaders.idempotent(key: idempotencyKey)
+        case .pay, .payWithToken: PrimerRuntimeHeaders.idempotent
         case .manifest, .pollSetup, .expandClientSession: PrimerRuntimeHeaders.default
         }
     }
@@ -62,7 +63,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
         case .manifest, .expandClientSession, .pollSetup: return nil
         case let .payWithToken(paymentInstrumentTokenId):
             return try? TokenPayBody(paymentInstrumentTokenId: paymentInstrumentTokenId).data()
-        case let .setup(paymentMethod: method):
+        case let .setup(paymentMethod: method, _):
             return try? SetupBody(paymentMethodConfigId: method.id).data()
         case .pay:
             guard let paymentMethod, let options = paymentMethod.merchantOptions else { return nil }
@@ -78,7 +79,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     var paymentMethod: PrimerPaymentMethod? {
         switch self {
         case .manifest, .expandClientSession, .pollSetup, .payWithToken: nil
-        case let .pay(paymentMethod), let .setup(paymentMethod):
+        case let .pay(paymentMethod), let .setup(paymentMethod, _):
             PrimerAPIConfigurationModule.paymentMethods?.first(where: { $0.type == paymentMethod.type })
         }
     }

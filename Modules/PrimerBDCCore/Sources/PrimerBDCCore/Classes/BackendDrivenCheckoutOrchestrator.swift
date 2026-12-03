@@ -114,14 +114,10 @@ public final class BackendDrivenCheckoutOrchestrator {
         let sdk = SDKUrls(pciUrl: pciUrl, coreUrl: coreUrl)
         let object = InitialState(params: flow.parameters, sdk: sdk, currentAttempt: nil)
         let initialState = try object.casted(to: CodableValue.self)
-        try await stepOrchestrator.start(rawSchema: flow.schema.jsonString, initialState: initialState)
 
-        var screen = flow.schema
-        var wait = pollWait(flow.nextPoll, delay: flow.pollDelayMilliseconds)
+        var screen: CodableValue?
+        var state = SetupState(instruction: flow.instruction, nextPoll: flow.nextPoll, pollDelayMilliseconds: flow.pollDelayMilliseconds)
         while true {
-            try Task.checkCancellation()
-            try await stepOrchestrator.waitToPoll(milliseconds: wait)
-            let state = try await abandoningOnCancel { try await instructionProvider.fetchSetupState(setupId: flow.setupId) }
             switch state.instruction {
             case .wait: break
             case let .setupComplete(token): return token
@@ -133,7 +129,9 @@ public final class BackendDrivenCheckoutOrchestrator {
             case let .ended(reason):
                 throw SetupEnded(reason: reason)
             }
-            wait = pollWait(state.nextPoll, delay: state.pollDelayMilliseconds)
+            try Task.checkCancellation()
+            try await stepOrchestrator.waitToPoll(milliseconds: pollWait(state.nextPoll, delay: state.pollDelayMilliseconds))
+            state = try await abandoningOnCancel { try await instructionProvider.fetchSetupState(setupId: flow.setupId) }
         }
     }
 

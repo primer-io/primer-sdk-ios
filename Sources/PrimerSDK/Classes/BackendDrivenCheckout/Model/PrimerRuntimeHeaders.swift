@@ -19,6 +19,10 @@ enum PrimerRuntimeHeaders {
     }
 
     static var idempotent: [String: String] {
-        `default`.merging(["X-Idempotency-Key": UUID().uuidString]) { $1 }
+        idempotent(key: UUID().uuidString)
+    }
+
+    static func idempotent(key: String) -> [String: String] {
+        `default`.merging(["X-Idempotency-Key": key]) { $1 }
     }
 }

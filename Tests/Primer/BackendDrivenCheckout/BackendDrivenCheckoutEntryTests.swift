@@ -62,7 +62,7 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
 
     func testSetupPostsToThePaymentMethodSetupsCollection() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
-        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod)
+        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
 
         XCTAssertTrue(
             setup.path.hasSuffix("/payment-method-setups"),
@@ -74,7 +74,7 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
 
     func testSetupIsNotScopedToTheClientSessionUnlikePay() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
-        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod)
+        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
         let pay = BackendDrivenCheckoutEndpoint.pay(paymentMethod: paymentMethod)
 
         XCTAssertFalse(setup.path.contains("client-session"), "Setups are a top-level collection, got \(setup.path)")
@@ -100,7 +100,7 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
         { "id": "config-1", "implementationType": "BACKEND_DRIVEN", "type": "KLARNA", "name": "Klarna", "setupStart": "ON_SELECT" }
         """
         let paymentMethod = try JSONDecoder().decode(PrimerPaymentMethod.self, from: Data(json.utf8))
-        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod)
+        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
 
         let body = try XCTUnwrap(setup.body.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
         XCTAssertNil(body["flow"])
@@ -111,15 +111,23 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
 
     func testOnlyTheCallsThatCreateCarryAnIdempotencyKey() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
-        XCTAssertNotNil(BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod).headers?["X-Idempotency-Key"])
+        XCTAssertNotNil(BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1").headers?["X-Idempotency-Key"])
         XCTAssertNotNil(BackendDrivenCheckoutEndpoint.payWithToken(paymentInstrumentTokenId: "t").headers?["X-Idempotency-Key"])
         XCTAssertNil(BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1").headers?["X-Idempotency-Key"])
         XCTAssertNil(BackendDrivenCheckoutEndpoint.expandClientSession.headers?["X-Idempotency-Key"])
     }
 
+    func testASetupStartSendsTheSameKeyEachTimeItIsSent() throws {
+        let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
+        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
+
+        XCTAssertEqual(setup.headers?["X-Idempotency-Key"], "key-1")
+        XCTAssertEqual(setup.headers?["X-Idempotency-Key"], "key-1")
+    }
+
     func testPollTargetsTheSetupCreatedByTheCollection() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
-        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod)
+        let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
         let poll = BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1")
 
         XCTAssertEqual(poll.path, setup.path + "/setup-1")
