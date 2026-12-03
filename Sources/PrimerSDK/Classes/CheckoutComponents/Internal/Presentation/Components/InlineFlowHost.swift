@@ -107,8 +107,19 @@ struct InlineFlowHost: View, LogReporter {
   /// cleanly. Modeling this as a coordinator stack-pop double-popped the stack (the screen's back
   /// already pops), which emptied it and left "back" doing nothing.
   /// A payment in flight still ends in success or failure, so swiping its sheet away does not abandon it.
-  private func handleSheetDismiss() {
+  func handleSheetDismiss() {
+    // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
+    if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
     scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: scope.currentNavigationState != .processing)
+  }
+
+  /// A success, or a failure without the SDK error screen and its Retry, which closes on its own.
+  private var showsNoDecision: Bool {
+    switch scope.currentNavigationState {
+    case .success: true
+    case .failure: !scope.isErrorScreenEnabled
+    default: false
+    }
   }
 
   private func loadDesignTokens(for colorScheme: ColorScheme) async {
