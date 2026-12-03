@@ -98,6 +98,12 @@ struct InlineFlowHost: View, LogReporter {
   private func handle(_ state: CheckoutNavigationState) {
     let presents = state.presentsInlineFlowSheet(isSheetOpen: sheetItem != nil, showsPaymentStatusSheet: showsPaymentStatusSheet)
     sheetItem = presents ? FlowSheetItem(navigationState: state) : nil
+    // No sheet closes to send navigation back to the merchant's list, so the outcome does, or Back in a later sheet does nothing.
+    guard !presents, state == scope.currentNavigationState else { return }
+    switch state {
+    case .success, .failure: scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: false)
+    default: break
+    }
   }
 
   /// Programmatic dismissal once the success / failure screen finishes. The merchant `onCompletion`

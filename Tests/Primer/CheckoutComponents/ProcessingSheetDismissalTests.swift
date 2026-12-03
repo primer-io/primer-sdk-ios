@@ -264,6 +264,36 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         }
     }
 
+    // With no sheet to close, the outcome itself has to return navigation to the merchant's list,
+    // or Back in the next sheet pops to a route nothing handles and the sheet stays.
+    func test_inlineHost_withoutPaymentStatusSheet_backInASheetOpenedAfterAFailure_returnsToTheList() async throws {
+        try await assertBackReturnsToTheList(fromASheetOpenedAfter: .failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil)))
+    }
+
+    func test_inlineHost_withoutPaymentStatusSheet_backInASheetOpenedAfterASuccess_returnsToTheList() async throws {
+        try await assertBackReturnsToTheList(fromASheetOpenedAfter: .success(PaymentResult(paymentId: "pay_1", status: .success)))
+    }
+
+    // The host closes its sheet on `.paymentMethodSelection`, but this test window never runs a sheet dismissal.
+    private func assertBackReturnsToTheList(fromASheetOpenedAfter outcome: CheckoutNavigationState) async throws {
+        let scope = try await makeScope()
+        scope.updateNavigationState(.paymentMethodSelection)
+        let host = show(InlineFlowHost(scope: scope, showsPaymentStatusSheet: false))
+        scope.updateNavigationState(.processing)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        scope.updateNavigationState(outcome)
+        try await waitUntil(within: 2) { scope.navigationState == .paymentMethodSelection }
+        XCTAssertEqual(scope.navigationState, .paymentMethodSelection, "after \(outcome)")
+
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        let sheet = try await presentedSheet(from: host, within: 2)
+        XCTAssertNotNil(sheet)
+        scope.checkoutNavigator.navigateBack()
+        try await waitUntil(within: 2) { scope.navigationState == .paymentMethodSelection }
+
+        XCTAssertEqual(scope.navigationState, .paymentMethodSelection, "after Back")
+    }
+
     private func inlineMethodSheetIsModal(dismissalMechanism: [DismissalMechanism]) async throws -> Bool {
         let scope = try await makeScope(dismissalMechanism: dismissalMechanism)
         let host = show(InlineFlowHost(scope: scope))
@@ -339,11 +369,15 @@ final class ProcessingSheetDismissalTests: XCTestCase {
     }
 
     private func presentedSheet(from host: UIViewController, within seconds: TimeInterval) async throws -> UIViewController? {
+        try await waitUntil(within: seconds) { host.presentedViewController != nil }
+        return host.presentedViewController
+    }
+
+    private func waitUntil(within seconds: TimeInterval, _ condition: () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(seconds)
-        while host.presentedViewController == nil, Date() < deadline {
+        while !condition(), Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
-        return host.presentedViewController
     }
 
     private func presentedSheetIsModal(from host: UIViewController, alreadyModal: Bool = false) async throws -> Bool {
