@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. جزئیات پرداخت برای یک شماره مرجع Multibanco ایجاد خواهد شد.";
 "primer_multibanco_step_2" = "2. به یک خودپرداز Multibanco بروید یا وارد اپلیکیشن بانکداری اینترنتی خود شوید، سپس «پرداخت خدمات» را انتخاب کنید.";
 "primer_multibanco_step_3" = "3. نهاد، شماره مرجع و مبلغ را وارد کنید.";
-"primer_multibanco_confirm_button" = "تأیید و پرداخت";
-"primer_multibanco_voucher_instructions" = "لطفاً پرداخت را با خودپرداز یا از طریق بانکداری آنلاین انجام دهید.";
+"primer_multibanco_confirm_button" = "نمایش جزئیات پرداخت";
+"primer_multibanco_voucher_instructions" = "لطفاً پرداخت را در یک خودپرداز Multibanco یا از طریق اپلیکیشن بانکداری اینترنتی خود انجام دهید.";
 "primer_multibanco_voucher_expires" = "انقضا در %@";
 "primer_multibanco_voucher_entity" = "نهاد";
 "primer_multibanco_voucher_reference" = "شماره مرجع";

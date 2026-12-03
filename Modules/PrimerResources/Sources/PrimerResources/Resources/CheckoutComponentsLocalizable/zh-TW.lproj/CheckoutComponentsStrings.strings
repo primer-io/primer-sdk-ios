@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. 系統將建立Multibanco參考編號的付款詳情。";
 "primer_multibanco_step_2" = "2. 前往Multibanco自動櫃員機或登入您的網路銀行應用程式，然後選擇「服務付款」。";
 "primer_multibanco_step_3" = "3. 輸入實體、參考編號和金額。";
-"primer_multibanco_confirm_button" = "確認付款";
-"primer_multibanco_voucher_instructions" = "請在自動提款機或透過網路銀行付款。";
+"primer_multibanco_confirm_button" = "顯示付款細節";
+"primer_multibanco_voucher_instructions" = "請在Multibanco自動櫃員機或透過您的網路銀行應用程式完成付款。";
 "primer_multibanco_voucher_expires" = "到期日為 %@";
 "primer_multibanco_voucher_entity" = "商業登記";
 "primer_multibanco_voucher_reference" = "備註";

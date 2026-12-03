@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Bit će izrađeni podaci za plaćanje putem Multibanco referentnog broja.";
 "primer_multibanco_step_2" = "2. Idite na Multibanco bankomat ili se prijavite u aplikaciju za internetsko bankarstvo, zatim odaberite „Plati usluge”.";
 "primer_multibanco_step_3" = "3. Unesite entitet, referentni broj i iznos.";
-"primer_multibanco_confirm_button" = "Potvrdite plaćanje";
-"primer_multibanco_voucher_instructions" = "Plaćanje izvršite na bankomatu ili putem internetskog bankarstva.";
+"primer_multibanco_confirm_button" = "Prikaži podatke o plaćanju";
+"primer_multibanco_voucher_instructions" = "Izvršite plaćanje na Multibanco bankomatu ili putem svoje aplikacije za internetsko bankarstvo.";
 "primer_multibanco_voucher_expires" = "Vrijedi do %@";
 "primer_multibanco_voucher_entity" = "Entitet";
 "primer_multibanco_voucher_reference" = "Referentni broj";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Tiks izveidota Multibanco atsauce ar maksājuma detaļām.";
 "primer_multibanco_step_2" = "2. Dodies uz Multibanco bankomātu vai pieslēdzies savas pamatbankas lietotnei, pēc tam izvēlies “Maksāt par pakalpojumiem”.";
 "primer_multibanco_step_3" = "3. Ievadi Pakalpojuma sniedzēju, Atsauci un Summu.";
-"primer_multibanco_confirm_button" = "Apstiprināt un maksāt";
-"primer_multibanco_voucher_instructions" = "Lūdzu, veiciet maksājumu bankomātā vai internetbankā.";
+"primer_multibanco_confirm_button" = "Parādi maksājuma detaļas";
+"primer_multibanco_voucher_instructions" = "Lūdzu, veic maksājumu Multibanco bankomātā vai izmantojot savas pamatbankas lietotni.";
 "primer_multibanco_voucher_expires" = "Derīguma termiņš beidzas %@";
 "primer_multibanco_voucher_entity" = "Pakalpojuma sniedzējs";
 "primer_multibanco_voucher_reference" = "Atsauce";

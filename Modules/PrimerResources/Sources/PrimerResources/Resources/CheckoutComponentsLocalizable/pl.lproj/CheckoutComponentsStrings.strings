@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Zostaną wygenerowane dane do płatności Multibanco z numerem referencyjnym.";
 "primer_multibanco_step_2" = "2. Udaj się do bankomatu Multibanco lub zaloguj się do aplikacji bankowości internetowej, a następnie wybierz opcję „Zapłać za usługi”.";
 "primer_multibanco_step_3" = "3. Wprowadź numer podmiot, numer referencyjny i kwotę.";
-"primer_multibanco_confirm_button" = "Potwierdź, aby zapłacić";
-"primer_multibanco_voucher_instructions" = "Dokonaj płatności w bankomacie lub przez bankowość internetową.";
+"primer_multibanco_confirm_button" = "Pokaż szczegóły płatności";
+"primer_multibanco_voucher_instructions" = "Dokonaj płatności w bankomacie Multibanco lub za pośrednictwem aplikacji bankowości internetowej.";
 "primer_multibanco_voucher_expires" = "Termin ważności: %@";
 "primer_multibanco_voucher_entity" = "Numer podmiotu";
 "primer_multibanco_voucher_reference" = "Numer referencyjny";

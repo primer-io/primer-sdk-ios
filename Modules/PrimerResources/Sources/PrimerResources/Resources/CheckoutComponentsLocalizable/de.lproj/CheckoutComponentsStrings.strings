@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Die Zahlungsdaten für eine Multibanco-Referenz werden erstellt.";
 "primer_multibanco_step_2" = "2. Gehen Sie zu einem Multibanco-Geldautomaten oder loggen Sie sich in Ihre Homebanking-App ein und wählen Sie dann „Pay for Services\" aus.";
 "primer_multibanco_step_3" = "3. Geben Sie die Entität, die Referenz und den Betrag ein.";
-"primer_multibanco_confirm_button" = "Zahlung bestätigen";
-"primer_multibanco_voucher_instructions" = "Bitte zahlen Sie an einem Geldautomaten oder per Online-Banking.";
+"primer_multibanco_confirm_button" = "Zahlungsdaten anzeigen";
+"primer_multibanco_voucher_instructions" = "Bitte nehmen Sie die Zahlung an einem Multibanco-Geldautomaten oder über Ihre Homebanking-App vor.";
 "primer_multibanco_voucher_expires" = "Läuft ab am %@";
 "primer_multibanco_voucher_entity" = "Entität";
 "primer_multibanco_voucher_reference" = "Referenz";

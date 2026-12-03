@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Betaalgegevens voor een Multibanco-referentie worden aangemaakt.";
 "primer_multibanco_step_2" = "2. Ga naar een Multibanco-geldautomaat of log in op uw app voor internetbankieren en selecteer vervolgens ‘Betalen voor diensten’.";
 "primer_multibanco_step_3" = "3. Vul de entiteit, referentie en het bedrag in.";
-"primer_multibanco_confirm_button" = "Bevestigen om te betalen";
-"primer_multibanco_voucher_instructions" = "Voer de betaling uit bij een geldautomaat of via internetbankieren.";
+"primer_multibanco_confirm_button" = "Betaalgegevens weergeven";
+"primer_multibanco_voucher_instructions" = "Betaal via een Multibanco-geldautomaat of via uw app voor internetbankieren.";
 "primer_multibanco_voucher_expires" = "Verloopt op %@";
 "primer_multibanco_voucher_entity" = "Entiteit";
 "primer_multibanco_voucher_reference" = "Referentie";

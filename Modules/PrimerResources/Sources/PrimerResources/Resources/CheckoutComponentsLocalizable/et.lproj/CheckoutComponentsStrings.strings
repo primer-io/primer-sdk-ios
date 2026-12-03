@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Luuakse Multibanco viitenumbri makseandmed.";
 "primer_multibanco_step_2" = "2. Mine Multibanco sularahaautomaadi juurde või logi sisse oma pangaäppi, seejärel vali \"Maksa teenuste eest\".";
 "primer_multibanco_step_3" = "3. Sisesta asutus, viitenumber ja summa.";
-"primer_multibanco_confirm_button" = "Kinnita ja maksa";
-"primer_multibanco_voucher_instructions" = "Tehke makse pangaautomaadis või internetipangas.";
+"primer_multibanco_confirm_button" = "Näita makseandmeid";
+"primer_multibanco_voucher_instructions" = "Maksa Multibanco sularahaautomaadis või oma pangaäpis.";
 "primer_multibanco_voucher_expires" = "Aegub %@";
 "primer_multibanco_voucher_entity" = "Asutus";
 "primer_multibanco_voucher_reference" = "Viitenumber";

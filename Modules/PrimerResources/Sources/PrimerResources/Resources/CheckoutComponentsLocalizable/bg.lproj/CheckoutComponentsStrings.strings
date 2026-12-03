@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Ще бъдат създадени данни за плащане за справка за Multibanco.";
 "primer_multibanco_step_2" = "2. Отиди до банкомат на Multibanco или влез в приложението за домашно банкиране, след което избери „Плащане за услуги“.";
 "primer_multibanco_step_3" = "3. Въведи получател, основание и сума.";
-"primer_multibanco_confirm_button" = "Потвърдете плащането";
-"primer_multibanco_voucher_instructions" = "Моля, извършете плащането на банкомат или чрез онлайн банкиране.";
+"primer_multibanco_confirm_button" = "Показване на данните за плащане";
+"primer_multibanco_voucher_instructions" = "Моля, извърши плащането на банкомат на Multibanco или чрез приложението за домашно банкиране.";
 "primer_multibanco_voucher_expires" = "Изтича в %@";
 "primer_multibanco_voucher_entity" = "Получател";
 "primer_multibanco_voucher_reference" = "Основание";

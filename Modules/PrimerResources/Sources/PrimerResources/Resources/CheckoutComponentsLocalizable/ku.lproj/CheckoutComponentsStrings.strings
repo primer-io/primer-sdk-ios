@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Hûrguliyên dayînê ji bo Referanseke Multibanco dê werin çêkirin.";
 "primer_multibanco_step_2" = "2. Here ATMeke Multibanco an têkeve sepana xwe ya bankeyê, paşê “Ji bo Xizmetan Bide” hilbijêre.";
 "primer_multibanco_step_3" = "3. Sazî, Referans û Mîqdarê binivîse.";
-"primer_multibanco_confirm_button" = "Piştrast bike û bide";
-"primer_multibanco_voucher_instructions" = "Ji kerema xwe dayînê li ATMekê an bi bankeya online bike.";
+"primer_multibanco_confirm_button" = "Hûrguliyên dayînê nîşan bide";
+"primer_multibanco_voucher_instructions" = "Ji kerema xwe dayînê li ATMeke Multibanco an bi sepana xwe ya bankeyê bike.";
 "primer_multibanco_voucher_expires" = "Dawî dibe: %@";
 "primer_multibanco_voucher_entity" = "Sazî";
 "primer_multibanco_voucher_reference" = "Referans";

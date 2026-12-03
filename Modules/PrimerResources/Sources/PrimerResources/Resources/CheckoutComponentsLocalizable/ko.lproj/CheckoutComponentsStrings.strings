@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Multibanco 참조를 위한 결제 세부 정보가 생성됩니다.";
 "primer_multibanco_step_2" = "2. Multibanco ATM을 방문하거나 홈 뱅킹 앱에 로그인한 후 \"서비스 결제\"를 선택하세요.";
 "primer_multibanco_step_3" = "3. 기관, 참조, 금액을 입력하세요.";
-"primer_multibanco_confirm_button" = "확인 후 결제";
-"primer_multibanco_voucher_instructions" = "ATM 또는 온라인 뱅킹으로 결제해 주세요.";
+"primer_multibanco_confirm_button" = "결제 세부 정보 표시";
+"primer_multibanco_voucher_instructions" = "Multibanco ATM 또는 홈 뱅킹 앱을 통해 결제하세요.";
 "primer_multibanco_voucher_expires" = "만료: %@";
 "primer_multibanco_voucher_entity" = "기업";
 "primer_multibanco_voucher_reference" = "참조";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Ќе се создадат податоци за плаќање за Multibanco референца.";
 "primer_multibanco_step_2" = "2. Одете до Multibanco банкомат или најавете се во апликацијата за електронско банкарство, а потоа изберете „Плаќање за услуги“.";
 "primer_multibanco_step_3" = "3. Внесете го ентитетот, референцата и износот.";
-"primer_multibanco_confirm_button" = "Потврдете го плаќањето";
-"primer_multibanco_voucher_instructions" = "Ве молиме, извршете го плаќањето на банкомат или преку онлајн банкарство.";
+"primer_multibanco_confirm_button" = "Прикажете ги податоците за плаќање";
+"primer_multibanco_voucher_instructions" = "Ве молиме, извршете го плаќањето на Multibanco банкомат или преку вашата апликација за електронско банкарство.";
 "primer_multibanco_voucher_expires" = "Истекува на %@";
 "primer_multibanco_voucher_entity" = "Ентитет";
 "primer_multibanco_voucher_reference" = "Референца";

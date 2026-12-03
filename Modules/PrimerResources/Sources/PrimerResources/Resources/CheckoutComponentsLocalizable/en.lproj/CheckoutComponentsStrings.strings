@@ -305,8 +305,8 @@
 "primer_multibanco_step_1" = "1. Payment details for a Multibanco Reference will be created.";
 "primer_multibanco_step_2" = "2. Go to a Multibanco ATM or login to your home banking app, then select “Pay for Services”.";
 "primer_multibanco_step_3" = "3. Enter the Entity, Reference and Amount.";
-"primer_multibanco_confirm_button" = "Confirm to pay";
-"primer_multibanco_voucher_instructions" = "Please make the payment at an ATM, or using online banking.";
+"primer_multibanco_confirm_button" = "Show payment details";
+"primer_multibanco_voucher_instructions" = "Please make the payment at a Multibanco ATM, or through your home banking app.";
 "primer_multibanco_voucher_expires" = "Expires %@";
 "primer_multibanco_voucher_entity" = "Entity";
 "primer_multibanco_voucher_reference" = "Reference";

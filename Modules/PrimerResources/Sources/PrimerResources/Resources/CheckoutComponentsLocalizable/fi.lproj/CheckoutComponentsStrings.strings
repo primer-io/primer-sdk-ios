@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Multibanco-viitteen maksutiedot luodaan.";
 "primer_multibanco_step_2" = "2. Mene Multibancon pankkiautomaatille tai kirjaudu sisään kotipankkisovellukseesi ja valitse kohta Maksa palveluista.";
 "primer_multibanco_step_3" = "3. Syötä entiteetti, viite ja summa.";
-"primer_multibanco_confirm_button" = "Vahvista ja maksa";
-"primer_multibanco_voucher_instructions" = "Suorita maksu pankkiautomaatilla tai verkkopankissa.";
+"primer_multibanco_confirm_button" = "Näytä maksutiedot";
+"primer_multibanco_voucher_instructions" = "Suorita maksu Multibancon pankkiautomaatilla tai kotipankkisovelluksesi kautta.";
 "primer_multibanco_voucher_expires" = "Voimassaolo päättyy %@";
 "primer_multibanco_voucher_entity" = "Entiteetti";
 "primer_multibanco_voucher_reference" = "Viite";

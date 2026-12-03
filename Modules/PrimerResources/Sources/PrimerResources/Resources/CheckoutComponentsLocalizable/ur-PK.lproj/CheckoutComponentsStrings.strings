@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Multibanco حوالہ نمبر کے لیے ادائیگی کی تفصیلات بنائی جائیں گی۔";
 "primer_multibanco_step_2" = "2. کسی Multibanco اے ٹی ایم پر جائیں یا اپنی ہوم بینکنگ ایپ میں لاگ ان کریں، پھر “سروسز کی ادائیگی” منتخب کریں۔";
 "primer_multibanco_step_3" = "3. ادارہ، حوالہ نمبر اور رقم درج کریں۔";
-"primer_multibanco_confirm_button" = "ادائیگی کی تصدیق کریں";
-"primer_multibanco_voucher_instructions" = "براہ کرم اے ٹی ایم پر یا آن لائن بینکنگ کے ذریعے ادائیگی کریں۔";
+"primer_multibanco_confirm_button" = "ادائیگی کی تفصیلات دکھائیں";
+"primer_multibanco_voucher_instructions" = "براہ کرم کسی Multibanco اے ٹی ایم پر یا اپنی ہوم بینکنگ ایپ کے ذریعے ادائیگی کریں۔";
 "primer_multibanco_voucher_expires" = "میعاد ختم: %@";
 "primer_multibanco_voucher_entity" = "ادارہ";
 "primer_multibanco_voucher_reference" = "حوالہ نمبر";

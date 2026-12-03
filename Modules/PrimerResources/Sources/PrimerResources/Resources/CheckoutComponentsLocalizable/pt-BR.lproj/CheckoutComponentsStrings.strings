@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Os detalhes de pagamento para uma Consulta Multibanco serão criados.";
 "primer_multibanco_step_2" = "2. Vá para um caixa eletrônico Multibanco ou faça login no seu app bancário móvel, depois selecione \"Pagar por serviços\".";
 "primer_multibanco_step_3" = "3. Digite a Entidade, Consulta e Quantia.";
-"primer_multibanco_confirm_button" = "Confirmar para pagar";
-"primer_multibanco_voucher_instructions" = "Faça o pagamento em um caixa eletrônico ou pelo internet banking.";
+"primer_multibanco_confirm_button" = "Exibir detalhes de pagamento";
+"primer_multibanco_voucher_instructions" = "Faça o pagamento em um caixa eletrônico Multibanco ou através do seu app bancário móvel.";
 "primer_multibanco_voucher_expires" = "Válido até %@";
 "primer_multibanco_voucher_entity" = "Entidade";
 "primer_multibanco_voucher_reference" = "Consulta";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. შეიქმნება გადახდის დეტალები Multibanco-ს საცნობარო ნომრისთვის.";
 "primer_multibanco_step_2" = "2. მიდით Multibanco-ს ბანკომატთან ან შედით თქვენი ინტერნეტბანკის აპლიკაციაში, შემდეგ აირჩიეთ „მომსახურების საფასურის გადახდა“.";
 "primer_multibanco_step_3" = "3. შეიყვანეთ ორგანიზაცია, საცნობარო ნომერი და თანხა.";
-"primer_multibanco_confirm_button" = "დაადასტურეთ და გადაიხადეთ";
-"primer_multibanco_voucher_instructions" = "გთხოვთ, გადაიხადოთ ბანკომატში ან ონლაინ ბანკინგის საშუალებით.";
+"primer_multibanco_confirm_button" = "გადახდის დეტალების ჩვენება";
+"primer_multibanco_voucher_instructions" = "გთხოვთ, გადაიხადოთ Multibanco-ს ბანკომატში ან თქვენი ინტერნეტბანკის აპლიკაციის მეშვეობით.";
 "primer_multibanco_voucher_expires" = "ვადა იწურება %@";
 "primer_multibanco_voucher_entity" = "ორგანიზაცია";
 "primer_multibanco_voucher_reference" = "საცნობარო ნომერი";

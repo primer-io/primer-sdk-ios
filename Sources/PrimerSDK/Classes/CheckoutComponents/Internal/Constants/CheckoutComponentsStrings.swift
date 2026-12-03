@@ -2315,7 +2315,7 @@ enum CheckoutComponentsStrings {
     "primer_multibanco_confirm_button",
     tableName: tableName,
     bundle: .primerResources,
-    value: "Confirm to pay",
+    value: "Show payment details",
     comment: "Button that creates the Multibanco payment and its voucher"
   )
 
@@ -2323,7 +2323,7 @@ enum CheckoutComponentsStrings {
     "primer_multibanco_voucher_instructions",
     tableName: tableName,
     bundle: .primerResources,
-    value: "Please make the payment at an ATM, or using online banking.",
+    value: "Please make the payment at a Multibanco ATM, or through your home banking app.",
     comment: "How the shopper pays the Multibanco voucher"
   )
 

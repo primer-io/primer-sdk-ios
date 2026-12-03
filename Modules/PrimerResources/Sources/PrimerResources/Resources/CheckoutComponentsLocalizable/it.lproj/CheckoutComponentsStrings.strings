@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Verranno creati i dettagli del pagamento per un Riferimento Multibanco.";
 "primer_multibanco_step_2" = "2. Recati presso un bancomat Multibanco o accedi all'app dell'home banking, quindi seleziona “Paga per servizi”.";
 "primer_multibanco_step_3" = "3. Inserisci il Soggetto, il Riferimento e l'Importo.";
-"primer_multibanco_confirm_button" = "Conferma per pagare";
-"primer_multibanco_voucher_instructions" = "Effettua il pagamento presso uno sportello automatico o tramite home banking.";
+"primer_multibanco_confirm_button" = "Mostra i dettagli del pagamento";
+"primer_multibanco_voucher_instructions" = "Effettua il pagamento presso un bancomat Multibanco o tramite l'app dell'home banking.";
 "primer_multibanco_voucher_expires" = "Scade il %@";
 "primer_multibanco_voucher_entity" = "Soggetto";
 "primer_multibanco_voucher_reference" = "Riferimento";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Será criada uma Referência Multibanco para pagamento.";
 "primer_multibanco_step_2" = "2. Vá a um Caixa Automático Multibanco ou aceda ao seu Homebanking app, e então procure por “Pagamento de Serviços”.";
 "primer_multibanco_step_3" = "3. Introduza a Entidade, a Referência e o Montante.";
-"primer_multibanco_confirm_button" = "Confirmar para pagar";
-"primer_multibanco_voucher_instructions" = "Efetue o pagamento numa caixa automática ou através do homebanking.";
+"primer_multibanco_confirm_button" = "Mostrar detalhes do pagamento";
+"primer_multibanco_voucher_instructions" = "Pague em um Caixa Automático Multibanco, ou em seu Homebanking app.";
 "primer_multibanco_voucher_expires" = "Válido até %@";
 "primer_multibanco_voucher_entity" = "Entidade";
 "primer_multibanco_voucher_reference" = "Referência";

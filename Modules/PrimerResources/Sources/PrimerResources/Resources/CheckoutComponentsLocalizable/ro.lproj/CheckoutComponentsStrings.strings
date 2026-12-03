@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Vor fi create detaliile de plată pentru o referință Multibanco.";
 "primer_multibanco_step_2" = "2. Mergi la un bancomat Multibanco sau conectează-te la aplicația ta de home banking, apoi selectează „Plătește pentru servicii”.";
 "primer_multibanco_step_3" = "3. Introdu Entitatea, Referința și Suma.";
-"primer_multibanco_confirm_button" = "Confirmați pentru a plăti";
-"primer_multibanco_voucher_instructions" = "Vă rugăm să efectuați plata la un bancomat sau prin internet banking.";
+"primer_multibanco_confirm_button" = "Afișează detaliile plății";
+"primer_multibanco_voucher_instructions" = "Te rugăm să efectuezi plata la un ATM Multibanco sau prin intermediul aplicației tale de home banking.";
 "primer_multibanco_voucher_expires" = "Expiră la %@";
 "primer_multibanco_voucher_entity" = "Entitatea";
 "primer_multibanco_voucher_reference" = "Referință";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Vytvoří se platební údaje pro referenci Multibanco.";
 "primer_multibanco_step_2" = "2. Navštivte bankomat Multibanco nebo se přihlaste do své domácí bankovní aplikace a vyberte možnost „Platba za služby“.";
 "primer_multibanco_step_3" = "3. Zadejte subjekt, referenci a částku.";
-"primer_multibanco_confirm_button" = "Potvrdit a zaplatit";
-"primer_multibanco_voucher_instructions" = "Proveďte prosím platbu v bankomatu nebo přes internetové bankovnictví.";
+"primer_multibanco_confirm_button" = "Zobrazit podrobnosti o platbě";
+"primer_multibanco_voucher_instructions" = "Platbu proveďte v bankomatu Multibanco nebo prostřednictvím své domácí bankovní aplikace.";
 "primer_multibanco_voucher_expires" = "Platnost do %@";
 "primer_multibanco_voucher_entity" = "Subjekt";
 "primer_multibanco_voucher_reference" = "Reference";

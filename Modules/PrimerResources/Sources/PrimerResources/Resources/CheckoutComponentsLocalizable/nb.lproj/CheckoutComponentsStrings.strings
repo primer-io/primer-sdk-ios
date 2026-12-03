@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Betalingsopplysninger for en Multibanco-referanse vil bli opprettet.";
 "primer_multibanco_step_2" = "2. Gå til en Multibanco-minibank eller logg på hjemmebank-appen din, og velg deretter \"Betal for tjenester\".";
 "primer_multibanco_step_3" = "3. Skriv inn enhet, referanse og beløp.";
-"primer_multibanco_confirm_button" = "Bekreft for å betale";
-"primer_multibanco_voucher_instructions" = "Gjennomfør betalingen i en minibank eller i nettbanken.";
+"primer_multibanco_confirm_button" = "Vis betalingsopplysninger";
+"primer_multibanco_voucher_instructions" = "Vennligst foreta betalingen i en Multibanco-minibank eller gjennom din hjemmebank-app.";
 "primer_multibanco_voucher_expires" = "Utløper %@";
 "primer_multibanco_voucher_entity" = "Enhet";
 "primer_multibanco_voucher_reference" = "Referanse";

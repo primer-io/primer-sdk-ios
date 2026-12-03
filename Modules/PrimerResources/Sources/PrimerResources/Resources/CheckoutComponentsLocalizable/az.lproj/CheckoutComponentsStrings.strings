@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Multibanco İstinadı üçün ödəniş məlumatları yaradılacaq.";
 "primer_multibanco_step_2" = "2. Multibanco bankomatına gedin və ya onlayn bankçılıq tətbiqinizə daxil olun, sonra “Xidmətlər üçün ödəniş” bölməsini seçin.";
 "primer_multibanco_step_3" = "3. Qurumu, İstinadı və Məbləği daxil edin.";
-"primer_multibanco_confirm_button" = "Ödənişi təsdiqləyin";
-"primer_multibanco_voucher_instructions" = "Zəhmət olmasa, ödənişi bankomatda və ya onlayn bankçılıq vasitəsilə edin.";
+"primer_multibanco_confirm_button" = "Ödəniş məlumatlarını göstərin";
+"primer_multibanco_voucher_instructions" = "Zəhmət olmasa, ödənişi Multibanco bankomatında və ya onlayn bankçılıq tətbiqiniz vasitəsilə edin.";
 "primer_multibanco_voucher_expires" = "Bitmə vaxtı: %@";
 "primer_multibanco_voucher_entity" = "Qurum";
 "primer_multibanco_voucher_reference" = "İstinad";

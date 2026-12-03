@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Do të krijohen të dhënat e pagesës për një referencë Multibanco.";
 "primer_multibanco_step_2" = "2. Shkoni te një bankomat Multibanco ose hyni në aplikacionin tuaj të bankingut, pastaj zgjidhni “Pagesa për shërbime”.";
 "primer_multibanco_step_3" = "3. Futni subjektin, referencën dhe shumën.";
-"primer_multibanco_confirm_button" = "Konfirmo për të paguar";
-"primer_multibanco_voucher_instructions" = "Ju lutemi kryeni pagesën në një bankomat ose përmes bankingut online.";
+"primer_multibanco_confirm_button" = "Shfaqni të dhënat e pagesës";
+"primer_multibanco_voucher_instructions" = "Ju lutemi kryeni pagesën në një bankomat Multibanco ose përmes aplikacionit tuaj të bankingut.";
 "primer_multibanco_voucher_expires" = "Skadon më %@";
 "primer_multibanco_voucher_entity" = "Subjekti";
 "primer_multibanco_voucher_reference" = "Referenca";

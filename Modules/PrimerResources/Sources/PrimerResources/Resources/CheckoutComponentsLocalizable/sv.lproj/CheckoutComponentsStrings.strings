@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Betalningsuppgifter för en Multibanco-referens kommer att skapas.";
 "primer_multibanco_step_2" = "2. Gå till en Multibanco-bankomat eller logga in på din egen bankapp och välj sedan \"Betala för tjänster\".";
 "primer_multibanco_step_3" = "3. Ange enhet, referens och belopp.";
-"primer_multibanco_confirm_button" = "Bekräfta för att betala";
-"primer_multibanco_voucher_instructions" = "Gör betalningen i en bankomat eller via internetbanken.";
+"primer_multibanco_confirm_button" = "Visa betalningsuppgifter";
+"primer_multibanco_voucher_instructions" = "Var vänlig och genomför betalningen i en Multibanco-bankomat eller via din egen bankapp.";
 "primer_multibanco_voucher_expires" = "Går ut den %@";
 "primer_multibanco_voucher_entity" = "Enhet";
 "primer_multibanco_voucher_reference" = "Referens";

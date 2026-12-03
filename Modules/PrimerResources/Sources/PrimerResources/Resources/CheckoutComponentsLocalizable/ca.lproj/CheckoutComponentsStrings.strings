@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Es crearan les dades de pagament d'una referència de Multibanco.";
 "primer_multibanco_step_2" = "2. Ves a un caixer automàtic de Multibanco o inicia la sessió a l'aplicació de banca mòbil i, tot seguit, selecciona \"Paga serveis\".";
 "primer_multibanco_step_3" = "3. Introdueix l'entitat, la referència i la quantitat.";
-"primer_multibanco_confirm_button" = "Confirmeu per pagar";
-"primer_multibanco_voucher_instructions" = "Feu el pagament en un caixer automàtic o mitjançant la banca en línia.";
+"primer_multibanco_confirm_button" = "Mostra les dades de pagament";
+"primer_multibanco_voucher_instructions" = "Fes el pagament a un caixer automàtic de Multibanco o mitjançant l'aplicació de banca mòbil.";
 "primer_multibanco_voucher_expires" = "Caduca el %@";
 "primer_multibanco_voucher_entity" = "Entitat";
 "primer_multibanco_voucher_reference" = "Referència";

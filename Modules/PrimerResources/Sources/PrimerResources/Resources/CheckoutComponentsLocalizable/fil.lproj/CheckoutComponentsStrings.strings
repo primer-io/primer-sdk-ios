@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Gagawa ng mga detalye ng pagbabayad para sa isang Reperensiya ng Multibanco.";
 "primer_multibanco_step_2" = "2. Pumunta sa isang Multibanco ATM o mag-log in sa iyong home banking app, pagkatapos ay piliin ang “Magbayad para sa mga Serbisyo”.";
 "primer_multibanco_step_3" = "3. Ilagay ang Entidad, Reperensiya at Halaga.";
-"primer_multibanco_confirm_button" = "Kumpirmahin para magbayad";
-"primer_multibanco_voucher_instructions" = "Pakigawa ang pagbabayad sa isang ATM, o gamit ang online banking.";
+"primer_multibanco_confirm_button" = "Ipakita ang mga detalye ng pagbabayad";
+"primer_multibanco_voucher_instructions" = "Pakigawa ang pagbabayad sa isang Multibanco ATM, o sa pamamagitan ng iyong home banking app.";
 "primer_multibanco_voucher_expires" = "Mag-e-expire sa %@";
 "primer_multibanco_voucher_entity" = "Entidad";
 "primer_multibanco_voucher_reference" = "Reperensiya";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Multibanco маалымдама номери үчүн төлөм маалыматтары түзүлөт.";
 "primer_multibanco_step_2" = "2. Multibanco банкоматына барыңыз же банктык тиркемеңизге кириңиз, андан кийин «Кызматтар үчүн төлөө» бөлүмүн тандаңыз.";
 "primer_multibanco_step_3" = "3. Уюмду, маалымдама номерин жана сумманы киргизиңиз.";
-"primer_multibanco_confirm_button" = "Ырастап, төлөө";
-"primer_multibanco_voucher_instructions" = "Төлөмдү банкоматта же онлайн-банкинг аркылуу жасаңыз.";
+"primer_multibanco_confirm_button" = "Төлөм маалыматтарын көрсөтүү";
+"primer_multibanco_voucher_instructions" = "Төлөмдү Multibanco банкоматында же банктык тиркемеңиз аркылуу жасаңыз.";
 "primer_multibanco_voucher_expires" = "Мөөнөтү бүтөт: %@";
 "primer_multibanco_voucher_entity" = "Уюм";
 "primer_multibanco_voucher_reference" = "Маалымдама номери";

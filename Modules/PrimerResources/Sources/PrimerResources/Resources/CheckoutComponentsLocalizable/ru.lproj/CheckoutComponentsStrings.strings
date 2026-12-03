@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Платежные реквизиты для Multibanco будут созданы.";
 "primer_multibanco_step_2" = "2. Подойдите к банкомату Multibanco или войдите в приложение для домашнего банкинга, выберите \"Оплатить услуги\".";
 "primer_multibanco_step_3" = "3. Введите Организацию, Назначение платежа и Сумму.";
-"primer_multibanco_confirm_button" = "Подтвердить и оплатить";
-"primer_multibanco_voucher_instructions" = "Оплатите в банкомате или через интернет-банк.";
+"primer_multibanco_confirm_button" = "Показать детали платежа";
+"primer_multibanco_voucher_instructions" = "Произведите оплату в банкомате Multibanco или через приложение для домашнего банкинга.";
 "primer_multibanco_voucher_expires" = "Срок действия истекает %@";
 "primer_multibanco_voucher_entity" = "Юридическое лицо";
 "primer_multibanco_voucher_reference" = "Назначение";

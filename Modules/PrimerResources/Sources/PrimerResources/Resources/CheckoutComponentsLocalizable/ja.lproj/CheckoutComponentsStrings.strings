@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Multibanco Referenceの支払い詳細が作成されます。";
 "primer_multibanco_step_2" = "2. MultibancoのATMに行くか、ホームバンキングアプリにログインして、「サービスの支払い」を選択してください。";
 "primer_multibanco_step_3" = "3. 法人、参照、金額を入力してください。";
-"primer_multibanco_confirm_button" = "確認して支払う";
-"primer_multibanco_voucher_instructions" = "ATMまたはオンラインバンキングでお支払いください。";
+"primer_multibanco_confirm_button" = "支払い情報を表示する";
+"primer_multibanco_voucher_instructions" = "MultibancoのATMまたはホームバンキングアプリからお支払いください。";
 "primer_multibanco_voucher_expires" = "有効期限： %@";
 "primer_multibanco_voucher_entity" = "法人";
 "primer_multibanco_voucher_reference" = "参照";

@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Detail pembayaran untuk Referensi Multibanco akan dibuat.";
 "primer_multibanco_step_2" = "2. Kunjungi ATM Multibanco atau masuk ke aplikasi home banking Anda, lalu pilih \"Bayar Layanan\".";
 "primer_multibanco_step_3" = "3. Masukkan Entitas, Referensi, dan Jumlah.";
-"primer_multibanco_confirm_button" = "Konfirmasi untuk membayar";
-"primer_multibanco_voucher_instructions" = "Silakan lakukan pembayaran di ATM atau melalui online banking.";
+"primer_multibanco_confirm_button" = "Tampilkan detail pembayaran";
+"primer_multibanco_voucher_instructions" = "Silakan lakukan pembayaran di ATM Multibanco, atau melalui aplikasi home banking Anda.";
 "primer_multibanco_voucher_expires" = "Kedaluwarsa pada %@";
 "primer_multibanco_voucher_entity" = "Entitas";
 "primer_multibanco_voucher_reference" = "Referensi";

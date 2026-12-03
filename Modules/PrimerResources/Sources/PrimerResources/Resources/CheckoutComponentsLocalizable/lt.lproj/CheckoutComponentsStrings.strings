@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Bus sukurta ,,Multibanco\" nuorodos mokėjimo informacija.";
 "primer_multibanco_step_2" = "2. Eikite į ,,Multibanco\" bankomatą arba prisijunkite prie savo namų banko programėlės, tada pasirinkite ,,Mokėti už paslaugas\".";
 "primer_multibanco_step_3" = "3. Įveskite subjektą, nuorodą ir sumą.";
-"primer_multibanco_confirm_button" = "Patvirtinti ir mokėti";
-"primer_multibanco_voucher_instructions" = "Sumokėkite bankomate arba internetinėje bankininkystėje.";
+"primer_multibanco_confirm_button" = "Rodyti mokėjimo detales";
+"primer_multibanco_voucher_instructions" = "Mokėjimą atlikite ,,Multibanco\" bankomate arba per savo namų banko programėlę.";
 "primer_multibanco_voucher_expires" = "Galiojimas baigiasi %@";
 "primer_multibanco_voucher_entity" = "Subjektas";
 "primer_multibanco_voucher_reference" = "Nuoroda";

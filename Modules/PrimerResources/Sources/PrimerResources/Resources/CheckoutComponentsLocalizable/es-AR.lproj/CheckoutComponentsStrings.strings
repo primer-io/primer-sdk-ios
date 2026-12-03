@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Los datos de pago para una Referencia Multibanco serán creados.";
 "primer_multibanco_step_2" = "2. Diríjase a un cajero automático Multibanco o inicie sesión en su aplicación de banca online y, a continuación, seleccione «Pago de servicios».";
 "primer_multibanco_step_3" = "3. Introduzca la Entidad, la Referencia y el Importe.";
-"primer_multibanco_confirm_button" = "Confirmar para pagar";
-"primer_multibanco_voucher_instructions" = "Hacé el pago en un cajero automático o por home banking.";
+"primer_multibanco_confirm_button" = "Mostrar detalles de pago";
+"primer_multibanco_voucher_instructions" = "Por favor, realice el pago en un cajero Multibanco, o a través de su aplicación de banca online.";
 "primer_multibanco_voucher_expires" = "Expira en %@";
 "primer_multibanco_voucher_entity" = "Entidad";
 "primer_multibanco_voucher_reference" = "Referencia";

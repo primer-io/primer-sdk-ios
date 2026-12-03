@@ -301,8 +301,8 @@
 "primer_multibanco_step_1" = "1. Ustvarjeni bodo podatki o plačilu za sklic Multibanco.";
 "primer_multibanco_step_2" = "2. Pojdite na bankomat Multibanco ali se prijavite v aplikacijo za domače bančništvo in izberite »Plačilo storitev«.";
 "primer_multibanco_step_3" = "3. Vnesite entiteto, referenco in znesek.";
-"primer_multibanco_confirm_button" = "Potrdite za plačilo";
-"primer_multibanco_voucher_instructions" = "Plačilo opravite na bankomatu ali prek spletne banke.";
+"primer_multibanco_confirm_button" = "Prikaži podrobnosti plačila";
+"primer_multibanco_voucher_instructions" = "Plačilo izvedite na bankomatu Multibanco ali prek aplikacije za domače bančništvo.";
 "primer_multibanco_voucher_expires" = "Poteče: %@";
 "primer_multibanco_voucher_entity" = "Entiteta";
 "primer_multibanco_voucher_reference" = "Sklic";
