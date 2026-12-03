@@ -1,0 +1,96 @@
+//
+//  ModalCheckoutCloseTests.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+@_spi(PrimerInternal) @testable import PrimerCore
+@_spi(PrimerInternal) @testable import PrimerFoundation
+@testable import PrimerSDK
+import SwiftUI
+import UIKit
+import XCTest
+
+/// An app that closes the modal checkout stops the payment method still running, as the inline session does.
+/// Host dismiss, swipe and `PrimerCheckoutPresenter.dismiss` all end in the view's `onDisappear`. The test host
+/// has no window scene and never shows a presented controller, so this hosts the checkout as a window's root.
+@available(iOS 15.0, *)
+@MainActor
+final class ModalCheckoutCloseTests: XCTestCase {
+
+    private let repository = MockWebRedirectRepository()
+    private var window: UIWindow?
+
+    override func setUp() async throws {
+        try await super.setUp()
+        await ContainerTestHelpers.resetSharedContainer()
+    }
+
+    override func tearDown() async throws {
+        window?.isHidden = true
+        window?.rootViewController = nil
+        window = nil
+        // A closed checkout clears the container from a task of its own, so let it run before the next test.
+        try await Task.sleep(nanoseconds: 100_000_000)
+        await ContainerTestHelpers.resetSharedContainer()
+        try await super.tearDown()
+    }
+
+    func test_checkoutViewGoingAway_stopsTheRunningPaymentMethod() async throws {
+        // Given
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = try await UIHostingController(rootView: makeCheckout())
+        window.isHidden = false
+        self.window = window
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(repository.cancelPollingCallCount, 0)
+
+        // When
+        window.isHidden = true
+        window.rootViewController = nil
+
+        // Then
+        try await waitUntil { self.repository.cancelPollingCallCount > 0 }
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
+    // MARK: - Helpers
+
+    /// A checkout already past initialization, on a redirect method whose polling the test watches.
+    private func makeCheckout() async throws -> InternalCheckout {
+        let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
+        let scope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
+            navigator: navigator
+        )
+        // Without a container the scope's own setup ends in `.failure`; wait so it cannot overwrite the state set below.
+        try await waitUntil { if case .failure = scope.navigationState { true } else { false } }
+        scope.paymentMethodScopeCache["ADYEN_SOFORT"] = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_SOFORT",
+            checkoutScope: scope,
+            processWebRedirectInteractor: MockProcessWebRedirectPaymentInteractor(),
+            repository: repository
+        )
+        scope.updateNavigationState(.paymentMethod("ADYEN_SOFORT"))
+        return InternalCheckout(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            theme: PrimerCheckoutTheme(),
+            navigator: navigator,
+            presentationContext: .direct,
+            integrationType: .uiKit,
+            onShippingAddressChange: nil,
+            onShippingOptionChange: nil,
+            onCompletion: nil,
+            checkoutScope: scope
+        )
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(2)
+        while !condition(), Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+    }
+}
