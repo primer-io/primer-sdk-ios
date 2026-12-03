@@ -193,7 +193,9 @@ private struct LaunchLoadingView: View {
   @State private var isLaunching = false
 
   var body: some View {
+    // A stack with no child may never appear, so a zero-size view keeps the observation running.
     ZStack {
+      Color.clear.frame(width: 0, height: 0)
       if isLaunching { SplashScreen() }
     }
     .task {
