@@ -97,7 +97,76 @@ final class NolPayCheckoutTests: XCTestCase {
         guard case .ready = sut.currentState else { return XCTFail("Expected no outcome, got \(sut.currentState)") }
     }
 
+    func test_cancel_beforeTheMerchantIsAsked_returnsToTheListWithoutPaying() async throws {
+        let step = try await leaveBeforeTheMerchantIsAsked { $0.cancel() }
+
+        XCTAssertEqual(step, .cards)
+    }
+
+    func test_back_beforeTheMerchantIsAsked_returnsToTheListWithoutPaying() async throws {
+        let step = try await leaveBeforeTheMerchantIsAsked { $0.onBack() }
+
+        XCTAssertEqual(step, .cards)
+    }
+
+    func test_cancel_whileTheMerchantDecides_startsNoPaymentWhenTheMerchantContinues() async throws {
+        let step = try await cancelWhileTheMerchantDecides(answer: .continuePaymentCreation())
+
+        XCTAssertEqual(step, .cards)
+    }
+
+    func test_cancel_whileTheMerchantDecides_returnsToTheCardsWhenTheMerchantAborts() async throws {
+        let step = try await cancelWhileTheMerchantDecides(answer: .abortPaymentCreation())
+
+        XCTAssertEqual(step, .cards)
+    }
+
     // MARK: - Helpers
+
+    /// Leaves while the checkout tracks the selection, the step before it asks the merchant, so it lets the shopper go.
+    private func leaveBeforeTheMerchantIsAsked(
+        _ leave: @escaping @MainActor @Sendable (DefaultNolPayScope) -> Void
+    ) async throws -> PrimerNolPayState.Step {
+        let analytics = SelectionHookAnalytics()
+        sut = try await makeSettledScope(withCard: true, analytics: analytics)
+        let scope = try await openFromTheList()
+        await analytics.onSelection { leave(scope) }
+
+        scope.selectCard(card)
+
+        await waitUntil { self.repository.calls.contains("createPayment") || self.sut.navigationState == .paymentMethodSelection }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertFalse(repository.calls.contains("createPayment"))
+        return try await awaitFirst(scope.state).step
+    }
+
+    /// The checkout keeps the shopper on the screen while the merchant decides.
+    private func cancelWhileTheMerchantDecides(answer: PrimerPaymentCreationDecision) async throws -> PrimerNolPayState.Step {
+        sut = try await makeSettledScope(withCard: true)
+        let scope = try await openFromTheList()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        scope.selectCard(card)
+        _ = try await awaitValue(sut.isAwaitingPaymentDecisionStream, equalTo: true)
+
+        scope.cancel()
+        decide?(answer)
+
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(sut.navigationState, .paymentMethod("NOL_PAY"))
+        XCTAssertFalse(repository.calls.contains("createPayment"))
+        if case .failure = sut.currentState { XCTFail("Expected no outcome, got \(sut.currentState)") }
+        return try await awaitFirst(scope.state).step
+    }
+
+    private func openFromTheList() async throws -> DefaultNolPayScope {
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        sut.handlePaymentMethodSelection(try XCTUnwrap(sut.availablePaymentMethods.first { $0.type == "NOL_PAY" }))
+        let scope = try await showCards()
+        XCTAssertTrue(scope.presentationContext.shouldShowBackButton)
+        return scope
+    }
 
     private func openedStep() async throws -> PrimerNolPayState.Step {
         XCTAssertEqual(sut.navigationState, .paymentMethod("NOL_PAY"))
@@ -132,10 +201,17 @@ final class NolPayCheckoutTests: XCTestCase {
         try await Task.sleep(nanoseconds: 200_000_000)
     }
 
-    private func makeSettledScope() async throws -> DefaultCheckoutScope {
-        SDKSessionHelper.setUp(withPaymentMethods: [Mocks.PaymentMethods.nolPaymentMethod])
+    /// - Parameter withCard: a second method keeps the list, so leaving Nol Pay returns to it.
+    private func makeSettledScope(
+        withCard: Bool = false,
+        analytics: (any CheckoutComponentsAnalyticsInteractorProtocol)? = nil
+    ) async throws -> DefaultCheckoutScope {
+        SDKSessionHelper.setUp(
+            withPaymentMethods: [Mocks.PaymentMethods.nolPaymentMethod] + (withCard ? [Mocks.PaymentMethods.paymentCardPaymentMethod] : [])
+        )
         let container = try await ContainerTestHelpers.createTestContainer(
-            apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration
+            apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
+            analyticsInteractor: analytics
         )
         _ = try await container.register(NolPayRepository.self)
             .asSingleton()
@@ -164,4 +240,23 @@ final class NolPayCheckoutTests: XCTestCase {
         }
         XCTFail("Timed out waiting for the condition", file: file, line: line)
     }
+}
+
+/// Runs a hook when the checkout tracks a method selection, which a payment does just before it asks the merchant.
+@available(iOS 15.0, *)
+private actor SelectionHookAnalytics: CheckoutComponentsAnalyticsInteractorProtocol {
+
+    private var hook: (@MainActor @Sendable () -> Void)?
+
+    func onSelection(_ hook: @escaping @MainActor @Sendable () -> Void) {
+        self.hook = hook
+    }
+
+    func trackEvent(_ eventType: AnalyticsEventType, metadata: AnalyticsEventMetadata?) async {
+        guard eventType == .paymentMethodSelection, let hook else { return }
+        self.hook = nil
+        await hook()
+    }
+
+    func recordThreeDSOutcome(_ outcome: AnalyticsFunnelState.ThreeDSOutcome) async {}
 }

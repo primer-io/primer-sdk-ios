@@ -98,12 +98,14 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
     }
 
     func cancel() {
+        stopUnstartedPayment()
         repository.cancelPolling()
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
     }
 
     func onBack() {
         guard presentationContext.shouldShowBackButton else { return }
+        stopUnstartedPayment()
         repository.cancelPolling()
         checkoutScope?.checkoutNavigator.navigateBack()
     }
@@ -112,6 +114,11 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
         // The repository checks this task before it creates, taps or polls.
         task?.cancel()
         repository.cancelPolling()
+    }
+
+    /// Cancel and Back are on screen only until the payment starts, so a `.paying` step here can still be stopped.
+    private func stopUnstartedPayment() {
+        if internalState.step == .paying { task?.cancel() }
     }
 
     private func run(_ work: @escaping () async -> Void) {
@@ -187,8 +194,9 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
                 // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
                 try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
                 try Task.checkCancellation()
-            } catch is CancellationError {
+            } catch {
                 // Stopped before the payment started: the cards come back and no outcome is reported.
+                guard error is CancellationError || Task.isCancelled else { throw error }
                 internalState.step = .cards
                 return
             }
