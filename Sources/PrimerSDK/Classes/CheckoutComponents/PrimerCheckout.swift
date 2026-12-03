@@ -254,7 +254,9 @@ struct InternalCheckout: View, LogReporter {
       // Host dismiss, UIKit swipe and presenter dismiss all land here.
       // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
       if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
-      // Also fires on a tab switch or a push, so the close hook waits for `lifetime`. The scope keeps analytics alive until sent.
+      // The presenter's sheet disappears only when it closes; a SwiftUI host may just hide the view, so `lifetime` decides there.
+      if bridgeController != nil { checkoutScope?.checkoutDidClose() }
+      // The scope keeps analytics alive until sent.
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
       activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isPaymentInProgress == true)
     }

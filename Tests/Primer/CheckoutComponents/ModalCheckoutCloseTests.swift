@@ -75,6 +75,21 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(repository.cancelPollingCallCount, 1)
     }
 
+    func test_presenterSheetGoingAway_stopsTheRunningPaymentMethod() async throws {
+        // Given - the checkout inside the bridge PrimerCheckoutPresenter shows as its sheet
+        try await show(PrimerSwiftUIBridgeViewController(swiftUIView: makeCheckout()))
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(repository.cancelPollingCallCount, 0)
+
+        // When
+        window?.isHidden = true
+        window?.rootViewController = nil
+
+        // Then
+        try await waitUntil { self.repository.cancelPollingCallCount > 0 }
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
     // MARK: - Helpers
 
     private func show(_ root: UIViewController) {
