@@ -86,8 +86,14 @@ final class DefaultMultibancoScope: PrimerPaymentMethodScope, ObservableObject, 
         internalState.status = .submitting
 
         do {
-            // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
-            try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+            do {
+                // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
+                try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+            } catch is CancellationError {
+                // Stopped before the payment started: the confirm step comes back and no outcome is reported.
+                internalState.status = .ready
+                return
+            }
 
             checkoutScope.startProcessing(payingWith: self)
 
