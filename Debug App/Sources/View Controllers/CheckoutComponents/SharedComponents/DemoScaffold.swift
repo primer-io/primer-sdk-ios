@@ -43,6 +43,7 @@ struct DemoScaffold<Content: View>: View {
             ErrorView(error: error, onRetry: { Task { await loadToken() } })
         } else if let clientToken {
             content(clientToken)
+                .environment(\.demoShowsErrorScreen, configuration.settings.uiOptions.isErrorScreenEnabled)
         }
     }
 
