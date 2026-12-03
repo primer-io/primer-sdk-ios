@@ -48,7 +48,8 @@ private struct VaultModeInlineContent: View {
     private enum Screen { case list, cardForm }
 
     var body: some View {
-        Group {
+        // Not a Group: it gives each branch its own session modifier, and a branch swap cancels the session.
+        ZStack {
             switch session.phase {
             case .initializing:
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
