@@ -537,6 +537,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return matches.first as? P
   }
 
+  /// Drops the merchant's pending decision, so a late answer starts nothing.
+  func cancelPaymentDecision() {
+    pendingDecision?.cancel()
+  }
+
   /// The user backed out of the active payment method (closed a redirect/native sheet, declined,
   /// tapped cancel). Returns to the payment-method list — keeping the checkout session alive — when
   /// the method was opened from selection; dismisses the whole checkout when it was presented

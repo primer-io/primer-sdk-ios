@@ -1584,6 +1584,29 @@ final class DefaultCardFormScopeTests: XCTestCase {
         }
     }
 
+    // A card form on the merchant's own page pays from the list, so leaving it changes no screen.
+    func test_cancel_onTheMerchantsPageWhileTheMerchantDecides_dropsTheDecision() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            checkoutScope.updateNavigationState(.paymentMethodSelection)
+
+            let decide = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { Task { await scope.performSubmit() } },
+                cancel: scope.cancel
+            )
+            decide?(.continuePaymentCreation())
+            await Task.yield()
+
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+            XCTAssertFalse(scope.structuredState.isLoading)
+        }
+    }
+
     func test_cancel_whileTheMerchantDecides_leavesInOneTap() async throws {
         let container = try await createTestContainer()
 

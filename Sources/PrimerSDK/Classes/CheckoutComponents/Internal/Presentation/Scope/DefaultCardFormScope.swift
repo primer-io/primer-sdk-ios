@@ -371,6 +371,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     binDataTask?.cancel()
     binDataTask = nil
     networkSelectionTask?.cancel()
+    // A form on the merchant's own page pays from the list, so leaving it changes no screen that would drop the decision.
+    checkoutScope?.cancelPaymentDecision()
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
