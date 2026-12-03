@@ -22,7 +22,7 @@ struct NolPayScreen: View {
             CheckoutHeaderView(
                 showBackButton: scope.presentationContext.shouldShowBackButton,
                 onBack: scope.onBack,
-                rightButton: .closeButton(action: scope.cancel)
+                rightButton: scope.dismissalMechanism.contains(.closeButton) ? .closeButton(action: scope.cancel) : nil
             )
 
             ScrollView {
