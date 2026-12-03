@@ -57,6 +57,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   @Published private var internalState = PrimerFormRedirectState()
 
   private var paymentTask: Task<Void, Never>?
+  private var isResuming = false
   private var hasStarted = false
   private var hasTrackedDetailsEntered = false
 
@@ -105,6 +106,8 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   }
 
   func cancel() {
+    // The resume cannot be stopped, so a close tapped as the pending screen goes away does nothing.
+    guard !isResuming else { return }
     logger.debug(message: "Form redirect payment cancelled")
     cancelPaymentProcessing()
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
@@ -261,6 +264,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     logger.debug(message: "Starting form redirect payment for \(paymentMethodType)")
 
     internalState.status = .submitting
+    defer { isResuming = false }
 
     do {
       // The merchant gate runs before any navigation: `startProcessing()` presents the processing
@@ -293,6 +297,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
           // A poll sent before the shopper left the wait does not resume the payment.
           guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
           // The resume cannot be stopped, so the wait and its swipe end before it, in the same main-actor step.
+          isResuming = true
           internalState.status = .submitting
           checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait(false)
         }

@@ -164,22 +164,49 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
 
     func test_resumeAfterThePollCompletes_cannotBeSwipedAwayOrStopped() async throws {
         // Given
-        interactor.shouldHoldResume = true
-        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        _ = try await startResume()
 
-        // When - the poll reports the approval and the payment resumes
-        interactor.release()
-        _ = try await awaitValue(scope.state, matching: { $0.status == .submitting })
+        // When
         PrimerCheckoutPresenter.shared.activeNavigator = checkoutScope.checkoutNavigator
 
         // Then
         XCTAssertFalse(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss)
         XCTAssertFalse(checkoutScope.endExternalCompletionWait())
-        interactor.release()
+        try await releaseResume()
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+    }
+
+    func test_cancel_whileTheResumeRuns_leavesThePaymentRunning() async throws {
+        // Given - the pending screen's close button is tapped as that screen goes away
+        let scope = try await startResume()
+
+        // When
+        scope.cancel()
+
+        // Then
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+        try await releaseResume()
         _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
     }
 
     // MARK: - Helpers
+
+    /// Pays with BLIK and lets the poll report the approval, so the payment resumes and holds until `releaseResume()`.
+    private func startResume() async throws -> DefaultFormRedirectScope {
+        interactor.shouldHoldResume = true
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        interactor.release()
+        _ = try await awaitValue(scope.state, matching: { $0.status == .submitting })
+        return scope
+    }
+
+    /// The run reaches its hold for the resume a moment after the status changes.
+    private func releaseResume() async throws {
+        try await withTimeout(2.0) { [self] in
+            while !interactor.isHolding { await Task.yield() }
+        }
+        interactor.release()
+    }
 
     /// The scope's own setup ends in `.failure` without a container, so it settles before a test navigates.
     private func makeCheckoutScope(_ dismissalMechanism: [DismissalMechanism] = [.gestures]) async throws -> DefaultCheckoutScope {

@@ -70,6 +70,8 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
         }
     }
 
+    var isHolding: Bool { !heldExecutions.isEmpty }
+
     func release() {
         heldExecutions.forEach { $0.resume() }
         heldExecutions = []
