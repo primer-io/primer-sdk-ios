@@ -66,7 +66,7 @@ public struct PrimerPaymentMethods<Header: View, Method: View, Empty: View>: Vie
               SurchargeGroupCard(group: group) { paymentMethod in
                 AnyView(method(paymentMethod) { session.select(paymentMethod) })
                   .overlay(alignment: .trailing) {
-                    if session.state.isLoading, session.state.selectedPaymentMethod?.id == paymentMethod.id {
+                    if session.state.isLaunchingPaymentMethod, session.state.selectedPaymentMethod?.id == paymentMethod.id {
                       ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: CheckoutColors.loader(tokens: tokens)))
                         .padding(.trailing, PrimerSpacing.large(tokens: tokens))
@@ -77,7 +77,7 @@ public struct PrimerPaymentMethods<Header: View, Method: View, Empty: View>: Vie
             }
           }
           // As the Drop-in's loading screen, the picked row shows the merchant's pending decision and the list takes no taps.
-          .disabled(session.state.isLoading)
+          .disabled(session.state.isLaunchingPaymentMethod)
         }
       }
     }

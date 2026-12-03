@@ -55,8 +55,6 @@ protocol PrimerPaymentMethodSelectionScope: AnyObject {
 @available(iOS 15.0, *)
 public struct PrimerPaymentMethodSelectionState: Equatable {
   public internal(set) var paymentMethods: [CheckoutPaymentMethod] = []
-  /// True while `onBeforePaymentCreate` waits for your decision on the method picked from the list,
-  /// before that method opens. Show your list as loading and ignore taps until it is false again.
   public internal(set) var isLoading: Bool = false
   public internal(set) var selectedPaymentMethod: CheckoutPaymentMethod?
   public internal(set) var searchQuery: String = ""
@@ -70,6 +68,9 @@ public struct PrimerPaymentMethodSelectionState: Equatable {
   /// Whether the payment methods section is expanded (showing all methods).
   /// Default is true. Set to false when the customer picks a saved method.
   public internal(set) var isPaymentMethodsExpanded: Bool = true
+
+  /// True while the merchant decides on the method picked from the list, so the SDK's own lists show loading.
+  var isLaunchingPaymentMethod = false
 
   public init(
     paymentMethods: [CheckoutPaymentMethod] = [],
@@ -103,6 +104,7 @@ public struct PrimerPaymentMethodSelectionState: Equatable {
       && lhs.selectedVaultedPaymentMethod?.id == rhs.selectedVaultedPaymentMethod?.id
       && lhs.isVaultPaymentLoading == rhs.isVaultPaymentLoading
       && lhs.isPaymentMethodsExpanded == rhs.isPaymentMethodsExpanded
+      && lhs.isLaunchingPaymentMethod == rhs.isLaunchingPaymentMethod
   }
 }
 

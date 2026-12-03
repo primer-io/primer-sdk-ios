@@ -185,7 +185,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   }
 
   func setLoading(_ isLoading: Bool) {
-    internalState.isLoading = isLoading
+    internalState.isLaunchingPaymentMethod = isLoading
   }
 
   // MARK: - Vault Payment

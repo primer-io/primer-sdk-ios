@@ -81,7 +81,7 @@ struct PaymentMethodSelectionScreen: View, LogReporter {
       }
       .padding(.horizontal, PrimerSpacing.large(tokens: tokens))
       .padding(.bottom, PrimerSpacing.large(tokens: tokens))
-      .disabled(selectionState.isLoading)
+      .disabled(selectionState.isLaunchingPaymentMethod)
     }
   }
 

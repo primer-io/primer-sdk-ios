@@ -23,7 +23,7 @@ struct PaymentMethodsSection: View {
         .accessibilityIdentifier(AccessibilityIdentifiers.PaymentSelection.header)
         .accessibilityAddTraits(.isHeader)
 
-      if state.isLoading {
+      if state.isLaunchingPaymentMethod {
         makeLoadingView()
       } else if state.paymentMethods.isEmpty {
         makeEmptyStateView()
