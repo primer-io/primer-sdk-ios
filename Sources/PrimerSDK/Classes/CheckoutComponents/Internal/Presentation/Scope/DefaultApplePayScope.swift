@@ -125,6 +125,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   }
 
   func onDismiss() {
+    // Closing would end the checkout as `.dismissed` while the authorized payment completes.
+    guard checkoutScope?.isPaymentInProgress != true else { return }
     checkoutScope?.onDismiss()
   }
 

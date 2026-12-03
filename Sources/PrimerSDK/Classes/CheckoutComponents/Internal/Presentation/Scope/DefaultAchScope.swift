@@ -76,14 +76,17 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
   }
 
   func cancel() {
-    logger.debug(message: "ACH payment cancelled")
     guard let checkoutScope else {
       logger.warn(message: "ACH checkout scope was deallocated during cancel")
       return
     }
-    // The close button stays after the mandate, where it closes the screen but not the payment.
+    let returnToSelection = presentationContext.shouldShowBackButton
+    // Without a list to return to, closing would end the checkout as `.dismissed` while the payment completes.
+    guard returnToSelection || !checkoutScope.isPaymentInProgress else { return }
+    logger.debug(message: "ACH payment cancelled")
+    // From the list, the close button after the mandate leaves the screen but not the payment.
     checkoutScope.cancelActivePaymentMethod(
-      returnToSelection: presentationContext.shouldShowBackButton,
+      returnToSelection: returnToSelection,
       abandonsMethod: !checkoutScope.isPaymentInProgress
     )
   }

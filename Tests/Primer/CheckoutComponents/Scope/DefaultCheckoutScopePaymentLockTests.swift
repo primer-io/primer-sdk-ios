@@ -160,56 +160,13 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
     // MARK: - After a swipe, Apple Pay and ACH run on and block; a QR code and backend-driven methods do not
 
     func test_newPayment_afterASwipeDuringAnAuthorizedApplePayPayment_waitsForItsOutcome() async throws {
-        sut.onBeforePaymentCreate = nil
-        let held = HeldPayment()
-        let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
-        _ = try await container.register(ProcessApplePayPaymentInteractor.self).asSingleton().with { _ in held }
-        await DIContainer.setContainer(container)
-        let presenter = MockApplePayPresentationManager()
-        presenter.onPresent = { _, delegate in
-            Task { @MainActor in
-                delegate.paymentAuthorizationController?(ImmediatelyDismissedSheet(), didAuthorizePayment: SharedMockPKPayment(), handler: { _ in })
-            }
-            return .success(())
-        }
-        let applePay = DefaultApplePayScope(
-            checkoutScope: sut,
-            applePayPresentationManager: presenter,
-            clientSessionActionsFactory: { MockClientSessionActionsModule() },
-            applePayRequestFactory: { _ in
-                ApplePayRequest(
-                    currency: Currency(code: "GBP", decimalDigits: 2),
-                    merchantIdentifier: ApplePayTestData.Constants.merchantIdentifier,
-                    countryCode: .gb,
-                    items: []
-                )
-            }
-        )
-        let method = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
-        sut.paymentMethodScopeCache[method.type] = applePay
-        sut.handlePaymentMethodSelection(method)
-        applePay.submit()
-        await held.waitUntilStarted()
+        let (_, held) = try await startAnAuthorizedApplePayPayment()
 
         try await assertSwipeBlocksANewPaymentUntil(held)
     }
 
     func test_newPayment_afterASwipeDuringAnAchPaymentAfterTheMandate_waitsForItsOutcome() async throws {
-        sut.onBeforePaymentCreate = nil
-        let held = HeldPayment()
-        let interactor = MockProcessAchPaymentInteractor.withFullSuccessFlow()
-        interactor.onCompletePayment = { _ in try await held.run() }
-        let ach = DefaultAchScope(checkoutScope: sut, processAchInteractor: interactor)
-        let method = InternalPaymentMethod(id: "ach", type: PrimerPaymentMethodType.stripeAch.rawValue, name: "ACH")
-        sut.paymentMethodScopeCache[method.type] = ach
-        sut.handlePaymentMethodSelection(method)
-        _ = try await awaitValue(ach.state) { $0.step == .userDetailsCollection }
-        ach.submitUserDetails()
-        _ = try await awaitValue(ach.state) { $0.step == .bankAccountCollection }
-        ach.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
-        _ = try await awaitValue(ach.state) { $0.step == .mandateAcceptance }
-        ach.acceptMandate()
-        await held.waitUntilStarted()
+        let (_, held) = try await startAnAchPaymentAfterTheMandate()
 
         try await assertSwipeBlocksANewPaymentUntil(held)
     }
@@ -250,7 +207,109 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         try await assertSwipeLetsANewPaymentStart(before: held)
     }
 
+    // MARK: - A close button that ends the checkout waits while Apple Pay or ACH completes
+
+    func test_applePayClose_afterAuthorization_keepsThePaymentsOutcome() async throws {
+        let (applePay, held) = try await startAnAuthorizedApplePayPayment()
+
+        applePay.onDismiss()
+
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
+    func test_applePayClose_withNoPaymentRunning_closesTheCheckout() {
+        let applePay = DefaultApplePayScope(checkoutScope: sut, applePayPresentationManager: MockApplePayPresentationManager())
+
+        applePay.onDismiss()
+
+        XCTAssertEqual(sut.currentState, .dismissed)
+    }
+
+    func test_achCloseWithoutAList_afterTheMandate_keepsThePaymentsOutcome() async throws {
+        let (ach, held) = try await startAnAchPaymentAfterTheMandate(presentationContext: .direct)
+
+        ach.cancel()
+
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
+    func test_achCloseWithoutAList_withNoPaymentRunning_closesTheCheckout() {
+        let ach = DefaultAchScope(
+            checkoutScope: sut,
+            presentationContext: .direct,
+            processAchInteractor: MockProcessAchPaymentInteractor.withFullSuccessFlow()
+        )
+
+        ach.cancel()
+
+        XCTAssertEqual(sut.currentState, .dismissed)
+    }
+
     // MARK: - Helpers
+
+    /// Pays with Apple Pay and holds the payment after the shopper authorizes it.
+    private func startAnAuthorizedApplePayPayment() async throws -> (DefaultApplePayScope, HeldPayment) {
+        sut.onBeforePaymentCreate = nil
+        let held = HeldPayment()
+        let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
+        _ = try await container.register(ProcessApplePayPaymentInteractor.self).asSingleton().with { _ in held }
+        await DIContainer.setContainer(container)
+        let presenter = MockApplePayPresentationManager()
+        presenter.onPresent = { _, delegate in
+            Task { @MainActor in
+                delegate.paymentAuthorizationController?(ImmediatelyDismissedSheet(), didAuthorizePayment: SharedMockPKPayment(), handler: { _ in })
+            }
+            return .success(())
+        }
+        let applePay = DefaultApplePayScope(
+            checkoutScope: sut,
+            applePayPresentationManager: presenter,
+            clientSessionActionsFactory: { MockClientSessionActionsModule() },
+            applePayRequestFactory: { _ in
+                ApplePayRequest(
+                    currency: Currency(code: "GBP", decimalDigits: 2),
+                    merchantIdentifier: ApplePayTestData.Constants.merchantIdentifier,
+                    countryCode: .gb,
+                    items: []
+                )
+            }
+        )
+        let method = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
+        sut.paymentMethodScopeCache[method.type] = applePay
+        sut.handlePaymentMethodSelection(method)
+        applePay.submit()
+        await held.waitUntilStarted()
+        return (applePay, held)
+    }
+
+    /// Pays with ACH and holds the payment after the shopper accepts the mandate.
+    private func startAnAchPaymentAfterTheMandate(
+        presentationContext: PresentationContext = .fromPaymentSelection
+    ) async throws -> (DefaultAchScope, HeldPayment) {
+        sut.onBeforePaymentCreate = nil
+        let held = HeldPayment()
+        let interactor = MockProcessAchPaymentInteractor.withFullSuccessFlow()
+        interactor.onCompletePayment = { _ in try await held.run() }
+        let ach = DefaultAchScope(checkoutScope: sut, presentationContext: presentationContext, processAchInteractor: interactor)
+        let method = InternalPaymentMethod(id: "ach", type: PrimerPaymentMethodType.stripeAch.rawValue, name: "ACH")
+        sut.paymentMethodScopeCache[method.type] = ach
+        sut.handlePaymentMethodSelection(method)
+        _ = try await awaitValue(ach.state) { $0.step == .userDetailsCollection }
+        ach.submitUserDetails()
+        _ = try await awaitValue(ach.state) { $0.step == .bankAccountCollection }
+        ach.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
+        _ = try await awaitValue(ach.state) { $0.step == .mandateAcceptance }
+        ach.acceptMandate()
+        await held.waitUntilStarted()
+        return (ach, held)
+    }
+
+    /// `HeldPayment` fails, so the merchant must get `.failure`, never `.dismissed` for a payment that ran on.
+    private func assertTheCheckoutEndsWithTheOutcome(of held: HeldPayment, line: UInt = #line) async throws {
+        XCTAssertNotEqual(sut.currentState, .dismissed, "The close button ended the checkout while the payment ran", line: line)
+        held.end()
+        try await waitUntil { if case .failure = self.sut.currentState { true } else { false } }
+    }
 
     private func swipeTheSheetAway() {
         InlineFlowHost(scope: sut).handleSheetDismiss()
