@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "გადაიხადეთ Multibanco-ით";
-"primer_multibanco_step_1" = "1. შეიქმნება ვაუჩერი გადახდის დეტალებით.";
-"primer_multibanco_step_2" = "2. მიდით Multibanco-ს ბანკომატთან, აირჩიეთ გადახდის მეთოდი Multibanco და შეიყვანეთ გადახდის დეტალები.";
-"primer_multibanco_step_3" = "3. შედით ონლაინ ბანკში, რათა გადაიხადოთ საბანკო გადარიცხვით გადახდის დეტალების გამოყენებით.";
+"primer_multibanco_step_1" = "1. შეიქმნება გადახდის დეტალები Multibanco-ს საცნობარო ნომრისთვის.";
+"primer_multibanco_step_2" = "2. მიდით Multibanco-ს ბანკომატთან ან შედით თქვენი ინტერნეტბანკის აპლიკაციაში, შემდეგ აირჩიეთ „მომსახურების საფასურის გადახდა“.";
+"primer_multibanco_step_3" = "3. შეიყვანეთ ორგანიზაცია, საცნობარო ნომერი და თანხა.";
 "primer_multibanco_confirm_button" = "დაადასტურეთ და გადაიხადეთ";
 "primer_multibanco_voucher_instructions" = "გთხოვთ, გადაიხადოთ ბანკომატში ან ონლაინ ბანკინგის საშუალებით.";
 "primer_multibanco_voucher_expires" = "ვადა იწურება %@";

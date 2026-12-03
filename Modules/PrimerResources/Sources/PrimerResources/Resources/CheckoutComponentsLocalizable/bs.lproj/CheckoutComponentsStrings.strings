@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Platite putem Multibanco";
-"primer_multibanco_step_1" = "1. Bit će kreiran vaučer s podacima za plaćanje.";
-"primer_multibanco_step_2" = "2. Idite na Multibanco bankomat, odaberite način plaćanja Multibanco i unesite podatke za plaćanje.";
-"primer_multibanco_step_3" = "3. Prijavite se na svoj račun za online bankarstvo i platite bankovnim transferom koristeći podatke za plaćanje.";
+"primer_multibanco_step_1" = "1. Bit će kreirani podaci za plaćanje s Multibanco pozivom na broj.";
+"primer_multibanco_step_2" = "2. Idite na Multibanco bankomat ili se prijavite u aplikaciju za online bankarstvo, a zatim odaberite „Plaćanje usluga“.";
+"primer_multibanco_step_3" = "3. Unesite entitet, poziv na broj i iznos.";
 "primer_multibanco_confirm_button" = "Potvrdite plaćanje";
 "primer_multibanco_voucher_instructions" = "Molimo izvršite plaćanje na bankomatu ili putem online bankarstva.";
 "primer_multibanco_voucher_expires" = "Ističe %@";

@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "پرداخت با Multibanco";
-"primer_multibanco_step_1" = "1. یک ووچر با جزئیات پرداخت ایجاد می‌شود.";
-"primer_multibanco_step_2" = "2. به یک خودپرداز Multibanco بروید، روش پرداخت Multibanco را انتخاب کنید و جزئیات پرداخت را وارد کنید.";
-"primer_multibanco_step_3" = "3. وارد حساب بانکداری آنلاین خود شوید تا با استفاده از جزئیات پرداخت، از طریق انتقال بانکی پرداخت کنید.";
+"primer_multibanco_step_1" = "1. جزئیات پرداخت برای یک شماره مرجع Multibanco ایجاد خواهد شد.";
+"primer_multibanco_step_2" = "2. به یک خودپرداز Multibanco بروید یا وارد اپلیکیشن بانکداری اینترنتی خود شوید، سپس «پرداخت خدمات» را انتخاب کنید.";
+"primer_multibanco_step_3" = "3. نهاد، شماره مرجع و مبلغ را وارد کنید.";
 "primer_multibanco_confirm_button" = "تأیید و پرداخت";
 "primer_multibanco_voucher_instructions" = "لطفاً پرداخت را با خودپرداز یا از طریق بانکداری آنلاین انجام دهید.";
 "primer_multibanco_voucher_expires" = "انقضا در %@";

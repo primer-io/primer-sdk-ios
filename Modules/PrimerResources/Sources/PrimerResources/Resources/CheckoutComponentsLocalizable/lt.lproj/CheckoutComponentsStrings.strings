@@ -297,13 +297,13 @@
 "primer_retail_outlets_voucher_copied" = "Mokėjimo kodas nukopijuotas";
 
 // Multibanco
-"primer_multibanco_title" = "Mokėti su Multibanco";
-"primer_multibanco_step_1" = "1. Bus sukurtas kuponas su mokėjimo duomenimis.";
-"primer_multibanco_step_2" = "2. Nueikite prie Multibanco bankomato, pasirinkite mokėjimo būdą Multibanco ir įveskite mokėjimo duomenis.";
-"primer_multibanco_step_3" = "3. Prisijunkite prie internetinės bankininkystės ir sumokėkite banko pavedimu naudodami mokėjimo duomenis.";
+"primer_multibanco_title" = "Mokėti su ,,Multibanco\"";
+"primer_multibanco_step_1" = "1. Bus sukurta ,,Multibanco\" nuorodos mokėjimo informacija.";
+"primer_multibanco_step_2" = "2. Eikite į ,,Multibanco\" bankomatą arba prisijunkite prie savo namų banko programėlės, tada pasirinkite ,,Mokėti už paslaugas\".";
+"primer_multibanco_step_3" = "3. Įveskite subjektą, nuorodą ir sumą.";
 "primer_multibanco_confirm_button" = "Patvirtinti ir mokėti";
 "primer_multibanco_voucher_instructions" = "Sumokėkite bankomate arba internetinėje bankininkystėje.";
-"primer_multibanco_voucher_expires" = "Galioja iki %@";
+"primer_multibanco_voucher_expires" = "Galiojimas baigiasi %@";
 "primer_multibanco_voucher_entity" = "Subjektas";
 "primer_multibanco_voucher_reference" = "Nuoroda";
 "primer_multibanco_voucher_amount" = "Suma";

@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibanco سے ادائیگی کریں";
-"primer_multibanco_step_1" = "1. ادائیگی کی تفصیلات کے ساتھ ایک واؤچر بنایا جائے گا۔";
-"primer_multibanco_step_2" = "2. کسی Multibanco اے ٹی ایم پر جائیں، Multibanco ادائیگی کا طریقہ منتخب کریں اور ادائیگی کی تفصیلات درج کریں۔";
-"primer_multibanco_step_3" = "3. ادائیگی کی تفصیلات کے ساتھ بینک ٹرانسفر سے ادائیگی کرنے کے لیے اپنے آن لائن بینک اکاؤنٹ میں لاگ ان کریں۔";
+"primer_multibanco_step_1" = "1. Multibanco حوالہ نمبر کے لیے ادائیگی کی تفصیلات بنائی جائیں گی۔";
+"primer_multibanco_step_2" = "2. کسی Multibanco اے ٹی ایم پر جائیں یا اپنی ہوم بینکنگ ایپ میں لاگ ان کریں، پھر “سروسز کی ادائیگی” منتخب کریں۔";
+"primer_multibanco_step_3" = "3. ادارہ، حوالہ نمبر اور رقم درج کریں۔";
 "primer_multibanco_confirm_button" = "ادائیگی کی تصدیق کریں";
 "primer_multibanco_voucher_instructions" = "براہ کرم اے ٹی ایم پر یا آن لائن بینکنگ کے ذریعے ادائیگی کریں۔";
 "primer_multibanco_voucher_expires" = "میعاد ختم: %@";

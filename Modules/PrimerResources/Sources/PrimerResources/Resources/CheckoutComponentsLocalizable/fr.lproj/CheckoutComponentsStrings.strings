@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Payer avec Multibanco";
-"primer_multibanco_step_1" = "1. Un bon contenant les informations de paiement sera créé.";
-"primer_multibanco_step_2" = "2. Rendez-vous à un distributeur automatique Multibanco, sélectionnez le moyen de paiement Multibanco et saisissez les informations de paiement.";
-"primer_multibanco_step_3" = "3. Connectez-vous à votre banque en ligne pour payer par virement bancaire à l'aide des informations de paiement.";
+"primer_multibanco_step_1" = "1. Les informations de paiement pour une référence Multibanco seront créées.";
+"primer_multibanco_step_2" = "2. Rendez-vous à un distributeur automatique de billets Multibanco ou connectez-vous à votre application de banque à domicile, puis sélectionnez « Payer pour des services ».";
+"primer_multibanco_step_3" = "3. Saisissez l'entité, la référence et le montant.";
 "primer_multibanco_confirm_button" = "Confirmer pour payer";
 "primer_multibanco_voucher_instructions" = "Veuillez effectuer le paiement dans un distributeur automatique ou via votre banque en ligne.";
 "primer_multibanco_voucher_expires" = "Expire le %@";

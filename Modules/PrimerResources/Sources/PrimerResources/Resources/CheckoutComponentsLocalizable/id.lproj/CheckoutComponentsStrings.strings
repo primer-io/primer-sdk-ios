@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Bayar dengan Multibanco";
-"primer_multibanco_step_1" = "1. Voucher berisi detail pembayaran akan dibuat.";
-"primer_multibanco_step_2" = "2. Kunjungi ATM Multibanco, pilih metode pembayaran Multibanco, lalu masukkan detail pembayaran.";
-"primer_multibanco_step_3" = "3. Masuk ke akun bank online Anda untuk membayar melalui transfer bank menggunakan detail pembayaran.";
+"primer_multibanco_step_1" = "1. Detail pembayaran untuk Referensi Multibanco akan dibuat.";
+"primer_multibanco_step_2" = "2. Kunjungi ATM Multibanco atau masuk ke aplikasi home banking Anda, lalu pilih \"Bayar Layanan\".";
+"primer_multibanco_step_3" = "3. Masukkan Entitas, Referensi, dan Jumlah.";
 "primer_multibanco_confirm_button" = "Konfirmasi untuk membayar";
 "primer_multibanco_voucher_instructions" = "Silakan lakukan pembayaran di ATM atau melalui online banking.";
 "primer_multibanco_voucher_expires" = "Kedaluwarsa pada %@";

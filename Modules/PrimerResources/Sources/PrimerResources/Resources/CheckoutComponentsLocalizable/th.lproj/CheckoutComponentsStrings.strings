@@ -297,13 +297,13 @@
 "primer_retail_outlets_voucher_copied" = "คัดลอกรหัสชำระเงินแล้ว";
 
 // Multibanco
-"primer_multibanco_title" = "ชำระเงินด้วย Multibanco";
-"primer_multibanco_step_1" = "1. ระบบจะสร้างใบชำระเงินพร้อมรายละเอียดการชำระเงิน";
-"primer_multibanco_step_2" = "2. ไปที่ตู้ ATM ของ Multibanco เลือกวิธีชำระเงิน Multibanco แล้วกรอกรายละเอียดการชำระเงิน";
-"primer_multibanco_step_3" = "3. เข้าสู่ระบบธนาคารออนไลน์ของคุณเพื่อชำระเงินด้วยการโอนเงินผ่านธนาคารโดยใช้รายละเอียดการชำระเงิน";
+"primer_multibanco_title" = "ชำระด้วย Multibanco";
+"primer_multibanco_step_1" = "1. รายละเอียดการชำระเงินเพื่อการอ้างอิงของ Multibanco จะถูกสร้างขึ้น";
+"primer_multibanco_step_2" = "2. ไปที่ตู้ ATM ของ Multibanco หรือ ล็อกอินเข้าแอปธนาคารของคุณ แล้วเลือก \"ชำระค่าบริการ\"";
+"primer_multibanco_step_3" = "3. กรอกนิติบุคคล รหัสอ้างอิง และจำนวนเงิน";
 "primer_multibanco_confirm_button" = "ยืนยันเพื่อชำระเงิน";
 "primer_multibanco_voucher_instructions" = "โปรดชำระเงินที่ตู้ ATM หรือผ่านธนาคารออนไลน์";
-"primer_multibanco_voucher_expires" = "หมดอายุ %@";
+"primer_multibanco_voucher_expires" = "หมดอายุเมื่อ %@";
 "primer_multibanco_voucher_entity" = "นิติบุคคล";
 "primer_multibanco_voucher_reference" = "รหัสอ้างอิง";
 "primer_multibanco_voucher_amount" = "จำนวนเงิน";

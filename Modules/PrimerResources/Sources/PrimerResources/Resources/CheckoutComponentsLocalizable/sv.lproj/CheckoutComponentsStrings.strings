@@ -298,12 +298,12 @@
 
 // Multibanco
 "primer_multibanco_title" = "Betala med Multibanco";
-"primer_multibanco_step_1" = "1. En voucher med betalningsuppgifter skapas.";
-"primer_multibanco_step_2" = "2. Gå till en Multibanco-bankomat, välj betalningsmetoden Multibanco och ange betalningsuppgifterna.";
-"primer_multibanco_step_3" = "3. Logga in på din internetbank för att betala med banköverföring med hjälp av betalningsuppgifterna.";
+"primer_multibanco_step_1" = "1. Betalningsuppgifter för en Multibanco-referens kommer att skapas.";
+"primer_multibanco_step_2" = "2. Gå till en Multibanco-bankomat eller logga in på din egen bankapp och välj sedan \"Betala för tjänster\".";
+"primer_multibanco_step_3" = "3. Ange enhet, referens och belopp.";
 "primer_multibanco_confirm_button" = "Bekräfta för att betala";
 "primer_multibanco_voucher_instructions" = "Gör betalningen i en bankomat eller via internetbanken.";
-"primer_multibanco_voucher_expires" = "Går ut %@";
+"primer_multibanco_voucher_expires" = "Går ut den %@";
 "primer_multibanco_voucher_entity" = "Enhet";
 "primer_multibanco_voucher_reference" = "Referens";
 "primer_multibanco_voucher_amount" = "Belopp";

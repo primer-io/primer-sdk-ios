@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Paguaj me Multibanco";
-"primer_multibanco_step_1" = "1. Do të krijohet një kupon me të dhënat e pagesës.";
-"primer_multibanco_step_2" = "2. Shkoni te një bankomat Multibanco, zgjidhni metodën e pagesës Multibanco dhe futni të dhënat e pagesës.";
-"primer_multibanco_step_3" = "3. Hyni në bankingun tuaj online për të paguar me transfertë bankare duke përdorur të dhënat e pagesës.";
+"primer_multibanco_step_1" = "1. Do të krijohen të dhënat e pagesës për një referencë Multibanco.";
+"primer_multibanco_step_2" = "2. Shkoni te një bankomat Multibanco ose hyni në aplikacionin tuaj të bankingut, pastaj zgjidhni “Pagesa për shërbime”.";
+"primer_multibanco_step_3" = "3. Futni subjektin, referencën dhe shumën.";
 "primer_multibanco_confirm_button" = "Konfirmo për të paguar";
 "primer_multibanco_voucher_instructions" = "Ju lutemi kryeni pagesën në një bankomat ose përmes bankingut online.";
 "primer_multibanco_voucher_expires" = "Skadon më %@";

@@ -297,13 +297,13 @@
 "primer_retail_outlets_voucher_copied" = "تم نسخ رمز الدفع";
 
 // Multibanco
-"primer_multibanco_title" = "الدفع عبر Multibanco";
-"primer_multibanco_step_1" = "1. سيتم إنشاء قسيمة تتضمن تفاصيل الدفع.";
-"primer_multibanco_step_2" = "2. توجّه إلى صراف Multibanco الآلي، واختر طريقة الدفع Multibanco، وأدخل تفاصيل الدفع.";
-"primer_multibanco_step_3" = "3. سجّل الدخول إلى حسابك المصرفي عبر الإنترنت للدفع بالتحويل المصرفي باستخدام تفاصيل الدفع.";
+"primer_multibanco_title" = "الدفع باستخدام Multibanco";
+"primer_multibanco_step_1" = "1. ستُنشأ تفاصيل الدفع لمرجع Multibanco.";
+"primer_multibanco_step_2" = "2. توجّه إلى أحد ماكينات الصراف الآلي Multibanco أو سجّل الدخول إلى حسابك على تطبيق الخدمات البنكية المحلية، ثم حدد \"الدفع مقابل الخدمات\".";
+"primer_multibanco_step_3" = "3. أدخل الجهة والمرجع والمبلغ.";
 "primer_multibanco_confirm_button" = "تأكيد الدفع";
 "primer_multibanco_voucher_instructions" = "يُرجى إتمام الدفع من خلال صراف آلي أو عبر الخدمات المصرفية عبر الإنترنت.";
-"primer_multibanco_voucher_expires" = "تنتهي الصلاحية في %@";
+"primer_multibanco_voucher_expires" = "تنتهي في %@";
 "primer_multibanco_voucher_entity" = "الجهة";
 "primer_multibanco_voucher_reference" = "المرجع";
 "primer_multibanco_voucher_amount" = "المبلغ";

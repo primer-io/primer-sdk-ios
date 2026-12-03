@@ -298,12 +298,12 @@
 
 // Multibanco
 "primer_multibanco_title" = "Betal med Multibanco";
-"primer_multibanco_step_1" = "1. Der oprettes en voucher med betalingsoplysninger.";
-"primer_multibanco_step_2" = "2. Gå til en Multibanco-hæveautomat, vælg betalingsmetoden Multibanco, og indtast betalingsoplysningerne.";
-"primer_multibanco_step_3" = "3. Log ind i din netbank for at betale med bankoverførsel ved hjælp af betalingsoplysningerne.";
+"primer_multibanco_step_1" = "1. Betalingsoplysninger til en Multibanco-reference bliver oprettet.";
+"primer_multibanco_step_2" = "2. Gå til en Multibanco-automat eller log ind på din netbank-app og væl \"Betal for tjenester\".";
+"primer_multibanco_step_3" = "3. Indtast enheden, reference og beløbet.";
 "primer_multibanco_confirm_button" = "Bekræft for at betale";
 "primer_multibanco_voucher_instructions" = "Foretag betalingen i en hæveautomat eller via netbank.";
-"primer_multibanco_voucher_expires" = "Udløber %@";
+"primer_multibanco_voucher_expires" = "Udløber den %@";
 "primer_multibanco_voucher_entity" = "Enhed";
 "primer_multibanco_voucher_reference" = "Reference";
 "primer_multibanco_voucher_amount" = "Beløb";

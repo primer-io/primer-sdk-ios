@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibanco bilan toʻlov";
-"primer_multibanco_step_1" = "1. Toʻlov maʼlumotlari bilan vaucher yaratiladi.";
-"primer_multibanco_step_2" = "2. Multibanco bankomatiga boring, Multibanco toʻlov usulini tanlang va toʻlov maʼlumotlarini kiriting.";
-"primer_multibanco_step_3" = "3. Toʻlov maʼlumotlari bilan bank oʻtkazmasi orqali toʻlash uchun onlayn bankingizga kiring.";
+"primer_multibanco_step_1" = "1. Multibanco maʼlumotnoma raqami uchun toʻlov maʼlumotlari yaratiladi.";
+"primer_multibanco_step_2" = "2. Multibanco bankomatiga boring yoki bank ilovangizga kiring, soʻng “Xizmatlar uchun toʻlov” bandini tanlang.";
+"primer_multibanco_step_3" = "3. Tashkilotni, maʼlumotnoma raqamini va summani kiriting.";
 "primer_multibanco_confirm_button" = "Tasdiqlash va toʻlash";
 "primer_multibanco_voucher_instructions" = "Iltimos, toʻlovni bankomatda yoki onlayn banking orqali amalga oshiring.";
 "primer_multibanco_voucher_expires" = "Amal qilish muddati: %@";

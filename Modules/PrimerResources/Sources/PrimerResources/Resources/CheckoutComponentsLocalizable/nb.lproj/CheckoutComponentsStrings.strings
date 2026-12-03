@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Betal med Multibanco";
-"primer_multibanco_step_1" = "1. Det opprettes en kupong med betalingsinformasjon.";
-"primer_multibanco_step_2" = "2. Gå til en Multibanco-minibank, velg betalingsmåten Multibanco og skriv inn betalingsinformasjonen.";
-"primer_multibanco_step_3" = "3. Logg inn i nettbanken for å betale med bankoverføring ved hjelp av betalingsinformasjonen.";
+"primer_multibanco_step_1" = "1. Betalingsopplysninger for en Multibanco-referanse vil bli opprettet.";
+"primer_multibanco_step_2" = "2. Gå til en Multibanco-minibank eller logg på hjemmebank-appen din, og velg deretter \"Betal for tjenester\".";
+"primer_multibanco_step_3" = "3. Skriv inn enhet, referanse og beløp.";
 "primer_multibanco_confirm_button" = "Bekreft for å betale";
 "primer_multibanco_voucher_instructions" = "Gjennomfør betalingen i en minibank eller i nettbanken.";
 "primer_multibanco_voucher_expires" = "Utløper %@";

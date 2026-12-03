@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibanco ilə ödəyin";
-"primer_multibanco_step_1" = "1. Ödəniş məlumatları olan vauçer yaradılacaq.";
-"primer_multibanco_step_2" = "2. Multibanco bankomatına gedin, Multibanco ödəniş üsulunu seçin və ödəniş məlumatlarını daxil edin.";
-"primer_multibanco_step_3" = "3. Ödəniş məlumatlarından istifadə edərək bank köçürməsi ilə ödəmək üçün onlayn bank hesabınıza daxil olun.";
+"primer_multibanco_step_1" = "1. Multibanco İstinadı üçün ödəniş məlumatları yaradılacaq.";
+"primer_multibanco_step_2" = "2. Multibanco bankomatına gedin və ya onlayn bankçılıq tətbiqinizə daxil olun, sonra “Xidmətlər üçün ödəniş” bölməsini seçin.";
+"primer_multibanco_step_3" = "3. Qurumu, İstinadı və Məbləği daxil edin.";
 "primer_multibanco_confirm_button" = "Ödənişi təsdiqləyin";
 "primer_multibanco_voucher_instructions" = "Zəhmət olmasa, ödənişi bankomatda və ya onlayn bankçılıq vasitəsilə edin.";
 "primer_multibanco_voucher_expires" = "Bitmə vaxtı: %@";

@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Maksa Multibancoga";
-"primer_multibanco_step_1" = "1. Luuakse makseandmetega kviitung.";
-"primer_multibanco_step_2" = "2. Minge Multibanco pangaautomaadi juurde, valige makseviisiks Multibanco ja sisestage makseandmed.";
-"primer_multibanco_step_3" = "3. Logige sisse oma internetipanka, et maksta makseandmetega pangaülekandega.";
+"primer_multibanco_step_1" = "1. Luuakse Multibanco viitenumbri makseandmed.";
+"primer_multibanco_step_2" = "2. Mine Multibanco sularahaautomaadi juurde või logi sisse oma pangaäppi, seejärel vali \"Maksa teenuste eest\".";
+"primer_multibanco_step_3" = "3. Sisesta asutus, viitenumber ja summa.";
 "primer_multibanco_confirm_button" = "Kinnita ja maksa";
 "primer_multibanco_voucher_instructions" = "Tehke makse pangaautomaadis või internetipangas.";
 "primer_multibanco_voucher_expires" = "Aegub %@";

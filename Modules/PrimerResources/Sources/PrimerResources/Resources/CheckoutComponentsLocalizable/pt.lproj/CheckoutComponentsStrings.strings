@@ -297,10 +297,10 @@
 "primer_retail_outlets_voucher_copied" = "Código de pagamento copiado";
 
 // Multibanco
-"primer_multibanco_title" = "Pagar com Multibanco";
-"primer_multibanco_step_1" = "1. Será gerada uma referência com os dados de pagamento.";
-"primer_multibanco_step_2" = "2. Dirija-se a uma caixa Multibanco, selecione o pagamento Multibanco e introduza os dados de pagamento.";
-"primer_multibanco_step_3" = "3. Inicie sessão no seu homebanking para pagar por transferência bancária com os dados de pagamento.";
+"primer_multibanco_title" = "Pague com Multibanco";
+"primer_multibanco_step_1" = "1. Será criada uma Referência Multibanco para pagamento.";
+"primer_multibanco_step_2" = "2. Vá a um Caixa Automático Multibanco ou aceda ao seu Homebanking app, e então procure por “Pagamento de Serviços”.";
+"primer_multibanco_step_3" = "3. Introduza a Entidade, a Referência e o Montante.";
 "primer_multibanco_confirm_button" = "Confirmar para pagar";
 "primer_multibanco_voucher_instructions" = "Efetue o pagamento numa caixa automática ou através do homebanking.";
 "primer_multibanco_voucher_expires" = "Válido até %@";

@@ -298,13 +298,13 @@
 
 // Multibanco
 "primer_multibanco_title" = "Paga con Multibanco";
-"primer_multibanco_step_1" = "1. Verrà creato un voucher con i dati di pagamento.";
-"primer_multibanco_step_2" = "2. Recati a uno sportello automatico Multibanco, seleziona il metodo di pagamento Multibanco e inserisci i dati di pagamento.";
-"primer_multibanco_step_3" = "3. Accedi al tuo home banking per pagare con bonifico bancario utilizzando i dati di pagamento.";
+"primer_multibanco_step_1" = "1. Verranno creati i dettagli del pagamento per un Riferimento Multibanco.";
+"primer_multibanco_step_2" = "2. Recati presso un bancomat Multibanco o accedi all'app dell'home banking, quindi seleziona “Paga per servizi”.";
+"primer_multibanco_step_3" = "3. Inserisci il Soggetto, il Riferimento e l'Importo.";
 "primer_multibanco_confirm_button" = "Conferma per pagare";
 "primer_multibanco_voucher_instructions" = "Effettua il pagamento presso uno sportello automatico o tramite home banking.";
 "primer_multibanco_voucher_expires" = "Scade il %@";
-"primer_multibanco_voucher_entity" = "Entità";
+"primer_multibanco_voucher_entity" = "Soggetto";
 "primer_multibanco_voucher_reference" = "Riferimento";
 "primer_multibanco_voucher_amount" = "Importo";
 "primer_multibanco_voucher_copy" = "Copia i dati di pagamento";

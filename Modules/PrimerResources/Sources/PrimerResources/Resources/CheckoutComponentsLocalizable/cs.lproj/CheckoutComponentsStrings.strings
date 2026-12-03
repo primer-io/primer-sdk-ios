@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Zaplatit pomocí Multibanco";
-"primer_multibanco_step_1" = "1. Vytvoří se poukaz s platebními údaji.";
-"primer_multibanco_step_2" = "2. Jděte k bankomatu Multibanco, zvolte platební metodu Multibanco a zadejte platební údaje.";
-"primer_multibanco_step_3" = "3. Přihlaste se do svého internetového bankovnictví a zaplaťte bankovním převodem pomocí platebních údajů.";
+"primer_multibanco_step_1" = "1. Vytvoří se platební údaje pro referenci Multibanco.";
+"primer_multibanco_step_2" = "2. Navštivte bankomat Multibanco nebo se přihlaste do své domácí bankovní aplikace a vyberte možnost „Platba za služby“.";
+"primer_multibanco_step_3" = "3. Zadejte subjekt, referenci a částku.";
 "primer_multibanco_confirm_button" = "Potvrdit a zaplatit";
 "primer_multibanco_voucher_instructions" = "Proveďte prosím platbu v bankomatu nebo přes internetové bankovnictví.";
 "primer_multibanco_voucher_expires" = "Platnost do %@";

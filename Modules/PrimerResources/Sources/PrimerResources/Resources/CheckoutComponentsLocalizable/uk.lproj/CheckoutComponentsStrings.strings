@@ -297,15 +297,15 @@
 "primer_retail_outlets_voucher_copied" = "Код оплати скопійовано";
 
 // Multibanco
-"primer_multibanco_title" = "Оплатити через Multibanco";
-"primer_multibanco_step_1" = "1. Буде створено ваучер із платіжними реквізитами.";
-"primer_multibanco_step_2" = "2. Підійдіть до банкомата Multibanco, виберіть спосіб оплати Multibanco та введіть платіжні реквізити.";
-"primer_multibanco_step_3" = "3. Увійдіть в інтернет-банк, щоб оплатити банківським переказом за платіжними реквізитами.";
+"primer_multibanco_title" = "Оплата через Multibanco";
+"primer_multibanco_step_1" = "1. Буде створено платіжні реквізити для посилання Multibanco.";
+"primer_multibanco_step_2" = "2. Підійдіть до банкомату Multibanco або увійдіть у свій домашній банківський додаток, а потім виберіть «Оплата послуг».";
+"primer_multibanco_step_3" = "3. Введіть організацію, посилання та суму.";
 "primer_multibanco_confirm_button" = "Підтвердити й оплатити";
 "primer_multibanco_voucher_instructions" = "Оплатіть у банкоматі або через інтернет-банк.";
-"primer_multibanco_voucher_expires" = "Діє до %@";
+"primer_multibanco_voucher_expires" = "Термін дії закінчується %@";
 "primer_multibanco_voucher_entity" = "Організація";
-"primer_multibanco_voucher_reference" = "Референс";
+"primer_multibanco_voucher_reference" = "Посилання";
 "primer_multibanco_voucher_amount" = "Сума";
 "primer_multibanco_voucher_copy" = "Скопіювати реквізити";
 "primer_multibanco_voucher_copied" = "Реквізити скопійовано";

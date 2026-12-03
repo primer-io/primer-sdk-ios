@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibanco से भुगतान करें";
-"primer_multibanco_step_1" = "1. भुगतान विवरण के साथ एक वाउचर बनाया जाएगा।";
-"primer_multibanco_step_2" = "2. किसी Multibanco ATM पर जाएं, Multibanco भुगतान विधि चुनें और भुगतान विवरण दर्ज करें।";
-"primer_multibanco_step_3" = "3. भुगतान विवरण का उपयोग करके बैंक ट्रांसफ़र से भुगतान करने के लिए अपने ऑनलाइन बैंक खाते में लॉग इन करें।";
+"primer_multibanco_step_1" = "1. Multibanco संदर्भ के लिए भुगतान विवरण बनाए जाएंगे।";
+"primer_multibanco_step_2" = "2. किसी Multibanco ATM पर जाएं या अपने होम बैंकिंग ऐप में लॉग इन करें, फिर “सेवाओं के लिए भुगतान” चुनें।";
+"primer_multibanco_step_3" = "3. संस्था, संदर्भ और राशि दर्ज करें।";
 "primer_multibanco_confirm_button" = "भुगतान की पुष्टि करें";
 "primer_multibanco_voucher_instructions" = "कृपया ATM पर या ऑनलाइन बैंकिंग से भुगतान करें।";
 "primer_multibanco_voucher_expires" = "%@ को समाप्त होगा";

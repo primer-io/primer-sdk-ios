@@ -297,16 +297,16 @@
 "primer_retail_outlets_voucher_copied" = "Ο κωδικός πληρωμής αντιγράφηκε";
 
 // Multibanco
-"primer_multibanco_title" = "Πληρωμή με Multibanco";
-"primer_multibanco_step_1" = "1. Θα δημιουργηθεί ένα κουπόνι με τα στοιχεία πληρωμής.";
-"primer_multibanco_step_2" = "2. Μεταβείτε σε ένα ΑΤΜ Multibanco, επιλέξτε τη μέθοδο πληρωμής Multibanco και εισαγάγετε τα στοιχεία πληρωμής.";
-"primer_multibanco_step_3" = "3. Συνδεθείτε στην ηλεκτρονική τραπεζική σας για να πληρώσετε με τραπεζική μεταφορά χρησιμοποιώντας τα στοιχεία πληρωμής.";
+"primer_multibanco_title" = "Πληρωμή με τη Multibanco";
+"primer_multibanco_step_1" = "1. Θα δημιουργηθούν λεπτομέρειες πληρωμής για έναν Κωδ. Αναφοράς της Multibanco.";
+"primer_multibanco_step_2" = "2. Μεταβείτε σε ένα ΑΤΜ της Multibanco, ή συνδεθείτε στην εφαρμογή \"home banking\" και επιλέξτε «Πληρωμή για Υπηρεσίες».";
+"primer_multibanco_step_3" = "3. Εισάγετε τον Οργανισμό, τον  Κωδ. Αναφοράς και το Ποσόν.";
 "primer_multibanco_confirm_button" = "Επιβεβαίωση πληρωμής";
 "primer_multibanco_voucher_instructions" = "Πραγματοποιήστε την πληρωμή σε ΑΤΜ ή μέσω ηλεκτρονικής τραπεζικής.";
-"primer_multibanco_voucher_expires" = "Λήγει στις %@";
+"primer_multibanco_voucher_expires" = "Λήγει σε %@";
 "primer_multibanco_voucher_entity" = "Οργανισμός";
-"primer_multibanco_voucher_reference" = "Κωδ. αναφοράς";
-"primer_multibanco_voucher_amount" = "Ποσό";
+"primer_multibanco_voucher_reference" = "Κωδ. Αναφοράς";
+"primer_multibanco_voucher_amount" = "Ποσόν";
 "primer_multibanco_voucher_copy" = "Αντιγραφή στοιχείων πληρωμής";
 "primer_multibanco_voucher_copied" = "Τα στοιχεία πληρωμής αντιγράφηκαν";
 

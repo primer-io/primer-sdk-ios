@@ -298,12 +298,12 @@
 
 // Multibanco
 "primer_multibanco_title" = "Fizetés Multibanco-val";
-"primer_multibanco_step_1" = "1. Létrejön egy utalvány a fizetési adatokkal.";
-"primer_multibanco_step_2" = "2. Menjen egy Multibanco ATM-hez, válassza a Multibanco fizetési módot, és adja meg a fizetési adatokat.";
-"primer_multibanco_step_3" = "3. Jelentkezzen be az internetbankjába, és fizessen banki átutalással a fizetési adatok használatával.";
+"primer_multibanco_step_1" = "1. Készül egy Multibanco Referencia fizetési adat.";
+"primer_multibanco_step_2" = "2. Menjen egy Multibanco ATM-hez vagy jelentkezzen be otthoni banki alkalmazásába, majd válassza a \"Fizetés szolgáltatásokért\" lehetőséget.";
+"primer_multibanco_step_3" = "3. Adja meg a Entitást, a Referenciát és az Összeget.";
 "primer_multibanco_confirm_button" = "Fizetés megerősítése";
 "primer_multibanco_voucher_instructions" = "Kérjük, fizessen egy ATM-nél vagy internetbankon keresztül.";
-"primer_multibanco_voucher_expires" = "Lejár: %@";
+"primer_multibanco_voucher_expires" = "Lejárati idő %@";
 "primer_multibanco_voucher_entity" = "Entitás";
 "primer_multibanco_voucher_reference" = "Referencia";
 "primer_multibanco_voucher_amount" = "Összeg";

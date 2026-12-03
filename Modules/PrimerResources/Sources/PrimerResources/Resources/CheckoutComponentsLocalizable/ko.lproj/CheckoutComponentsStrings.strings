@@ -298,14 +298,14 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibanco로 결제";
-"primer_multibanco_step_1" = "1. 결제 정보가 담긴 바우처가 생성됩니다.";
-"primer_multibanco_step_2" = "2. Multibanco ATM에서 결제 수단으로 Multibanco를 선택하고 결제 정보를 입력하세요.";
-"primer_multibanco_step_3" = "3. 온라인 뱅킹에 로그인하여 결제 정보로 계좌 이체 결제를 하세요.";
+"primer_multibanco_step_1" = "1. Multibanco 참조를 위한 결제 세부 정보가 생성됩니다.";
+"primer_multibanco_step_2" = "2. Multibanco ATM을 방문하거나 홈 뱅킹 앱에 로그인한 후 \"서비스 결제\"를 선택하세요.";
+"primer_multibanco_step_3" = "3. 기관, 참조, 금액을 입력하세요.";
 "primer_multibanco_confirm_button" = "확인 후 결제";
 "primer_multibanco_voucher_instructions" = "ATM 또는 온라인 뱅킹으로 결제해 주세요.";
 "primer_multibanco_voucher_expires" = "만료: %@";
-"primer_multibanco_voucher_entity" = "기관";
-"primer_multibanco_voucher_reference" = "참조 번호";
+"primer_multibanco_voucher_entity" = "기업";
+"primer_multibanco_voucher_reference" = "참조";
 "primer_multibanco_voucher_amount" = "금액";
 "primer_multibanco_voucher_copy" = "결제 정보 복사";
 "primer_multibanco_voucher_copied" = "결제 정보가 복사되었습니다";

@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Bi Multibanco bide";
-"primer_multibanco_step_1" = "1. Fîşeke bi hûrguliyên dayînê dê were çêkirin.";
-"primer_multibanco_step_2" = "2. Here ATMeke Multibanco, rêbaza dayînê Multibanco hilbijêre û hûrguliyên dayînê binivîse.";
-"primer_multibanco_step_3" = "3. Têkeve hesabê xwe yê bankeya online da ku bi hûrguliyên dayînê bi veguhestina bankê bidî.";
+"primer_multibanco_step_1" = "1. Hûrguliyên dayînê ji bo Referanseke Multibanco dê werin çêkirin.";
+"primer_multibanco_step_2" = "2. Here ATMeke Multibanco an têkeve sepana xwe ya bankeyê, paşê “Ji bo Xizmetan Bide” hilbijêre.";
+"primer_multibanco_step_3" = "3. Sazî, Referans û Mîqdarê binivîse.";
 "primer_multibanco_confirm_button" = "Piştrast bike û bide";
 "primer_multibanco_voucher_instructions" = "Ji kerema xwe dayînê li ATMekê an bi bankeya online bike.";
 "primer_multibanco_voucher_expires" = "Dawî dibe: %@";

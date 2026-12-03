@@ -296,9 +296,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Վճարել Multibanco-ով";
-"primer_multibanco_step_1" = "1. Կստեղծվի վաուչեր՝ վճարման տվյալներով։";
-"primer_multibanco_step_2" = "2. Գնացեք Multibanco բանկոմատ, ընտրեք Multibanco վճարման եղանակը և մուտքագրեք վճարման տվյալները։";
-"primer_multibanco_step_3" = "3. Մուտք գործեք ձեր առցանց բանկային հաշիվ՝ վճարման տվյալներով բանկային փոխանցմամբ վճարելու համար։";
+"primer_multibanco_step_1" = "1. Կստեղծվեն Multibanco հղման համարի վճարման տվյալները։";
+"primer_multibanco_step_2" = "2. Գնացեք Multibanco բանկոմատ կամ մուտք գործեք ձեր բանկային հավելված, ապա ընտրեք «Վճարում ծառայությունների համար»։";
+"primer_multibanco_step_3" = "3. Մուտքագրեք կազմակերպությունը, հղման համարը և գումարը։";
 "primer_multibanco_confirm_button" = "Հաստատել և վճարել";
 "primer_multibanco_voucher_instructions" = "Խնդրում ենք վճարել բանկոմատում կամ առցանց բանկինգի միջոցով։";
 "primer_multibanco_voucher_expires" = "Ժամկետը լրանում է %@";

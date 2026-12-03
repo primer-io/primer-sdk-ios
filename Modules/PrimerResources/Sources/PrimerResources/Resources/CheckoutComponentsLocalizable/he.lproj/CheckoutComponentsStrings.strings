@@ -297,15 +297,15 @@
 "primer_retail_outlets_voucher_copied" = "קוד התשלום הועתק";
 
 // Multibanco
-"primer_multibanco_title" = "שלם באמצעות Multibanco";
-"primer_multibanco_step_1" = "1. ייווצר שובר עם פרטי התשלום.";
-"primer_multibanco_step_2" = "2. גש לכספומט של Multibanco, בחר באמצעי התשלום Multibanco והזן את פרטי התשלום.";
-"primer_multibanco_step_3" = "3. התחבר לחשבון הבנק המקוון שלך כדי לשלם בהעברה בנקאית באמצעות פרטי התשלום.";
+"primer_multibanco_title" = "תשלום באמצעות Multibanco";
+"primer_multibanco_step_1" = "1. פרטי תשלום עבור הפניית Multibanco ייווצרו.";
+"primer_multibanco_step_2" = "2. יש לגשת לכספומט Multibanco או להתחבר לאפליקציית הבנקאות הביתית שלך, ולבחור באפשרות \"שלם עבור שירותים\".";
+"primer_multibanco_step_3" = "3. יש להזין ישות, הפניה וסכום.";
 "primer_multibanco_confirm_button" = "אשר ושלם";
 "primer_multibanco_voucher_instructions" = "יש לבצע את התשלום בכספומט או באמצעות הבנקאות המקוונת.";
 "primer_multibanco_voucher_expires" = "בתוקף עד %@";
 "primer_multibanco_voucher_entity" = "ישות";
-"primer_multibanco_voucher_reference" = "אסמכתה";
+"primer_multibanco_voucher_reference" = "הפנייה";
 "primer_multibanco_voucher_amount" = "סכום";
 "primer_multibanco_voucher_copy" = "העתק את פרטי התשלום";
 "primer_multibanco_voucher_copied" = "פרטי התשלום הועתקו";

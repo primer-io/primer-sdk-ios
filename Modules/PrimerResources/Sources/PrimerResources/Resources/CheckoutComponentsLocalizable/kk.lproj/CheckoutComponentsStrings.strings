@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibanco арқылы төлеу";
-"primer_multibanco_step_1" = "1. Төлем деректері бар ваучер жасалады.";
-"primer_multibanco_step_2" = "2. Multibanco банкоматына барып, Multibanco төлем әдісін таңдаңыз және төлем деректерін енгізіңіз.";
-"primer_multibanco_step_3" = "3. Төлем деректерін пайдаланып, банктік аударыммен төлеу үшін онлайн-банкке кіріңіз.";
+"primer_multibanco_step_1" = "1. Multibanco анықтамалық нөмірі үшін төлем деректері жасалады.";
+"primer_multibanco_step_2" = "2. Multibanco банкоматына барыңыз немесе банк қосымшасына кіріңіз, содан кейін «Қызметтер үшін төлеу» тармағын таңдаңыз.";
+"primer_multibanco_step_3" = "3. Ұйымды, анықтамалық нөмірді және соманы енгізіңіз.";
 "primer_multibanco_confirm_button" = "Растап, төлеу";
 "primer_multibanco_voucher_instructions" = "Төлемді банкоматта немесе онлайн-банкинг арқылы жасаңыз.";
 "primer_multibanco_voucher_expires" = "Мерзімі аяқталады: %@";

@@ -297,14 +297,14 @@
 "primer_retail_outlets_voucher_copied" = "已复制付款码";
 
 // Multibanco
-"primer_multibanco_title" = "使用Multibanco支付";
-"primer_multibanco_step_1" = "1. 将生成一张包含付款信息的凭证。";
-"primer_multibanco_step_2" = "2. 前往Multibanco自动取款机，选择Multibanco支付方式并输入付款信息。";
-"primer_multibanco_step_3" = "3. 登录您的网上银行，使用付款信息通过银行转账付款。";
+"primer_multibanco_title" = "使用Multibanco付款";
+"primer_multibanco_step_1" = "1. 系统将创建Multibanco参考号的付款详情。";
+"primer_multibanco_step_2" = "2. 前往Multibanco自动柜员机或登录您的网上银行应用程序，然后选择“服务付款”。";
+"primer_multibanco_step_3" = "3. 输入实体、参考号和金额。";
 "primer_multibanco_confirm_button" = "确认付款";
 "primer_multibanco_voucher_instructions" = "请在自动取款机或通过网上银行付款。";
-"primer_multibanco_voucher_expires" = "有效期至%@";
-"primer_multibanco_voucher_entity" = "机构";
+"primer_multibanco_voucher_expires" = "有效期至 %@";
+"primer_multibanco_voucher_entity" = "实体";
 "primer_multibanco_voucher_reference" = "参考号";
 "primer_multibanco_voucher_amount" = "金额";
 "primer_multibanco_voucher_copy" = "复制付款信息";

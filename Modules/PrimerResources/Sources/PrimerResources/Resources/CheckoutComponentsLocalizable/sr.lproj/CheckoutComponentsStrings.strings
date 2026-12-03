@@ -297,15 +297,15 @@
 "primer_retail_outlets_voucher_copied" = "Kod za plaćanje je kopiran";
 
 // Multibanco
-"primer_multibanco_title" = "Platite putem Multibanco";
-"primer_multibanco_step_1" = "1. Biće kreiran vaučer sa podacima za plaćanje.";
-"primer_multibanco_step_2" = "2. Idite do Multibanco bankomata, izaberite način plaćanja Multibanco i unesite podatke za plaćanje.";
-"primer_multibanco_step_3" = "3. Prijavite se na onlajn bankarstvo da biste platili bankovnim transferom koristeći podatke za plaćanje.";
+"primer_multibanco_title" = "Platite sa Multibanco";
+"primer_multibanco_step_1" = "1. Biće kreirani detalji plaćanja za Multibanco referencu.";
+"primer_multibanco_step_2" = "2. Idite na Multibanco bankomat ili se prijavite u aplikaciju za kućno bankarstvo, a zatim izaberite „Plati za usluge“.";
+"primer_multibanco_step_3" = "3. Unesite entitet, referencu i iznos.";
 "primer_multibanco_confirm_button" = "Potvrdite plaćanje";
 "primer_multibanco_voucher_instructions" = "Izvršite plaćanje na bankomatu ili putem onlajn bankarstva.";
 "primer_multibanco_voucher_expires" = "Ističe %@";
 "primer_multibanco_voucher_entity" = "Entitet";
-"primer_multibanco_voucher_reference" = "Poziv na broj";
+"primer_multibanco_voucher_reference" = "Referenca";
 "primer_multibanco_voucher_amount" = "Iznos";
 "primer_multibanco_voucher_copy" = "Kopiraj podatke za plaćanje";
 "primer_multibanco_voucher_copied" = "Podaci za plaćanje su kopirani";

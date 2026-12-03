@@ -2291,7 +2291,7 @@ enum CheckoutComponentsStrings {
     "primer_multibanco_step_1",
     tableName: tableName,
     bundle: .primerResources,
-    value: "1. A voucher with payment details will be created.",
+    value: "1. Payment details for a Multibanco Reference will be created.",
     comment: "First of three steps that explain a Multibanco payment"
   )
 
@@ -2299,7 +2299,7 @@ enum CheckoutComponentsStrings {
     "primer_multibanco_step_2",
     tableName: tableName,
     bundle: .primerResources,
-    value: "2. Go to a Multibanco ATM, select the Multibanco payment method and enter the payment details.",
+    value: "2. Go to a Multibanco ATM or login to your home banking app, then select “Pay for Services”.",
     comment: "Second of three steps that explain a Multibanco payment"
   )
 
@@ -2307,7 +2307,7 @@ enum CheckoutComponentsStrings {
     "primer_multibanco_step_3",
     tableName: tableName,
     bundle: .primerResources,
-    value: "3. Login to your online bank account to pay by bank transfer using the payment details.",
+    value: "3. Enter the Entity, Reference and Amount.",
     comment: "Third of three steps that explain a Multibanco payment"
   )
 
@@ -2332,7 +2332,7 @@ enum CheckoutComponentsStrings {
       "primer_multibanco_voucher_expires",
       tableName: tableName,
       bundle: .primerResources,
-      value: "Expires at %@",
+      value: "Expires %@",
       comment: "Multibanco voucher deadline; the placeholder is a formatted date and time"
     )
     return String(format: format, expiresAt)
