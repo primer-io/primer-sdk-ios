@@ -25,12 +25,7 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         interactor = MockProcessFormRedirectPaymentInteractor()
         interactor.shouldCallOnPollingStarted = true
         interactor.shouldHold = true
-        checkoutScope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: CheckoutNavigator())
-        // The scope's own setup ends in `.failure` without a container, so it settles before a test navigates.
-        let settled = Date().addingTimeInterval(2)
-        while checkoutScope.navigationState == .loading, Date() < settled {
-            try await Task.sleep(nanoseconds: 20_000_000)
-        }
+        checkoutScope = try await makeCheckoutScope()
     }
 
     override func tearDown() async throws {
@@ -65,6 +60,34 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
 
         // Then
         XCTAssertTrue(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss)
+    }
+
+    func test_presenter_whileTheShopperApproves_withoutGestures_refusesTheSwipe() async throws {
+        for dismissalMechanism: [DismissalMechanism] in [[.closeButton], []] {
+            // Given
+            let checkoutScope = try await makeCheckoutScope(dismissalMechanism)
+            _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+            // When
+            PrimerCheckoutPresenter.shared.activeNavigator = checkoutScope.checkoutNavigator
+
+            // Then
+            XCTAssertFalse(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss, "\(dismissalMechanism)")
+        }
+    }
+
+    func test_endExternalCompletionWait_withoutGestures_stillStopsTheWait() async throws {
+        for dismissalMechanism: [DismissalMechanism] in [[.closeButton], []] {
+            // Given - the close button and a closed container end the wait through the checkout scope
+            let checkoutScope = try await makeCheckoutScope(dismissalMechanism)
+            _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+            // When
+            let endedWait = checkoutScope.endExternalCompletionWait()
+
+            // Then
+            XCTAssertTrue(endedWait, "\(dismissalMechanism)")
+        }
     }
 
     func test_presenter_beforeTheWait_refusesTheSwipe() async throws {
@@ -126,6 +149,17 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The scope's own setup ends in `.failure` without a container, so it settles before a test navigates.
+    private func makeCheckoutScope(_ dismissalMechanism: [DismissalMechanism] = [.gestures]) async throws -> DefaultCheckoutScope {
+        let settings = PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism))
+        let scope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: settings, navigator: CheckoutNavigator())
+        let settled = Date().addingTimeInterval(2)
+        while scope.navigationState == .loading, Date() < settled {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return scope
+    }
 
     private func endStoppedPoll(of scope: DefaultFormRedirectScope) async throws {
         interactor.executeResult = .failure(PrimerError.cancelled(paymentMethodType: scope.paymentMethodType))

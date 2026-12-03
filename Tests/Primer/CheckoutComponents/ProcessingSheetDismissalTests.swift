@@ -315,6 +315,28 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertFalse(isModal)
     }
 
+    // Without `.gestures` the merchant keeps the swipe off, as the Drop-in does.
+
+    func test_inlineSheet_whileTheShopperApproves_withCloseButtonOnly_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [.closeButton])
+        let host = show(InlineFlowHost(scope: scope))
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_inlineSheet_whileTheShopperApproves_withNoDismissal_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [])
+        let host = show(InlineFlowHost(scope: scope))
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(isModal)
+    }
+
     // The test host never finishes presenting a sheet, so a swipe of the inline sheet cannot run here.
     // What it stops is covered in `FormRedirectExternalCompletionTests`.
 
@@ -339,6 +361,26 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         let isModal = try await presentedSheetIsModal(from: host)
 
         XCTAssertFalse(isModal)
+    }
+
+    func test_modal_whileTheShopperApproves_withCloseButtonOnly_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [.closeButton])
+        let host = show(CheckoutScopeObserver(scope: scope, onCompletion: nil))
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await settledIsModal(host)
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_modal_whileTheShopperApproves_withNoDismissal_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [])
+        let host = show(CheckoutScopeObserver(scope: scope, onCompletion: nil))
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await settledIsModal(host)
+
+        XCTAssertTrue(isModal)
     }
 
     func test_modal_closedWhileTheShopperApproves_stopsTheWaitAndReportsDismissed() async throws {

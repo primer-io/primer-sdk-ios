@@ -285,7 +285,8 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
         onPollingStarted: { [self] in
           Task { @MainActor in
             internalState.status = .awaitingExternalCompletion
-            checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait()
+            // As in the Drop-in, a swipe ends the wait only when the merchant allows swipes.
+            if dismissalMechanism.contains(.gestures) { checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait() }
           }
         }
       )
