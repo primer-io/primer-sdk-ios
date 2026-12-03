@@ -874,6 +874,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if case let .resubmit(scope) = lastPaymentAttempt { scope } else { nil }
   }
 
+  func endExternalCompletionWait() -> Bool {
+    (processingScope as? DefaultFormRedirectScope)?.endExternalCompletionWait() ?? false
+  }
+
   var canRetryPayment: Bool { lastPaymentAttempt != nil }
 
   func trackFlowExit() async {

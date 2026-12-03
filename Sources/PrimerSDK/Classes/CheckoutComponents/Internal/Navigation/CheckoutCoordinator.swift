@@ -12,7 +12,13 @@ import SwiftUI
 @MainActor
 final class CheckoutCoordinator: ObservableObject, LogReporter {
 
-  @Published var navigationStack: [CheckoutRoute] = []
+  @Published var navigationStack: [CheckoutRoute] = [] {
+    // Any navigation leaves the screen of the wait.
+    didSet { isAwaitingExternalCompletion = false }
+  }
+
+  /// The processing screen waits for the shopper to approve in the method's app, where a swipe may end the wait, as in the Drop-in.
+  @Published private(set) var isAwaitingExternalCompletion = false
   /// Apple Pay after authorization or ACH after the mandate completes a payment off the processing screen.
   @Published var isCompletingPayment = false
   /// The presenter's sheet closed while the payment ran on, so the presenter still owes its outcome to the delegate.
@@ -23,6 +29,10 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
 
   var currentRoute: CheckoutRoute {
     navigationStack.last ?? .splash
+  }
+
+  func showExternalCompletionWait() {
+    isAwaitingExternalCompletion = currentRoute == .processing
   }
 
   func navigate(to route: CheckoutRoute) {

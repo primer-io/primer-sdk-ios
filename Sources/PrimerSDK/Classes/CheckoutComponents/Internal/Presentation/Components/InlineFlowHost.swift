@@ -108,10 +108,12 @@ struct InlineFlowHost: View, LogReporter {
   /// cleanly. Modeling this as a coordinator stack-pop double-popped the stack (the screen's back
   /// already pops), which emptied it and left "back" doing nothing.
   /// A payment in flight still ends in success or failure, so swiping its sheet away does not abandon it.
+  /// A wait for the shopper's app ends with the sheet, as in the Drop-in, so that method is left.
   func handleSheetDismiss() {
     // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
     if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
-    scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: !scope.isPaymentInProgress)
+    let endedWait = scope.endExternalCompletionWait()
+    scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: endedWait || !scope.isPaymentInProgress)
   }
 
   /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
@@ -151,8 +153,9 @@ struct InlineFlowHost: View, LogReporter {
 }
 
 /// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. With it, the sheet
-/// stays while the processing runs, and a swipe while the merchant gate waits drops the decision as Back and Close do.
-/// The scope's state is read here because a presented sheet does not pick up later state of the view that presents it.
+/// stays while the processing runs, except while it waits for the shopper's app, and a swipe while the merchant
+/// gate waits drops the decision as Back and Close do. The scope's state is read here because a presented sheet
+/// does not pick up later state of the view that presents it.
 @available(iOS 15.0, *)
 struct PaymentSwipeLock: ViewModifier {
   let scope: (any CheckoutScopeInternal)?
@@ -160,17 +163,25 @@ struct PaymentSwipeLock: ViewModifier {
   /// Inline keeps the swipe while Apple Pay or ACH completes, because its session still gets the outcome.
   var locksWhileCompleting = false
   @State private var isProcessing = false
+  @State private var isAwaitingExternalCompletion = false
   @State private var isCompletingPayment = false
 
   func body(content: Content) -> some View {
     content
       .background(ModalPresentationLock(
-        isLocked: !dismissalMechanism.contains(.gestures) || isProcessing || (locksWhileCompleting && isCompletingPayment)
+        isLocked: !dismissalMechanism.contains(.gestures) || (isProcessing && !isAwaitingExternalCompletion)
+          || (locksWhileCompleting && isCompletingPayment)
       ))
       .task(id: scope.map(ObjectIdentifier.init)) {
         guard let scope else { return }
         for await state in scope.navigationStateStream {
           isProcessing = state == .processing
+        }
+      }
+      .task(id: scope.map(ObjectIdentifier.init)) {
+        guard let scope else { return }
+        for await isAwaiting in scope.checkoutNavigator.checkoutCoordinator.$isAwaitingExternalCompletion.values {
+          isAwaitingExternalCompletion = isAwaiting
         }
       }
       .task(id: scope.map(ObjectIdentifier.init)) {

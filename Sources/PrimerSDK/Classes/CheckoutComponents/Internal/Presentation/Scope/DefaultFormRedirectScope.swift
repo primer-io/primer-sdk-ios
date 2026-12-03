@@ -110,8 +110,16 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
+  /// Also ends the wait for the shopper's app, because `cancelPaymentProcessing()` stops its run and its polling.
   func checkoutDidClose() {
     cancelPaymentProcessing()
+  }
+
+  /// A swipe or a closed checkout ends the wait for the shopper's app, as in the Drop-in. True when one was running.
+  func endExternalCompletionWait() -> Bool {
+    guard internalState.status == .awaitingExternalCompletion else { return false }
+    cancelPaymentProcessing()
+    return true
   }
 
   // MARK: - Field Management
@@ -275,7 +283,10 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
         paymentMethodType: paymentMethodType,
         sessionInfo: sessionInfo,
         onPollingStarted: { [self] in
-          Task { @MainActor in internalState.status = .awaitingExternalCompletion }
+          Task { @MainActor in
+            internalState.status = .awaitingExternalCompletion
+            checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait()
+          }
         }
       )
 

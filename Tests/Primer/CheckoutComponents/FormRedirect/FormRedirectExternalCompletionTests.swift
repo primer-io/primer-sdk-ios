@@ -34,6 +34,7 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        PrimerCheckoutPresenter.shared.activeNavigator = nil
         interactor.release()
         interactor = nil
         checkoutScope = nil
@@ -43,7 +44,7 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
 
     func test_cancel_whilePolling_theStoppedPollDoesNotUndoTheNextPick() async throws {
         // Given
-        let scope = try await startWaiting()
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
         scope.cancel()
         let nextPick = CheckoutNavigationState.paymentMethod(Constants.mbwayPaymentMethodType)
         checkoutScope.updateNavigationState(nextPick)
@@ -55,26 +56,108 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         XCTAssertEqual(checkoutScope.navigationState, nextPick)
     }
 
-    // MARK: - Helpers
+    func test_presenter_whileTheShopperApprovesInTheirApp_allowsTheSwipe() async throws {
+        // Given
+        _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
 
-    private func startWaiting() async throws -> DefaultFormRedirectScope {
-        let scope = DefaultFormRedirectScope(
-            paymentMethodType: Constants.blikPaymentMethodType,
-            checkoutScope: checkoutScope,
-            processPaymentInteractor: interactor
-        )
-        scope.start()
-        scope.updateField(.otpCode, value: Constants.validBlikCode)
-        _ = try await awaitValue(scope.state, matching: { $0.isSubmitEnabled })
-        scope.submit()
-        _ = try await awaitValue(scope.state, matching: { $0.status == .awaitingExternalCompletion })
-        return scope
+        // When
+        PrimerCheckoutPresenter.shared.activeNavigator = checkoutScope.checkoutNavigator
+
+        // Then
+        XCTAssertTrue(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss)
     }
+
+    func test_presenter_beforeTheWait_refusesTheSwipe() async throws {
+        // Given - the payment is created, and polling has not started
+        interactor.shouldCallOnPollingStarted = false
+        _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+        // When
+        PrimerCheckoutPresenter.shared.activeNavigator = checkoutScope.checkoutNavigator
+
+        // Then
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+        XCTAssertFalse(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss)
+    }
+
+    func test_presenter_afterTheWaitEnds_refusesTheSwipeOnTheNextPayment() async throws {
+        // Given - the wait ends in a payment, then another payment starts
+        _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        interactor.release()
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+        checkoutScope.updateNavigationState(.processing)
+
+        // When
+        PrimerCheckoutPresenter.shared.activeNavigator = checkoutScope.checkoutNavigator
+
+        // Then
+        XCTAssertFalse(PrimerCheckoutPresenter.shared.allowsInteractiveDismiss)
+    }
+
+    // A swipe of the inline sheet and a closed modal both end the wait through the checkout scope.
+
+    func test_endExternalCompletionWait_whileWaiting_stopsPollingAndLeavesTheNavigationToTheHost() async throws {
+        // Given
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+        // When
+        let endedWait = checkoutScope.endExternalCompletionWait()
+        try await endStoppedPoll(of: scope)
+
+        // Then
+        XCTAssertTrue(endedWait)
+        XCTAssertEqual(interactor.cancelPollingCallCount, 1)
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+        let status = try await awaitFirst(scope.state).status
+        XCTAssertEqual(status, .ready)
+    }
+
+    func test_endExternalCompletionWait_beforeTheWait_leavesThePaymentRunning() async throws {
+        // Given
+        interactor.shouldCallOnPollingStarted = false
+        _ = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+        // When
+        let endedWait = checkoutScope.endExternalCompletionWait()
+
+        // Then
+        XCTAssertFalse(endedWait)
+        XCTAssertEqual(interactor.cancelPollingCallCount, 0)
+    }
+
+    // MARK: - Helpers
 
     private func endStoppedPoll(of scope: DefaultFormRedirectScope) async throws {
         interactor.executeResult = .failure(PrimerError.cancelled(paymentMethodType: scope.paymentMethodType))
         interactor.release()
         // why: asserting that nothing navigates, so give the ended run time to land
         try await Task.sleep(nanoseconds: 100_000_000)
+    }
+}
+
+@available(iOS 15.0, *)
+extension XCTestCase {
+    /// Pays with BLIK in `checkoutScope` and returns once the interactor runs, or once polling starts when the
+    /// interactor reports it.
+    @MainActor
+    func startBlikWait(
+        in checkoutScope: DefaultCheckoutScope,
+        interactor: MockProcessFormRedirectPaymentInteractor
+    ) async throws -> DefaultFormRedirectScope {
+        let scope = DefaultFormRedirectScope(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            checkoutScope: checkoutScope,
+            processPaymentInteractor: interactor
+        )
+        scope.start()
+        scope.updateField(.otpCode, value: FormRedirectTestData.Constants.validBlikCode)
+        _ = try await awaitValue(scope.state, matching: { $0.isSubmitEnabled })
+        scope.submit()
+        let status: PrimerFormRedirectState.Status = interactor.shouldCallOnPollingStarted ? .awaitingExternalCompletion : .submitting
+        _ = try await awaitValue(scope.state, matching: { $0.status == status })
+        try await withTimeout(2.0) {
+            while interactor.executeCallCount == 0 { await Task.yield() }
+        }
+        return scope
     }
 }

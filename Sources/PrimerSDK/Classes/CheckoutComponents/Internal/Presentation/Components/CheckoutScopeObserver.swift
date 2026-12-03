@@ -31,6 +31,10 @@ struct CheckoutScopeObserver: View, LogReporter {
     // No stack of its own: nested in a host's NavigationStack(path:), one pops the checkout and the next path change crashes.
     makeContentView()
       .background(CheckoutColors.background(tokens: designTokensManager.tokens))
+      .onDisappear {
+        // Closing the checkout ends that wait and reports `.dismissed`. The presenter reports its own dismissal.
+        if scope.endExternalCompletionWait(), bridgeController == nil { onCompletion?(.dismissed) }
+      }
   }
 
   private func makeContentView() -> some View {

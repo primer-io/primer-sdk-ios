@@ -48,6 +48,8 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
   func merchantAbortMessage(for error: PrimerError) -> String?
   /// The payment method whose payment the processing route runs, `nil` for a saved one.
   var processingScope: (any PrimerPaymentMethodScope)? { get }
+  /// Stops a wait for the shopper's app whose screen went away. True when one was running.
+  func endExternalCompletionWait() -> Bool
   /// False when the failure came before any payment attempt, so a retry has nothing to repeat.
   var canRetryPayment: Bool { get }
   func retryPayment()

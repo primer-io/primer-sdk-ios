@@ -266,11 +266,14 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         dismissDirectly { [weak self] in self?.handleCheckoutDismiss(endingSession: sessionId) }
     }
 
-    /// A payment under way cannot be stopped, so the sheet stays until its outcome, as in the Drop-in.
+    /// As in the Drop-in, a payment under way keeps the sheet until its outcome, except its wait for the shopper's app.
     /// A swipe while the merchant gate waits closes the checkout, which drops the decision.
     var allowsInteractiveDismiss: Bool {
-        if case .processing = activeNavigator?.checkoutCoordinator.currentRoute { return false }
-        return activeNavigator?.checkoutCoordinator.isCompletingPayment != true
+        guard let coordinator = activeNavigator?.checkoutCoordinator else { return true }
+        // Apple Pay after authorization and ACH after the mandate complete off the processing screen.
+        if coordinator.isCompletingPayment { return false }
+        guard case .processing = coordinator.currentRoute else { return true }
+        return coordinator.isAwaitingExternalCompletion
     }
 
     /// The shopper swiped the sheet away. UIKit reports this only for interactive dismissal, so the

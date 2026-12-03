@@ -10,8 +10,8 @@ import UIKit
 import XCTest
 
 /// The checkout's sheet follows the merchant's `dismissalMechanism` and keeps the shopper from swiping
-/// away a payment that cannot be stopped. The lock lands on the presented controller, so these tests
-/// present real sheets.
+/// away a payment that cannot be stopped, but not a wait for the shopper's app. The lock lands on the
+/// presented controller, so these tests present real sheets.
 @available(iOS 15.0, *)
 @MainActor
 final class ProcessingSheetDismissalTests: XCTestCase {
@@ -19,8 +19,18 @@ final class ProcessingSheetDismissalTests: XCTestCase {
     private var window: UIWindow?
     private let methodScreen = CheckoutNavigationState.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue)
     private let failure = CheckoutNavigationState.failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil))
+    private var interactor: MockProcessFormRedirectPaymentInteractor!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        interactor = MockProcessFormRedirectPaymentInteractor()
+        interactor.shouldCallOnPollingStarted = true
+        interactor.shouldHold = true
+    }
 
     override func tearDown() async throws {
+        interactor.release()
+        interactor = nil
         window?.rootViewController?.dismiss(animated: false)
         window?.isHidden = true
         window?.rootViewController = nil
@@ -293,6 +303,62 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         return try await presentedSheetIsModal(from: host)
     }
 
+    // MARK: - Waiting for the shopper's app, as the Drop-in's pending screen
+
+    func test_inlineSheet_whileTheShopperApprovesInTheirApp_canBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        let host = show(InlineFlowHost(scope: scope))
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertFalse(isModal)
+    }
+
+    // The test host never finishes presenting a sheet, so a swipe of the inline sheet cannot run here.
+    // What it stops is covered in `FormRedirectExternalCompletionTests`.
+
+    // The modal's root view sets the lock on the controller that hosts it, which the merchant's sheet presents.
+
+    func test_modal_beforeTheWait_cannotBeSwipedAway() async throws {
+        interactor.shouldCallOnPollingStarted = false
+        let scope = try await makeScope()
+        let host = showModal(scope)
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_modal_whileTheShopperApprovesInTheirApp_canBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        let host = showModal(scope)
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertFalse(isModal)
+    }
+
+    func test_modal_closedWhileTheShopperApproves_stopsTheWaitAndReportsDismissed() async throws {
+        // Given
+        var outcomes: [PrimerCheckoutState] = []
+        let scope = try await makeScope()
+        _ = show(CheckoutScopeObserver(scope: scope) { outcomes.append($0) })
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+        // why: the view reads the scope's state asynchronously
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        // When
+        window?.rootViewController = UIViewController()
+
+        // Then
+        let stoppedPolls = try await stoppedPollCount()
+        XCTAssertEqual(stoppedPolls, 1)
+        XCTAssertEqual(outcomes, [.dismissed])
+    }
+
     /// The scope's own setup ends in `.failure` without a container, so it settles before a test sets its state.
     private func makeScope(dismissalMechanism: [DismissalMechanism] = [.gestures]) async throws -> DefaultCheckoutScope {
         let scope = DefaultCheckoutScope(
@@ -356,14 +422,22 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         return sheet
     }
 
-    private func settledModality(of sheet: UIViewController) async throws -> Bool {
+    private func stoppedPollCount() async throws -> Int {
+        let stopped = Date().addingTimeInterval(2)
+        while interactor.cancelPollingCallCount == 0, Date() < stopped {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return interactor.cancelPollingCallCount
+    }
+
+    private func settledModality(of controller: UIViewController) async throws -> Bool {
         let settled = Date().addingTimeInterval(1.5)
-        while !sheet.isModalInPresentation, Date() < settled {
+        while !controller.isModalInPresentation, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         // A value that flips back would let the shopper swipe after all.
         try await Task.sleep(nanoseconds: 500_000_000)
-        return sheet.isModalInPresentation
+        return controller.isModalInPresentation
     }
 }
 
