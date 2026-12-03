@@ -583,6 +583,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
     // As in the Drop-in, the merchant decides on a still screen, before the method's own sheet opens.
     launchGate = Task { [self] in
+      if let adyenKlarna = scope as? DefaultAdyenKlarnaScope, await !adyenKlarna.hasSingleOption() {
+        guard !Task.isCancelled else { return }
+        launchGate = nil
+        return open(method)
+      }
       var failure: Error?
       do { try await invokeBeforePaymentCreate(paymentMethodType: method.type) } catch { failure = error }
       guard !Task.isCancelled else { return }
@@ -609,10 +614,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     updateNavigationState(.paymentMethod(method.type))
   }
 
-  /// PayPal, web redirects and an Apple Pay that can pay open their own sheet the moment they are picked.
+  /// PayPal, web redirects, QR codes and an Apple Pay that can pay start paying the moment they are picked.
+  /// Adyen Klarna does so only with a single option, which the launch gate fetches first.
   private func launchesOnSelection(_ scope: any PrimerPaymentMethodScope) -> Bool {
     switch scope {
-    case is DefaultPayPalScope, is DefaultWebRedirectScope: true
+    case is DefaultPayPalScope, is DefaultWebRedirectScope, is DefaultQRCodeScope, is DefaultAdyenKlarnaScope: true
     case let applePay as DefaultApplePayScope: applePay.isPresentable
     default: false
     }

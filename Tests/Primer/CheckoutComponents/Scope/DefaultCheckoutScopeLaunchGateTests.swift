@@ -9,7 +9,7 @@
 @testable import PrimerSDK
 import XCTest
 
-/// PayPal, Apple Pay and web redirects open their own sheet on selection, so the merchant gate runs before the method opens.
+/// PayPal, Apple Pay, web redirects, QR codes and a single-option Adyen Klarna pay on selection, so the merchant gate runs before the method opens.
 @available(iOS 15.0, *)
 @MainActor
 final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
@@ -98,6 +98,59 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
 
         XCTAssertEqual(sut.navigationState, .paymentMethod(applePay.type))
         XCTAssertEqual(gate.askCount, 0)
+    }
+
+    func test_selectingAQRCodeMethod_asksTheMerchantBeforeItOpens() async {
+        let payNow = InternalPaymentMethod(id: "paynow", type: PrimerPaymentMethodType.xfersPayNow.rawValue, name: "PayNow")
+        let interactor = MockProcessQRCodePaymentInteractor()
+        sut.paymentMethodScopeCache[payNow.type] = DefaultQRCodeScope(checkoutScope: sut, interactor: interactor, paymentMethodType: payNow.type)
+
+        sut.handlePaymentMethodSelection(payNow)
+        await waitUntil { self.gate.decide != nil }
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertEqual(interactor.startPaymentCallCount, 0)
+
+        gate.decide?(.continuePaymentCreation())
+        await waitUntil { interactor.startPaymentCallCount == 1 }
+        XCTAssertEqual(gate.askCount, 1)
+    }
+
+    func test_selectingAdyenKlarnaWithOneOption_asksTheMerchantBeforeItOpens() async {
+        let interactor = MockProcessAdyenKlarnaPaymentInteractor()
+        interactor.fetchPaymentOptionsResult = .success([AdyenKlarnaPaymentOption(id: "pay_now", name: "Pay Now")])
+        let adyenKlarna = makeAdyenKlarna(interactor: interactor).method
+
+        sut.handlePaymentMethodSelection(adyenKlarna)
+        await waitUntil { self.gate.decide != nil }
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertEqual(interactor.executeCallCount, 0)
+
+        gate.decide?(.continuePaymentCreation())
+        await waitUntil { interactor.executeCallCount == 1 }
+        XCTAssertEqual(gate.askCount, 1)
+        XCTAssertEqual(interactor.fetchPaymentOptionsCallCount, 1)
+    }
+
+    // The shopper's option pick is the pay tap, so the merchant is asked after it, once.
+    func test_selectingAdyenKlarnaWithSeveralOptions_opensItAndAsksOnceAfterThePick() async throws {
+        let interactor = MockProcessAdyenKlarnaPaymentInteractor()
+        let option = AdyenKlarnaPaymentOption(id: "pay_now", name: "Pay Now")
+        interactor.fetchPaymentOptionsResult = .success([AdyenKlarnaPaymentOption(id: "pay_later", name: "Pay Later"), option])
+        let (adyenKlarna, scope) = makeAdyenKlarna(interactor: interactor)
+        gate.answer = .continuePaymentCreation()
+
+        sut.handlePaymentMethodSelection(adyenKlarna)
+        _ = try await awaitValue(scope.state, matching: { $0.status == .optionSelection })
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(adyenKlarna.type))
+        XCTAssertEqual(gate.askCount, 0)
+
+        scope.selectOption(option)
+        await waitUntil { interactor.executeCallCount == 1 }
+        XCTAssertEqual(gate.askCount, 1)
+        XCTAssertEqual(interactor.fetchPaymentOptionsCallCount, 1)
     }
 
     func test_selectingAWebRedirectWithoutAGate_opensItAtOnce() {
@@ -261,6 +314,13 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         )
         sut.paymentMethodScopeCache[applePay.type] = scope
         return scope
+    }
+
+    private func makeAdyenKlarna(interactor: MockProcessAdyenKlarnaPaymentInteractor) -> (method: InternalPaymentMethod, scope: DefaultAdyenKlarnaScope) {
+        let method = InternalPaymentMethod(id: "adyen-klarna", type: PrimerPaymentMethodType.adyenKlarna.rawValue, name: "Klarna")
+        let scope = DefaultAdyenKlarnaScope(checkoutScope: sut, interactor: interactor)
+        sut.paymentMethodScopeCache[method.type] = scope
+        return (method, scope)
     }
 
     private func waitForErrorScreen(file: StaticString = #filePath, line: UInt = #line) async {

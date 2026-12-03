@@ -49,6 +49,8 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
 
     private var paymentTask: Task<Void, Never>?
     private var hasStarted = false
+    /// Fetched before the method opens, so `start()` does not fetch them again.
+    private var prefetchedOptions: [AdyenKlarnaPaymentOption]?
 
     init(
         paymentMethodType: String = PrimerPaymentMethodType.adyenKlarna.rawValue,
@@ -86,6 +88,13 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
 
     func prepareForReentry() {
         hasStarted = false
+        prefetchedOptions = nil
+    }
+
+    /// With a single option, opening the method pays at once, so the checkout asks the merchant before it opens.
+    func hasSingleOption() async -> Bool {
+        prefetchedOptions = try? await interactor.fetchPaymentOptions()
+        return prefetchedOptions?.count == 1
     }
 
     func selectOption(_ option: AdyenKlarnaPaymentOption) {
@@ -119,7 +128,7 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
         internalState.status = .loading
 
         do {
-            let options = try await interactor.fetchPaymentOptions()
+            let options = try await paymentOptions()
 
             guard !options.isEmpty else {
                 let error = PrimerError.invalidValue(
@@ -150,6 +159,12 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
             internalState.status = .failure(extractUserFriendlyErrorMessage(from: error))
             checkoutScope?.handlePaymentError(primerError)
         }
+    }
+
+    private func paymentOptions() async throws -> [AdyenKlarnaPaymentOption] {
+        defer { prefetchedOptions = nil }
+        if let prefetchedOptions { return prefetchedOptions }
+        return try await interactor.fetchPaymentOptions()
     }
 
     private func performPayment() async {
