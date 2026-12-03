@@ -49,7 +49,8 @@ private struct CustomResultScreensContent: View {
     }
 
     var body: some View {
-        Group {
+        // Not a Group: it gives each branch its own session modifier, and a branch swap cancels the session.
+        ZStack {
             switch outcome {
             case let .success(result):
                 CustomSuccessScreen(result: result)
