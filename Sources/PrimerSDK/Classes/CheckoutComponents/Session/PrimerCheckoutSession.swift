@@ -72,6 +72,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   let navigator = CheckoutNavigator()
   let presentationContext: PresentationContext = .fromPaymentSelection
   var initializer: CheckoutSDKInitializer?
+  /// The backend the initializer of each `start()` uses; tests hold it to act mid-initialization.
+  var configurationModule: PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding = PrimerAPIConfigurationModule()
   private(set) var checkoutScope: DefaultCheckoutScope?
   private var sessionCache: [String: AnyObject] = [:]
   private var isRefreshing = false
@@ -134,16 +136,33 @@ public final class PrimerCheckoutSession: ObservableObject {
       primerTheme: theme,
       navigator: navigator,
       presentationContext: presentationContext,
-      isInlineFlow: true
+      isInlineFlow: true,
+      configurationModule: configurationModule
     )
     self.initializer = initializer
 
     do {
       let scope = try await initializer.initialize().checkoutScope
+      guard isCurrent(initializer) else { return await discard(initializer, scope: scope) }
       await observeCheckoutState(scope)
     } catch {
+      guard isCurrent(initializer) else { return await discard(initializer) }
       complete(with: .failure(error as? PrimerError ?? .underlyingErrors(errors: [error])))
     }
+  }
+
+  /// `cancel()`, a newer `start()` or the caller's cancellation can arrive while `initialize()` runs.
+  private func isCurrent(_ initializer: CheckoutSDKInitializer) -> Bool {
+    self.initializer === initializer && !Task.isCancelled
+  }
+
+  /// Drops what a stopped `start()` built, without an outcome. A newer `start()` owns the container.
+  private func discard(_ initializer: CheckoutSDKInitializer, scope: DefaultCheckoutScope? = nil) async {
+    scope?.onDismiss()
+    guard self.initializer == nil || self.initializer === initializer else { return }
+    self.initializer = nil
+    // `configure()` can install the container after `cancel()` cleared it.
+    await DIContainer.clearContainer()
   }
 
   /// Wires the checkout scope and forwards its lifecycle: `.ready` flips `phase`, `.failure` is

@@ -1,0 +1,184 @@
+//
+//  PrimerCheckoutSessionStartTests.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+@_spi(PrimerInternal) @testable import PrimerCore
+@_spi(PrimerInternal) @testable import PrimerFoundation
+@_spi(PrimerInternal) @testable import PrimerNetworking
+@testable import PrimerSDK
+import XCTest
+
+/// `start()` with the real initializer, against a backend setup the test holds open.
+@available(iOS 15.0, *)
+@MainActor
+final class PrimerCheckoutSessionStartTests: XCTestCase {
+
+  private var completions: [PrimerCheckoutState] = []
+
+  override func setUp() async throws {
+    try await super.setUp()
+    await ContainerTestHelpers.resetSharedContainer()
+  }
+
+  override func tearDown() async throws {
+    await ContainerTestHelpers.resetSharedContainer()
+    SDKSessionHelper.tearDown()
+    PrimerDelegateProxy.clientSessionObserver = nil
+    PrimerInternal.shared.checkoutSessionId = nil
+    PrimerInternal.shared.sdkIntegrationType = nil
+    PrimerInternal.shared.intent = nil
+    completions = []
+    try await super.tearDown()
+  }
+
+  func test_cancel_whileInitializing_discardsWhatInitializeBuilt() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let start = try await startHeld(sut, by: gate)
+
+    // When
+    sut.cancel()
+    gate.finishSetup()
+    await start.value
+
+    // Then
+    assertDiscarded(sut)
+  }
+
+  func test_cancel_whileInitializing_dropsTheInitializeFailure() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let start = try await startHeld(sut, by: gate)
+
+    // When
+    sut.cancel()
+    gate.finishSetup(throwing: TestError.networkFailure)
+    await start.value
+
+    // Then
+    assertDiscarded(sut)
+  }
+
+  func test_startTaskCancelled_whileInitializing_discardsWhatInitializeBuilt() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let start = try await startHeld(sut, by: gate)
+
+    // When: the held setup ends with the task and succeeds.
+    start.cancel()
+    await start.value
+
+    // Then
+    assertDiscarded(sut)
+  }
+
+  func test_restart_keepsItsSession_whenTheCancelledInitializeReturnsLate() async throws {
+    // Given: a card on the configuration, so the restart reaches `.ready`.
+    SDKSessionHelper.setUp()
+    let firstGate = HeldConfigurationModule()
+    let secondGate = HeldConfigurationModule()
+    let sut = makeSession()
+    let first = try await startHeld(sut, by: firstGate)
+    sut.cancel()
+    let second = try await startHeld(sut, by: secondGate)
+    secondGate.finishSetup()
+    try await withTimeout(3) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    let restartedScope = sut.checkoutScope
+
+    // When
+    firstGate.finishSetup()
+    let firstReturned = expectation(description: "first start returned")
+    Task {
+      await first.value
+      firstReturned.fulfill()
+    }
+    await fulfillment(of: [firstReturned], timeout: 3)
+
+    // Then
+    XCTAssertEqual(sut.phase, .ready)
+    XCTAssertNotNil(restartedScope)
+    XCTAssertTrue(sut.checkoutScope === restartedScope)
+    XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === sut)
+    XCTAssertNotNil(DIContainer.currentSync)
+    XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
+
+    second.cancel()
+    sut.cancel()
+    await second.value
+  }
+
+  private func makeSession() -> PrimerCheckoutSession {
+    let sut = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
+    sut.setCompletionHandler { [unowned self] in completions.append($0) }
+    return sut
+  }
+
+  /// Starts `sut` and returns once its `initialize()` waits on `gate`.
+  private func startHeld(_ sut: PrimerCheckoutSession, by gate: HeldConfigurationModule) async throws -> Task<Void, Never> {
+    sut.configurationModule = gate
+    let task = Task { await sut.start() }
+    try await withTimeout(3) { await gate.waitForSetup() }
+    return task
+  }
+
+  private func assertDiscarded(_ sut: PrimerCheckoutSession, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertEqual(sut.phase, .initializing, file: file, line: line)
+    XCTAssertNil(sut.checkoutScope, file: file, line: line)
+    XCTAssertNil(sut.initializer, file: file, line: line)
+    XCTAssertNil(PrimerDelegateProxy.clientSessionObserver, file: file, line: line)
+    XCTAssertNil(DIContainer.currentSync, file: file, line: line)
+    XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)", file: file, line: line)
+  }
+}
+
+/// Holds `setupSession` until the test finishes it, so the test can act while `initialize()` runs.
+private final class HeldConfigurationModule: PrimerAPIConfigurationModuleProtocol, AnalyticsSessionConfigProviding {
+  static var apiClient: PrimerAPIClientProtocol?
+  static var clientToken: JWTToken?
+  static var decodedJWTToken: DecodedJWTToken?
+  static var apiConfiguration: PrimerAPIConfiguration?
+
+  private let (setups, setupStarted) = AsyncStream.makeStream(of: Void.self)
+  private let (answers, answer) = AsyncStream.makeStream(of: Error?.self)
+
+  static func resetSession() {}
+
+  func waitForSetup() async {
+    for await _ in setups { return }
+  }
+
+  func finishSetup(throwing error: Error? = nil) {
+    answer.yield(error)
+  }
+
+  func setupSession(
+    forClientToken clientToken: String,
+    requestDisplayMetadata: Bool,
+    requestClientTokenValidation: Bool,
+    requestVaultedPaymentMethods: Bool
+  ) async throws {
+    setupStarted.yield()
+    // A cancelled task stops waiting and the setup succeeds.
+    for await error in answers {
+      if let error { throw error }
+      return
+    }
+  }
+
+  func updateSession(withActions actionsRequest: ClientSessionUpdateRequest) async throws {}
+
+  func refreshSession() async throws {}
+
+  func storeRequiredActionClientToken(_ newClientToken: String) async throws {}
+
+  func makeAnalyticsSessionConfig(checkoutSessionId: String, clientToken: String, sdkVersion: String) -> AnalyticsSessionConfig? {
+    nil
+  }
+}
