@@ -35,7 +35,7 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
     self.settings = settings
   }
 
-  func startPayment(paymentMethodType: String) async throws -> QRCodePaymentData {
+  func startPayment(paymentMethodType: String) async throws -> CreatedPayment<QRCodePaymentData> {
     guard let paymentMethodConfig = findPaymentMethodConfig(for: paymentMethodType),
       let configId = paymentMethodConfig.id
     else {
@@ -81,14 +81,15 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
       throw error
     }
 
+    // Without a required action the backend has finished the payment, so there is no QR code, as in Drop-in.
     guard let requiredAction = paymentResponse.requiredAction else {
-      let error = PrimerError.invalidValue(
-        key: "requiredAction",
-        value: nil,
-        reason: "Payment response missing required action for QR code flow"
-      )
-      ErrorHandler.handle(error: error)
-      throw error
+      return .completed(PaymentResult(
+        paymentId: paymentId,
+        status: PaymentStatus(from: paymentResponse.status),
+        amount: paymentResponse.amount,
+        currencyCode: paymentResponse.currencyCode,
+        paymentMethodType: paymentMethodType
+      ))
     }
 
     try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
@@ -121,11 +122,11 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
 
     let qrCodeImageData = try await convertQRCodeToImageData(qrCodeString)
 
-    return QRCodePaymentData(
+    return .requiresAction(QRCodePaymentData(
       qrCodeImageData: qrCodeImageData,
       statusUrl: statusUrl,
       paymentId: paymentId
-    )
+    ))
   }
 
   func pollForCompletion(statusUrl: URL) async throws -> String {

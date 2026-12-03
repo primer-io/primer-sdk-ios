@@ -108,14 +108,18 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
 
       // No SUBMITTED: the shopper pays outside the SDK, so only the outcome is seen.
       await analyticsInteractor?.trackProcessingStarted(paymentMethodType)
-      let paymentData = try await interactor.startPayment()
-      internalState.qrCodeImageData = paymentData.qrCodeImageData
-      internalState.status = .displaying
-
-      let result = try await interactor.pollAndComplete(
-        statusUrl: paymentData.statusUrl,
-        paymentId: paymentData.paymentId
-      )
+      let result: PaymentResult
+      switch try await interactor.startPayment() {
+      case let .requiresAction(paymentData):
+        internalState.qrCodeImageData = paymentData.qrCodeImageData
+        internalState.status = .displaying
+        result = try await interactor.pollAndComplete(
+          statusUrl: paymentData.statusUrl,
+          paymentId: paymentData.paymentId
+        )
+      case let .completed(created):
+        result = created
+      }
 
       internalState.status = .success
       checkoutScope?.handlePaymentSuccess(result)

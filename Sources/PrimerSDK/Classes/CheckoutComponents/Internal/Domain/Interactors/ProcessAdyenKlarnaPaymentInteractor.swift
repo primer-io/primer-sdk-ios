@@ -66,10 +66,13 @@ final class ProcessAdyenKlarnaPaymentInteractorImpl: ProcessAdyenKlarnaPaymentIn
         paymentMethodType: selectedOption.name
       )
 
-      let payment = try await repository.tokenize(
-        paymentMethodType: paymentMethodType,
-        sessionInfo: sessionInfo
-      )
+      let payment: RedirectPayment
+      switch try await repository.tokenize(paymentMethodType: paymentMethodType, sessionInfo: sessionInfo) {
+      case let .requiresAction(redirect):
+        payment = redirect
+      case let .completed(result):
+        return result
+      }
 
       await analytics?.trackRedirectToThirdParty(paymentMethodType, destination: payment.redirectUrl, paymentId: payment.paymentId)
       _ = try await repository.openWebAuthentication(
