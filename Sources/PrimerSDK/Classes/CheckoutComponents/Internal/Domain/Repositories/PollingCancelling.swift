@@ -7,4 +7,11 @@
 @available(iOS 15.0, *)
 protocol PollingCancelling {
     func cancelPolling(paymentMethodType: String)
+    /// Called when a new attempt starts, so a cancel from an earlier one does not stop it.
+    func resetCancellation()
+}
+
+@available(iOS 15.0, *)
+extension PollingCancelling {
+    func resetCancellation() {}
 }

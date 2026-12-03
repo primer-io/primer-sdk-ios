@@ -52,7 +52,8 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
     }
 
     func createPayment() async throws -> IPay88Payment {
-        isCancelled = false
+        // A checkout closed while the payment was starting must not get one.
+        guard !isCancelled else { throw PrimerError.cancelled(paymentMethodType: Self.paymentMethodType) }
         guard let config = PrimerAPIConfiguration.current?.paymentMethods?.first(where: { $0.type == Self.paymentMethodType }),
               let configId = config.id
         else { throw handled(primerError: .invalidValue(key: "configuration.id")) }
@@ -110,6 +111,10 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
         isCancelled = true
         pollingModule?.cancel(withError: .cancelled(paymentMethodType: paymentMethodType))
         Task { @MainActor [presenter] in presenter?.dismiss() }
+    }
+
+    func resetCancellation() {
+        isCancelled = false
     }
 
     func resumePayment(resumeToken: String) async throws -> PaymentResult {

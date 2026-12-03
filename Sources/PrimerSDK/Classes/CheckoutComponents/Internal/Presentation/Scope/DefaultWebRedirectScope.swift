@@ -90,6 +90,7 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
 
     func submit() {
         guard paymentTask == nil else { return }
+        repository?.resetCancellation()
         paymentTask = Task {
             await performPayment()
             paymentTask = nil

@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+@_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @_spi(PrimerInternal) @testable import PrimerNetworking
 @testable import PrimerSDK
@@ -178,14 +179,60 @@ final class IPay88RepositoryImplTests: XCTestCase {
         XCTAssertTrue(presented.isEmpty)
     }
 
-    func test_createPayment_afterACancel_opensThePageAgain() async throws {
+    func test_createPayment_afterACancel_failsBeforeTokenizing() async throws {
+        var tokenized = false
+        tokenizationService.onTokenize = { _ in
+            tokenized = true
+            return .success(IPay88TestData.tokenData)
+        }
+        sut.cancelPolling(paymentMethodType: IPay88TestData.type)
+
+        let error = await primerError { _ = try await self.sut.createPayment() }
+
+        guard case .cancelled = error else { return XCTFail("Expected cancelled, got \(String(describing: error))") }
+        XCTAssertFalse(tokenized)
+    }
+
+    func test_resetCancellation_afterACancel_opensThePageAgain() async throws {
         sut.cancelPolling(paymentMethodType: IPay88TestData.type)
         await setPageResult(.completed)
 
+        sut.resetCancellation()
         let payment = try await sut.createPayment()
         let resumeToken = try await sut.showPaymentPage(for: payment)
 
         XCTAssertEqual(resumeToken, StubPollable.resumeToken)
+    }
+
+    @MainActor
+    func test_closeBeforeThePaymentIsCreated_neverOpensThePage() async throws {
+        var tokenized = false
+        tokenizationService.onTokenize = { _ in
+            tokenized = true
+            return .success(IPay88TestData.tokenData)
+        }
+        let actions = MockClientSessionActionsModule()
+        let (scope, checkoutScope) = await makeScope(actions)
+        // The checkout closes while the method is being selected, before the payment exists.
+        actions.onSelectPaymentMethod = { await scope.checkoutDidClose() }
+
+        scope.start()
+        await waitUntil { checkoutScope.navigationState == .paymentMethodSelection }
+
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+        XCTAssertFalse(tokenized)
+        XCTAssertTrue(presenter.presentedRequests.isEmpty)
+    }
+
+    @MainActor
+    func test_newAttemptAfterAClose_opensThePage() async throws {
+        let (scope, _) = await makeScope(MockClientSessionActionsModule())
+        scope.checkoutDidClose()
+
+        scope.submit()
+        await waitUntil { !self.presenter.presentedRequests.isEmpty }
+
+        XCTAssertEqual(presenter.presentedRequests.count, 1)
     }
 
     func test_showPaymentPage_withoutTheModule_failsWithMissingSDK() async throws {
@@ -228,6 +275,30 @@ final class IPay88RepositoryImplTests: XCTestCase {
                 PollingModule(url: url, pollable: pollable!, token: PrimerAPIConfigurationModule.decodedJWTToken)
             }
         )
+    }
+
+    /// The web-redirect scope the iPay88 method builds, paying through `sut`.
+    @MainActor
+    private func makeScope(_ actions: MockClientSessionActionsModule) async -> (DefaultWebRedirectScope, DefaultCheckoutScope) {
+        await ContainerTestHelpers.resetSharedContainer()
+        let checkoutScope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: CheckoutNavigator())
+        // Without a container the scope's own setup ends in `.failure`; wait so it cannot overwrite the navigation read later.
+        await waitUntil { if case .failure = checkoutScope.navigationState { true } else { false } }
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: IPay88TestData.type,
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: ProcessIPay88PaymentInteractorImpl(repository: sut) { actions },
+            repository: sut
+        )
+        return (scope, checkoutScope)
+    }
+
+    @MainActor
+    private func waitUntil(_ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(2)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
     }
 
     @MainActor
