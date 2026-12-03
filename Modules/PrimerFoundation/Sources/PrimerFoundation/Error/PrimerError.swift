@@ -340,7 +340,7 @@ public enum PrimerError: PrimerErrorProtocol {
         case let .paymentMethodSetupEnded(paymentMethodType, reason, _):
             return "The \(paymentMethodType) payment method setup ended: \(reason)"
         case let .stripeError(_, message, _):
-            return "Stripe wrapper SDK encountered an error: \(String(describing: message))"
+            return "Stripe wrapper SDK encountered an error: \(message ?? "nil")"
         case .unableToPresentApplePay:
             return "Unable to present Apple Pay"
         case .applePayNoCardsInWallet:
