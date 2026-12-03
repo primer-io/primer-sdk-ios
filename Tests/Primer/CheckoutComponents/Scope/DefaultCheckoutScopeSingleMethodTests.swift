@@ -75,6 +75,18 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         XCTAssertTrue(sut.canRetryPayment)
     }
 
+    // Without the init screen the sheet would stay empty while the merchant decides, so the launch reports loading.
+    func test_launch_withOnlyAWebRedirectMethodAndAGate_reportsLoadingUntilTheMerchantAnswers() async throws {
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut = try await makeSettledScope(paymentMethods: [ideal]) { _, decisionHandler in decide = decisionHandler }
+        await waitUntil { decide != nil }
+        XCTAssertTrue(sut.isLaunchingPaymentMethod)
+
+        decide?(.abortPaymentCreation())
+        await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
+        XCTAssertFalse(sut.isLaunchingPaymentMethod)
+    }
+
     private func makeSettledScope(
         paymentMethods: [PrimerPaymentMethod],
         isInlineFlow: Bool = false,

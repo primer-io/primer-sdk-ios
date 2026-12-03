@@ -184,6 +184,10 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     checkoutScope?.onDismiss()
   }
 
+  func setLoading(_ isLoading: Bool) {
+    internalState.isLoading = isLoading
+  }
+
   // MARK: - Vault Payment
 
   func payWithVaultedPaymentMethod() async {

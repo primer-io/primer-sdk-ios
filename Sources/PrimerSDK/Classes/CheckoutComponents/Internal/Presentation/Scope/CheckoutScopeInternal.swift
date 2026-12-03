@@ -17,6 +17,8 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
   var navigationStateStream: AsyncStream<CheckoutNavigationState> { get }
   /// True while the merchant's `onBeforePaymentCreate` handler has not answered.
   var isAwaitingPaymentDecisionStream: AsyncStream<Bool> { get }
+  /// True while a picked method that pays once opened waits for the merchant before it opens.
+  var isLaunchingPaymentMethodStream: AsyncStream<Bool> { get }
   var currentNavigationState: CheckoutNavigationState { get }
   var currentState: PrimerCheckoutState { get }
 

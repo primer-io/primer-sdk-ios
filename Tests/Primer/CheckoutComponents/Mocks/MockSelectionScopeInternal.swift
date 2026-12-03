@@ -58,6 +58,7 @@ final class MockSelectionScopeInternal: PaymentMethodSelectionScopeInternal {
   func showOtherWaysToPay() { showOtherWaysCalled = true }
   func syncSelectedVaultedPaymentMethod() {}
   func collapsePaymentMethods() {}
+  func setLoading(_ isLoading: Bool) {}
   func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
     selectedVaulted = method
   }

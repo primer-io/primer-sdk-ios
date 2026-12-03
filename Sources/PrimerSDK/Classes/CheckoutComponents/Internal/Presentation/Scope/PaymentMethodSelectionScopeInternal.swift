@@ -19,6 +19,8 @@ protocol PaymentMethodSelectionScopeInternal: PrimerPaymentMethodSelectionScope 
 
   func syncSelectedVaultedPaymentMethod()
   func collapsePaymentMethods()
+  /// Shows the list as loading while the merchant decides on a method picked from it.
+  func setLoading(_ isLoading: Bool)
   func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod)
   func deleteVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) async throws
 }

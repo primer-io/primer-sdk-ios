@@ -17,6 +17,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   @Published private(set) var isAwaitingPaymentDecision = false {
     didSet { navigator.isAwaitingPaymentDecision = isAwaitingPaymentDecision }
   }
+  /// True from the pick of a method that pays once opened until it opens, fails or is left.
+  @Published private(set) var isLaunchingPaymentMethod = false
   /// How long the merchant may take to answer `onBeforePaymentCreate` before the SDK warns, in nanoseconds.
   var paymentDecisionWarningDelay: UInt64 = 5_000_000_000
 
@@ -51,6 +53,21 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     AsyncStream { continuation in
       let task = Task { [self] in
         for await value in $isAwaitingPaymentDecision.values {
+          continuation.yield(value)
+        }
+        continuation.finish()
+      }
+
+      continuation.onTermination = { _ in
+        task.cancel()
+      }
+    }
+  }
+
+  var isLaunchingPaymentMethodStream: AsyncStream<Bool> {
+    AsyncStream { continuation in
+      let task = Task { [self] in
+        for await value in $isLaunchingPaymentMethod.values {
           continuation.yield(value)
         }
         continuation.finish()
@@ -144,7 +161,13 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var merchantAbort: (diagnosticsId: String, message: String)?
   private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
-  private var launchGate: Task<Void, Never>?
+  private var launchGate: Task<Void, Never>? {
+    didSet {
+      isLaunchingPaymentMethod = launchGate != nil
+      // As the Drop-in's loading screen, the list shows the wait and takes no new taps.
+      cachedPaymentMethodSelection?.setLoading(isLaunchingPaymentMethod)
+    }
+  }
   /// The method screen the merchant approved at selection, so its payment does not ask again.
   private var approvedLaunch: CheckoutNavigationState?
   private var navigationObservationTask: Task<Void, Never>?

@@ -54,9 +54,7 @@ struct FlowScreenFactory: LogReporter {
     if scope.isInitScreenEnabled {
       SplashScreen()
     } else {
-      EmptyView().onAppear {
-        logger.debug(message: "[CheckoutComponents] Init screen disabled - skipping loading view")
-      }
+      LaunchLoadingView(scope: scope)
     }
   }
 
@@ -183,6 +181,24 @@ struct FlowScreenFactory: LogReporter {
       logger.info(message: "Checkout dismissed, calling completion callback")
       Task { @MainActor in
         onCompletion?(.dismissed)
+      }
+    }
+  }
+}
+
+/// Without the init screen, the only payment method still shows loading while the merchant decides, not an empty sheet.
+@available(iOS 15.0, *)
+private struct LaunchLoadingView: View {
+  let scope: any CheckoutScopeInternal
+  @State private var isLaunching = false
+
+  var body: some View {
+    ZStack {
+      if isLaunching { SplashScreen() }
+    }
+    .task {
+      for await value in scope.isLaunchingPaymentMethodStream {
+        isLaunching = value
       }
     }
   }

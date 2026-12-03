@@ -82,6 +82,7 @@ final class PrimerSelectionSessionTests: XCTestCase {
 
     func syncSelectedVaultedPaymentMethod() {}
     func collapsePaymentMethods() {}
+    func setLoading(_ isLoading: Bool) {}
     func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
       selectedVaulted = method
     }

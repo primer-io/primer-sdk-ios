@@ -218,6 +218,78 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         XCTAssertEqual(gate.askCount, 2)
     }
 
+    // As the Drop-in's loading screen: the list shows the wait and takes no taps until the merchant answers.
+    func test_theListShowsLoadingUntilTheMerchantContinues() async {
+        let selection = sut.paymentMethodSelectionInternal
+        webRedirect.shouldHold = true
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { self.gate.decide != nil }
+        XCTAssertTrue(selection.currentState.isLoading)
+
+        gate.decide?(.continuePaymentCreation())
+        await waitUntil { self.webRedirect.executeCallCount == 1 }
+        XCTAssertFalse(selection.currentState.isLoading)
+    }
+
+    func test_theListShowsLoadingWhileAdyenKlarnaFetchesItsOptions() async {
+        let selection = sut.paymentMethodSelectionInternal
+        let interactor = MockProcessAdyenKlarnaPaymentInteractor()
+        interactor.holdsFetch = true
+        let adyenKlarna = makeAdyenKlarna(interactor: interactor).method
+
+        sut.handlePaymentMethodSelection(adyenKlarna)
+        await waitUntil { interactor.fetchPaymentOptionsCallCount == 1 }
+
+        XCTAssertTrue(selection.currentState.isLoading)
+        XCTAssertTrue(sut.isLaunchingPaymentMethod)
+        sut.onDismiss()
+        interactor.release()
+    }
+
+    func test_theListStopsLoadingWhenTheMerchantAborts() async {
+        let selection = sut.paymentMethodSelectionInternal
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { self.gate.decide != nil }
+        XCTAssertTrue(selection.currentState.isLoading)
+
+        gate.decide?(.abortPaymentCreation())
+        await waitForErrorScreen()
+        XCTAssertFalse(selection.currentState.isLoading)
+    }
+
+    func test_theListStopsLoadingWhenTheShopperLeavesWhileTheMerchantDecides() async {
+        let selection = sut.paymentMethodSelectionInternal
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { self.gate.decide != nil }
+        XCTAssertTrue(selection.currentState.isLoading)
+
+        sut.updateNavigationState(.vaultedPaymentMethods)
+        XCTAssertFalse(selection.currentState.isLoading)
+    }
+
+    func test_theListStopsLoadingWhenTheCheckoutClosesWhileTheMerchantDecides() async {
+        let selection = sut.paymentMethodSelectionInternal
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { self.gate.decide != nil }
+        XCTAssertTrue(selection.currentState.isLoading)
+
+        sut.onDismiss()
+        XCTAssertFalse(selection.currentState.isLoading)
+    }
+
+    func test_theListStopsLoadingWhenTheMerchantDropsTheHandler() async {
+        let selection = sut.paymentMethodSelectionInternal
+        var asked = false
+        sut.onBeforePaymentCreate = { _, _ in asked = true }
+
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { asked && !self.sut.isAwaitingPaymentDecision }
+        await Task.yield()
+
+        XCTAssertFalse(selection.currentState.isLoading)
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+    }
+
     func test_secondSelectionWhileTheMerchantDecides_isIgnored() async {
         sut.handlePaymentMethodSelection(ideal)
         await waitUntil { self.gate.decide != nil }
