@@ -14,6 +14,7 @@ struct ErrorScreen: View {
   let message: String?
   let onRetry: (() -> Void)?
   let onChooseOtherPaymentMethods: (() -> Void)?
+  let onClose: (() -> Void)?
 
   @Environment(\.designTokens) private var tokens
   @Environment(\.bridgeController) private var bridgeController
@@ -23,11 +24,13 @@ struct ErrorScreen: View {
   init(
     message: String? = nil,
     onRetry: (() -> Void)? = nil,
-    onChooseOtherPaymentMethods: (() -> Void)? = nil
+    onChooseOtherPaymentMethods: (() -> Void)? = nil,
+    onClose: (() -> Void)? = nil
   ) {
     self.message = message
     self.onRetry = onRetry
     self.onChooseOtherPaymentMethods = onChooseOtherPaymentMethods
+    self.onClose = onClose
   }
 
   var body: some View {
@@ -68,6 +71,12 @@ struct ErrorScreen: View {
     }
     .padding(PrimerSpacing.large(tokens: tokens))
     .frame(maxWidth: .infinity)
+    .overlay(alignment: .topTrailing) {
+      if let onClose {
+        CheckoutHeaderButton(config: .closeButton(action: onClose))
+          .padding(PrimerSpacing.large(tokens: tokens))
+      }
+    }
     .background(CheckoutColors.background(tokens: tokens))
     .onAppear {
       bridgeController?.invalidateContentSize()

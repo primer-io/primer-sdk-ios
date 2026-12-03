@@ -141,7 +141,8 @@ struct FlowScreenFactory: LogReporter {
             logger.info(message: "Error screen retry tapped")
             scope.retryPayment()
           } : nil,
-        onChooseOtherPaymentMethods: showOtherMethodsAction
+        onChooseOtherPaymentMethods: showOtherMethodsAction,
+        onClose: closeAction
       )
     } else {
       Color.clear.onAppear {
@@ -161,6 +162,11 @@ struct FlowScreenFactory: LogReporter {
       // Through cancel, so re-selecting the failed method starts it again.
       scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: true)
     }
+  }
+
+  /// The merchant's close button. It ends the checkout, as Cancel on the Drop-in's result screens does.
+  var closeAction: (() -> Void)? {
+    scope.dismissalMechanism.contains(.closeButton) ? { scope.onDismiss() } : nil
   }
 
   private func makeDismissedView() -> some View {

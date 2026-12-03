@@ -1,0 +1,124 @@
+//
+//  ErrorScreenCloseButtonTests.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+@_spi(PrimerInternal) @testable import PrimerFoundation
+@testable import PrimerSDK
+import SwiftUI
+import UIKit
+import XCTest
+
+/// With `.closeButton` the error screen has the Cancel the other screens have, as in the Drop-in, so a
+/// shopper who cannot swipe the sheet away and has nothing to retry can still leave. The modal and the
+/// presenter render it with `isInlineFlow: false`, the inline sheet with `true`.
+@available(iOS 15.0, *)
+@MainActor
+final class ErrorScreenCloseButtonTests: XCTestCase {
+
+  private var wasAccessibilityEnabled = false
+
+  override func setUp() async throws {
+    try await super.setUp()
+    wasAccessibilityEnabled = AccessibilityRuntime.isEnabled
+    AccessibilityRuntime.isEnabled = true
+  }
+
+  override func tearDown() async throws {
+    AccessibilityRuntime.isEnabled = wasAccessibilityEnabled
+    await ContainerTestHelpers.resetSharedContainer()
+    try await super.tearDown()
+  }
+
+  func test_modalErrorScreen_withCloseButton_showsCancel() async {
+    let identifiers = await errorScreenIdentifiers(of: failedScope(dismissalMechanism: [.closeButton]), isInlineFlow: false)
+
+    XCTAssertTrue(identifiers.contains(AccessibilityIdentifiers.Common.closeButton), "\(identifiers)")
+  }
+
+  func test_inlineErrorScreen_withCloseButton_showsCancel() async {
+    let identifiers = await errorScreenIdentifiers(of: failedScope(dismissalMechanism: [.closeButton]), isInlineFlow: true)
+
+    XCTAssertTrue(identifiers.contains(AccessibilityIdentifiers.Common.closeButton), "\(identifiers)")
+  }
+
+  func test_errorScreen_withGesturesOnly_showsNoCancel() async {
+    let identifiers = await errorScreenIdentifiers(of: failedScope(dismissalMechanism: [.gestures]), isInlineFlow: false)
+
+    XCTAssertTrue(identifiers.contains(AccessibilityIdentifiers.Error.title), "\(identifiers)")
+    XCTAssertFalse(identifiers.contains(AccessibilityIdentifiers.Common.closeButton), "\(identifiers)")
+  }
+
+  func test_errorScreen_withNoMechanism_showsNoCancel() async {
+    let identifiers = await errorScreenIdentifiers(of: failedScope(dismissalMechanism: []), isInlineFlow: false)
+
+    XCTAssertTrue(identifiers.contains(AccessibilityIdentifiers.Error.title), "\(identifiers)")
+    XCTAssertFalse(identifiers.contains(AccessibilityIdentifiers.Common.closeButton), "\(identifiers)")
+  }
+
+  func test_cancelOnTheErrorScreen_endsTheCheckout() throws {
+    // Given
+    let scope = failedScope(dismissalMechanism: [.closeButton])
+    let cancel = try XCTUnwrap(factory(for: scope, isInlineFlow: false).closeAction)
+
+    // When
+    cancel()
+
+    // Then
+    XCTAssertEqual(scope.navigationState, .dismissed)
+    guard case .dismissed = scope.currentState else {
+      return XCTFail("Expected .dismissed, got \(scope.currentState)")
+    }
+  }
+
+  // MARK: - Helpers
+
+  private func failedScope(dismissalMechanism: [DismissalMechanism]) -> DefaultCheckoutScope {
+    let scope = DefaultCheckoutScope(
+      clientToken: TestData.Tokens.valid,
+      settings: PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism)),
+      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+    )
+    scope.handlePaymentError(.unknown(message: "declined"))
+    return scope
+  }
+
+  private func factory(for scope: DefaultCheckoutScope, isInlineFlow: Bool) -> FlowScreenFactory {
+    FlowScreenFactory(scope: scope, theme: PrimerCheckoutTheme(), onCompletion: nil, isInlineFlow: isInlineFlow)
+  }
+
+  /// Hosts the scope's current screen in a visible, non-key window and reads its accessibility tree.
+  private func errorScreenIdentifiers(of scope: DefaultCheckoutScope, isInlineFlow: Bool) async -> [String] {
+    let controller = UIHostingController(rootView: factory(for: scope, isInlineFlow: isInlineFlow).view(for: scope.navigationState))
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    window.rootViewController = controller
+    window.isHidden = false
+    defer {
+      window.isHidden = true
+      window.rootViewController = nil
+    }
+    controller.view.layoutIfNeeded()
+    try? await Task.sleep(nanoseconds: 200_000_000)
+    controller.view.layoutIfNeeded()
+    return identifiers(in: controller.view)
+  }
+
+  private func identifiers(in element: NSObject) -> [String] {
+    let children = element.accessibilityElements ?? (element as? UIView)?.subviews ?? []
+    let own = (element as AnyObject).accessibilityIdentifier ?? nil
+    return [own].compactMap { $0 } + children.compactMap { $0 as? NSObject }.flatMap(identifiers(in:))
+  }
+}
+
+/// SwiftUI builds no accessibility tree while the accessibility runtime is off, as on a fresh simulator.
+private enum AccessibilityRuntime {
+  static var isEnabled: Bool {
+    get { symbol("_AXSApplicationAccessibilityEnabled", as: (@convention(c) () -> Bool).self)?() ?? false }
+    set { symbol("_AXSApplicationAccessibilitySetEnabled", as: (@convention(c) (Bool) -> Void).self)?(newValue) }
+  }
+
+  private static func symbol<T>(_ name: String, as type: T.Type) -> T? {
+    dlsym(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW), name).map { unsafeBitCast($0, to: type) }
+  }
+}
