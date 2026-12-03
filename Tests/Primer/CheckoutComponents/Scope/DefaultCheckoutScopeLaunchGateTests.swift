@@ -246,6 +246,35 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         interactor.release()
     }
 
+    func test_leavingWhileAdyenKlarnaFetchesItsOptions_asksNothingAndTracksNoSelection() async throws {
+        let analytics = MockTrackingAnalyticsInteractor()
+        await DIContainer.setContainer(try await ContainerTestHelpers.createTestContainer(analyticsInteractor: analytics))
+        sut = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+        )
+        _ = try await awaitValue(sut.state, matching: { if case .initializing = $0 { false } else { true } })
+        sut.updateNavigationState(.paymentMethodSelection)
+        sut.onBeforePaymentCreate = gate.handler
+        let interactor = MockProcessAdyenKlarnaPaymentInteractor()
+        interactor.fetchPaymentOptionsResult = .success([AdyenKlarnaPaymentOption(id: "pay_now", name: "Pay Now")])
+        interactor.holdsFetch = true
+        let adyenKlarna = makeAdyenKlarna(interactor: interactor).method
+        await analytics.reset()
+
+        sut.handlePaymentMethodSelection(adyenKlarna)
+        await waitUntil { interactor.fetchPaymentOptionsCallCount == 1 }
+        sut.updateNavigationState(.vaultedPaymentMethods)
+        interactor.release()
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        let trackedSelection = await analytics.hasTracked(.paymentMethodSelection)
+        XCTAssertFalse(trackedSelection)
+        XCTAssertEqual(gate.askCount, 0)
+        XCTAssertEqual(sut.navigationState, .vaultedPaymentMethods)
+    }
+
     func test_theListStopsLoadingWhenTheMerchantAborts() async {
         let selection = sut.paymentMethodSelectionInternal
         sut.handlePaymentMethodSelection(ideal)

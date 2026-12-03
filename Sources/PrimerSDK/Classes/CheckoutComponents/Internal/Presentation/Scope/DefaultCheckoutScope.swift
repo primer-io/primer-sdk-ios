@@ -611,10 +611,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
     // As in the Drop-in, the merchant decides on a still screen, before the method's own sheet opens.
     launchGate = Task { [self] in
-      if let adyenKlarna = scope as? DefaultAdyenKlarnaScope, await !adyenKlarna.hasSingleOption() {
+      if let adyenKlarna = scope as? DefaultAdyenKlarnaScope {
+        let paysOnOpening = await adyenKlarna.hasSingleOption()
+        // The shopper left during the fetch, so neither the merchant nor the funnel hears of this pick.
         guard !Task.isCancelled else { return }
-        launchGate = nil
-        return open(method)
+        guard paysOnOpening else {
+          launchGate = nil
+          return open(method)
+        }
       }
       var failure: Error?
       do { try await invokeBeforePaymentCreate(paymentMethodType: method.type) } catch { failure = error }
