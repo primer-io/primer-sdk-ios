@@ -211,6 +211,25 @@ final class AchFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    // The close button leaves the screen, not the payment, which still ends in its own outcome.
+    func test_closingTheScreenAfterTheMandate_keepsTheOutcome() async throws {
+        let release = try await holdThePaymentAfterTheMandate()
+
+        try achScope().cancel()
+        release()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentProcessingStarted, ach, attempt: 1),
+            Sent(.paymentSubmitted, ach, attempt: 1),
+            Sent(.paymentSuccess, ach, attempt: 1)
+        ])
+    }
+
     // MARK: - Helpers
 
     /// Opens ACH from the list and accepts the mandate. The payment waits until the returned closure runs.
