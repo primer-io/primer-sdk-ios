@@ -34,14 +34,12 @@ struct ApplePayRequestBuilder {
       throw PrimerError.invalidValue(key: "clientSession")
     }
 
-    let shippingMethods = getShippingMethods(mode: mode)
-
     return ApplePayRequest(
       currency: currency,
       merchantIdentifier: merchantIdentifier,
       countryCode: countryCode,
-      items: try createOrderItems(from: clientSession, selectedShippingItem: shippingMethods.selectedItem),
-      shippingMethods: shippingMethods.methods,
+      items: try createOrderItems(from: clientSession, selectedShippingItem: getShippingMethods(mode: mode).selectedItem),
+      shippingMethods: mode == .legacy ? legacyShippingMethods() : nil,
       // The handlers need an address, so the merchant does not have to ask for one in the settings too.
       requiredShippingContactFields: mode == .legacy ? [] : [.postalAddress]
     )
