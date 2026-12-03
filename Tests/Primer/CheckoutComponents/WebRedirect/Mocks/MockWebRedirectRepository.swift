@@ -147,3 +147,15 @@ final class MockWebRedirectRepository: WebRedirectRepository {
         ))
     }
 }
+
+/// Stands in for a transient registration and keeps every instance it made.
+@available(iOS 15.0, *)
+final class WebRedirectRepositoryFactory {
+    private(set) var made: [MockWebRedirectRepository] = []
+
+    func make() -> MockWebRedirectRepository {
+        let repository = MockWebRedirectRepository()
+        made.append(repository)
+        return repository
+    }
+}

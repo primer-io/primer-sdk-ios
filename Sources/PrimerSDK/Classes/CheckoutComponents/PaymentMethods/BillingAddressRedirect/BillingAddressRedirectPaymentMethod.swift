@@ -33,17 +33,17 @@ enum BillingAddressRedirectPaymentMethod {
       .first { $0.type == paymentMethodType }
       .flatMap { mapper?.mapToPublic($0) }
 
-    let processWebRedirectInteractor = try await container.resolve(ProcessWebRedirectPaymentInteractor.self)
     let validationService = (try? await container.resolve(ValidationService.self)) ?? DefaultValidationService()
     let accessibilityService = try? await container.resolve(AccessibilityAnnouncementService.self)
     let analyticsInteractor = try? await container.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
-    let repository = try? await container.resolve(WebRedirectRepository.self)
+    // One instance for both, so cancelling the scope stops the polling.
+    let repository = try await container.resolve(WebRedirectRepository.self)
 
     return DefaultBillingAddressRedirectScope(
       paymentMethodType: paymentMethodType,
       checkoutScope: defaultCheckoutScope,
       presentationContext: paymentMethodContext,
-      processWebRedirectInteractor: processWebRedirectInteractor,
+      processWebRedirectInteractor: ProcessWebRedirectPaymentInteractorImpl(repository: repository, analytics: analyticsInteractor),
       validationService: validationService,
       accessibilityService: accessibilityService,
       analyticsInteractor: analyticsInteractor,

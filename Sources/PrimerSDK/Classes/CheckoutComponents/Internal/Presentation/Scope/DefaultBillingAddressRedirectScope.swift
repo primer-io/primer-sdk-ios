@@ -114,6 +114,10 @@ final class DefaultBillingAddressRedirectScope: PrimerBillingAddressRedirectScop
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
+  func checkoutDidClose() {
+    repository?.cancelPolling(paymentMethodType: paymentMethodType)
+  }
+
   func onBack() {
     if presentationContext.shouldShowBackButton {
       checkoutScope?.checkoutNavigator.navigateBack()

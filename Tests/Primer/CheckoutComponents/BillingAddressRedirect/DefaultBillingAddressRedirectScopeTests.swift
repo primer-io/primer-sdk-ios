@@ -242,6 +242,23 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
     XCTAssertEqual(mockInteractor.executeCallCount, 0)
   }
 
+  func test_checkoutDidClose_stopsPollingWithoutNavigating() async {
+    let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+    let repository = MockWebRedirectRepository()
+    let scope = DefaultBillingAddressRedirectScope(
+      paymentMethodType: PrimerPaymentMethodType.adyenAffirm.rawValue,
+      checkoutScope: checkoutScope,
+      processWebRedirectInteractor: mockInteractor,
+      repository: repository
+    )
+    let navigation = checkoutScope.navigationState
+
+    scope.checkoutDidClose()
+
+    XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    XCTAssertEqual(checkoutScope.navigationState, navigation)
+  }
+
   // MARK: - onBack Tests
 
   func test_onBack_fromPaymentSelection_navigatesBack() async {

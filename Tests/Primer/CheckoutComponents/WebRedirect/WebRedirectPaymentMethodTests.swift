@@ -293,17 +293,6 @@ final class WebRedirectPaymentMethodTests: XCTestCase {
 // MARK: - Stubs
 
 @available(iOS 15.0, *)
-private final class WebRedirectRepositoryFactory {
-    private(set) var made: [MockWebRedirectRepository] = []
-
-    func make() -> MockWebRedirectRepository {
-        let repository = MockWebRedirectRepository()
-        made.append(repository)
-        return repository
-    }
-}
-
-@available(iOS 15.0, *)
 private final class StubPaymentMethodMapper: PaymentMethodMapper {
     func mapToPublic(_ internalMethod: InternalPaymentMethod) -> CheckoutPaymentMethod {
         CheckoutPaymentMethod(
