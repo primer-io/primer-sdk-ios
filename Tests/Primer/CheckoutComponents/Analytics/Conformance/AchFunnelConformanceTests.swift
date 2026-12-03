@@ -191,7 +191,55 @@ final class AchFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    // Back leaves the screen, not the payment, which still ends in its own outcome.
+    func test_backAfterTheMandate_keepsTheOutcome() async throws {
+        let release = try await holdThePaymentAfterTheMandate()
+
+        try achScope().onBack()
+        try await waitForTheList()
+        release()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentProcessingStarted, ach, attempt: 1),
+            Sent(.paymentSubmitted, ach, attempt: 1),
+            Sent(.paymentSuccess, ach, attempt: 1)
+        ])
+    }
+
     // MARK: - Helpers
+
+    /// Opens ACH from the list and accepts the mandate. The payment waits until the returned closure runs.
+    private func holdThePaymentAfterTheMandate() async throws -> () -> Void {
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        interactor.onCompletePayment = { _ in
+            started.continuation.yield()
+            for await _ in release.stream {}
+            return AchTestData.successPaymentResult
+        }
+        sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod, achMethod])
+        try await funnel.waitFor(.checkoutFlowStarted)
+        sut.paymentMethodSelection.onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod(id: ach, type: ach, name: "ACH"))
+        let scope = try achScope()
+        try await reachMandate(scope)
+        scope.acceptMandate()
+        for await _ in started.stream { break }
+        return { release.continuation.finish() }
+    }
+
+    /// Back pops the route at once, but the scope moves to the list on the next navigation event.
+    private func waitForTheList() async throws {
+        for _ in 0 ..< 200 {
+            if sut.currentNavigationState == .paymentMethodSelection { return }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        throw TestError.timeout
+    }
 
     private func declined() -> PrimerError {
         .paymentFailed(

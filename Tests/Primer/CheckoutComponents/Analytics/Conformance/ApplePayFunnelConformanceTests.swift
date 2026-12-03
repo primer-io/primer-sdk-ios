@@ -178,7 +178,47 @@ final class ApplePayFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    // Back leaves the screen, not the payment, which still ends in its own outcome.
+    func test_backAfterAuthorization_keepsTheOutcome() async throws {
+        let held = HeldApplePayPayment(ProcessApplePayPaymentInteractorImpl(tokenizationService: tokenization, createPaymentService: payments))
+        try await makeSettledScope(
+            paymentMethods: [ApplePayTestData.applePayPaymentMethod, Mocks.PaymentMethods.paymentCardPaymentMethod],
+            interactor: held
+        )
+        try await funnel.waitFor(.checkoutFlowStarted)
+        shopperAnswersTheSheet(authorizing: true)
+        sut.paymentMethodSelection.onPaymentMethodSelected(
+            paymentMethod: CheckoutPaymentMethod(id: applePay, type: applePay, name: "Apple Pay")
+        )
+        applePayScope.submit()
+        await held.waitUntilStarted()
+
+        applePayScope.onBack()
+        try await waitForTheList()
+        held.end()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, applePay, attempt: 1),
+            Sent(.paymentProcessingStarted, applePay, attempt: 1),
+            Sent(.paymentSubmitted, applePay, attempt: 1),
+            Sent(.paymentSuccess, applePay, attempt: 1)
+        ])
+    }
+
     // MARK: - Helpers
+
+    /// Back pops the route at once, but the scope moves to the list on the next navigation event.
+    private func waitForTheList() async throws {
+        for _ in 0 ..< 200 {
+            if sut.currentNavigationState == .paymentMethodSelection { return }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        throw TestError.timeout
+    }
 
     /// The sheet answers on the main actor after it is presented, as PassKit does.
     private func shopperAnswersTheSheet(authorizing: Bool) {
