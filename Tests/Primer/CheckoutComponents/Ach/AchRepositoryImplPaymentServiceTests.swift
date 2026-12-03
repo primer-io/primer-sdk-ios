@@ -15,12 +15,14 @@ import XCTest
 final class AchRepositoryImplPaymentServiceTests: XCTestCase {
 
     private var mockPaymentService: MockCreateResumePaymentService!
+    private var mockTokenizationService: MockTokenizationService!
     private var mockApiConfigurationModule: MockPrimerAPIConfigurationModule!
     private var sut: AchRepositoryImpl!
 
     override func setUp() {
         super.setUp()
         mockPaymentService = MockCreateResumePaymentService()
+        mockTokenizationService = MockTokenizationService()
         mockApiConfigurationModule = MockPrimerAPIConfigurationModule()
         setUpACHSession()
     }
@@ -28,6 +30,7 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
     override func tearDown() {
         sut = nil
         mockPaymentService = nil
+        mockTokenizationService = nil
         mockApiConfigurationModule = nil
         SDKSessionHelper.tearDown()
         super.tearDown()
@@ -50,6 +53,7 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
         )
         DependencyContainer.register(settings as PrimerSettingsProtocol)
         return AchRepositoryImpl(
+            tokenizationService: mockTokenizationService,
             settings: settings,
             createPaymentServiceFactory: { [weak self] _ in
                 self?.mockPaymentService ?? MockCreateResumePaymentService()
@@ -79,7 +83,9 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
     private func makePaymentResponse(
         id: String = AchTestData.Constants.paymentId,
         amount: Int = 1000,
-        requiredAction: Response.Body.Payment.RequiredAction? = nil
+        requiredAction: Response.Body.Payment.RequiredAction? = nil,
+        status: Response.Body.Payment.Status = .success,
+        checkoutOutcome: Response.Body.Payment.CheckoutOutcome? = nil
     ) -> Response.Body.Payment {
         Response.Body.Payment(
             id: id,
@@ -92,8 +98,9 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
             order: nil,
             orderId: nil,
             requiredAction: requiredAction,
-            status: .success,
-            paymentFailureReason: nil
+            status: status,
+            paymentFailureReason: nil,
+            checkoutOutcome: checkoutOutcome
         )
     }
 
@@ -250,21 +257,25 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
         }
     }
 
-    // MARK: - startPaymentAndGetStripeData — Missing Required Action
+    // MARK: - startPaymentAndGetStripeData — Finished At Creation
 
-    func test_startPaymentAndGetStripeData_missingRequiredAction_throwsError() async throws {
-        // Given
+    func test_startPaymentAndGetStripeData_declinedUnderCheckoutComplete_completesWithFailedStatus() async throws {
+        // Given - the workflow completes the checkout for a payment declined at creation, so there is no required action
         sut = makeSUT()
-        let paymentResponse = makePaymentResponse(requiredAction: nil)
+        mockTokenizationService.onTokenize = { _ in .success(AchTestData.mockTokenData) }
+        let paymentResponse = makePaymentResponse(status: .failed, checkoutOutcome: .complete)
         mockPaymentService.onCreatePayment = { _ in paymentResponse }
 
-        // When/Then — throws at tokenization service setup or missing requiredAction
-        do {
-            _ = try await sut.startPaymentAndGetStripeData()
-            XCTFail("Expected error to be thrown")
-        } catch {
-            XCTAssertNotNil(error)
-        }
+        // When
+        let start = try await sut.startPaymentAndGetStripeData()
+
+        // Then - finished as Drop-in does, without the bank collector or the mandate
+        guard case let .completed(result) = start else { return XCTFail("Expected a finished payment, got \(start)") }
+        XCTAssertEqual(result.paymentId, AchTestData.Constants.paymentId)
+        XCTAssertEqual(result.status, .failed)
+        XCTAssertEqual(result.paymentMethodType, PrimerPaymentMethodType.stripeAch.rawValue)
+        XCTAssertNil(result.token)
+        XCTAssertNil(result.amount)
     }
 
     // MARK: - startPaymentAndGetStripeData — Missing Payment ID

@@ -128,9 +128,10 @@ final class ProcessAchPaymentInteractorTests: XCTestCase {
         mockRepository.stripeDataToReturn = AchTestData.defaultStripeData
 
         // When
-        let result = try await sut.startPaymentAndGetStripeData()
+        let start = try await sut.startPaymentAndGetStripeData()
 
         // Then
+        guard case let .requiresAction(result) = start else { return XCTFail("Expected Stripe data, got \(start)") }
         XCTAssertEqual(result.stripeClientSecret, AchTestData.Constants.stripeClientSecret)
         XCTAssertEqual(result.paymentId, AchTestData.Constants.paymentId)
         XCTAssertEqual(mockRepository.startPaymentAndGetStripeDataCallCount, 1)

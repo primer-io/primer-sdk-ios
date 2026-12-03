@@ -19,6 +19,7 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
 
   private let achClientSessionService: ACHClientSessionService
   private var achTokenizationService: ACHTokenizationService?
+  private let tokenizationService: TokenizationServiceProtocol
   private let settings: PrimerSettingsProtocol
   private let createPaymentServiceFactory: (String) -> CreateResumePaymentServiceProtocol
   private let apiConfigurationModule: PrimerAPIConfigurationModuleProtocol
@@ -32,6 +33,7 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
 
   init(
     achClientSessionService: ACHClientSessionService = ACHClientSessionService(),
+    tokenizationService: TokenizationServiceProtocol = TokenizationService(),
     settings: PrimerSettingsProtocol = PrimerSettings.current,
     createPaymentServiceFactory: @escaping (String) -> CreateResumePaymentServiceProtocol = {
       CreateResumePaymentService(paymentMethodType: $0)
@@ -39,6 +41,7 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
     apiConfigurationModule: PrimerAPIConfigurationModuleProtocol = PrimerAPIConfigurationModule()
   ) {
     self.achClientSessionService = achClientSessionService
+    self.tokenizationService = tokenizationService
     self.settings = settings
     self.createPaymentServiceFactory = createPaymentServiceFactory
     self.apiConfigurationModule = apiConfigurationModule
@@ -81,7 +84,7 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
     try tokenizationService.validate()
   }
 
-  func startPaymentAndGetStripeData() async throws -> AchStripeData {
+  func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData> {
     let tokenizationService = try getOrCreateTokenizationService()
     let tokenData = try await tokenizationService.tokenize()
 
@@ -94,14 +97,13 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
     let paymentRequest = Request.Body.Payment.Create(token: token)
     let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
 
+    // Without a required action the backend has finished the payment, so it ends here as in Drop-in.
     guard let requiredAction = paymentResponse.requiredAction else {
-      let error = PrimerError.invalidValue(
-        key: "paymentResponse.requiredAction",
-        value: nil,
-        reason: "Payment response missing requiredAction for ACH"
-      )
-      ErrorHandler.handle(error: error)
-      throw error
+      return .completed(PaymentResult(
+        paymentId: paymentResponse.id ?? "",
+        status: PaymentStatus(from: paymentResponse.status),
+        paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
+      ))
     }
 
     try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
@@ -141,13 +143,13 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
       throw error
     }
 
-    return AchStripeData(
+    return .requiresAction(AchStripeData(
       stripeClientSecret: stripeClientSecret,
       sdkCompleteUrl: sdkCompleteUrl,
       paymentId: paymentId,
       decodedJWTToken: decodedJWTToken,
       paymentStatus: PaymentStatus(from: paymentResponse.status)
-    )
+    ))
   }
 
   func createBankCollector(
@@ -257,7 +259,7 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
       throw ACHHelpers.getInvalidValueError(key: "paymentMethod", value: nil)
     }
 
-    let service = ACHTokenizationService(paymentMethod: paymentMethod)
+    let service = ACHTokenizationService(paymentMethod: paymentMethod, tokenizationService: tokenizationService)
     achTokenizationService = service
     return service
   }

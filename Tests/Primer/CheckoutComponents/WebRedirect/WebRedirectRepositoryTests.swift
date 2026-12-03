@@ -177,56 +177,31 @@ final class WebRedirectRepositoryTests: XCTestCase {
         }
     }
 
-    // MARK: - tokenize — Missing Required Action
+    // MARK: - tokenize — Finished At Creation
 
-    func test_tokenize_missingRequiredAction_throwsInvalidValueError() async {
-        // Given
-        let paymentMethod = PrimerPaymentMethod(
-            id: "sofort-config-id",
-            implementationType: .webRedirect,
-            type: "ADYEN_SOFORT",
-            name: "Sofort",
-            processorConfigId: "processor-1",
-            surcharge: nil,
-            options: nil,
-            displayMetadata: nil
-        )
-        SDKSessionHelper.setUp(withPaymentMethods: [paymentMethod])
+    func test_tokenize_declinedUnderCheckoutComplete_completesWithFailedStatus() async throws {
+        // Given - the workflow completes the checkout for a payment declined at creation, so there is no redirect
+        let payment = try await tokenizeWithoutRequiredAction(status: .failed, checkoutOutcome: .complete)
 
-        let tokenData = createMockTokenData(token: "valid_token")
-        mockTokenizationService.onTokenize = { _ in .success(tokenData) }
-        mockCreatePaymentService.onCreatePayment = { _ in
-            Response.Body.Payment(
-                id: "pay_123",
-                paymentId: "pay_123",
-                amount: 100,
-                currencyCode: "EUR",
-                customer: nil,
-                customerId: nil,
-                dateStr: nil,
-                order: nil,
-                orderId: nil,
-                requiredAction: nil,
-                status: .success,
-                paymentFailureReason: nil
-            )
-        }
+        // Then - finished as Drop-in does
+        guard case let .completed(result) = payment else { return XCTFail("Expected a finished payment, got \(payment)") }
+        XCTAssertEqual(result, PaymentResult(
+            paymentId: "pay_123",
+            status: .failed,
+            amount: 100,
+            currencyCode: "EUR",
+            paymentMethodType: "ADYEN_SOFORT"
+        ))
+    }
 
-        let sessionInfo = WebRedirectSessionInfo(locale: "en")
+    func test_tokenize_withoutRequiredAction_completesWithTheCreatedStatus() async throws {
+        // Given / When
+        let payment = try await tokenizeWithoutRequiredAction(status: .success, checkoutOutcome: nil)
 
-        // When/Then
-        do {
-            _ = try await sut.tokenize(paymentMethodType: "ADYEN_SOFORT", sessionInfo: sessionInfo)
-            XCTFail("Expected error to be thrown")
-        } catch let error as PrimerError {
-            if case .invalidValue(key: let key, value: _, reason: _, diagnosticsId: _) = error {
-                XCTAssertEqual(key, "paymentResponse.requiredAction")
-            } else {
-                XCTFail("Expected invalidValue error for missing requiredAction, got: \(error)")
-            }
-        } catch {
-            XCTFail("Unexpected error type: \(error)")
-        }
+        // Then
+        guard case let .completed(result) = payment else { return XCTFail("Expected a finished payment, got \(payment)") }
+        XCTAssertEqual(result.paymentId, "pay_123")
+        XCTAssertEqual(result.status, .success)
     }
 
     // MARK: - tokenize — No API Configuration
@@ -674,58 +649,6 @@ final class WebRedirectRepositoryTests: XCTestCase {
         XCTAssertEqual(capturedScheme, "testapp")
     }
 
-    // MARK: - tokenize — Payment Response Missing Required Action Error Detail
-
-    func test_tokenize_missingRequiredAction_errorContainsRedirectReason() async {
-        // Given
-        let paymentMethod = PrimerPaymentMethod(
-            id: "sofort-config-id",
-            implementationType: .webRedirect,
-            type: "ADYEN_SOFORT",
-            name: "Sofort",
-            processorConfigId: "processor-1",
-            surcharge: nil,
-            options: nil,
-            displayMetadata: nil
-        )
-        SDKSessionHelper.setUp(withPaymentMethods: [paymentMethod])
-
-        let tokenData = createMockTokenData(token: "valid_token")
-        mockTokenizationService.onTokenize = { _ in .success(tokenData) }
-        mockCreatePaymentService.onCreatePayment = { _ in
-            Response.Body.Payment(
-                id: "pay_123",
-                paymentId: "pay_123",
-                amount: 100,
-                currencyCode: "EUR",
-                customer: nil,
-                customerId: nil,
-                dateStr: nil,
-                order: nil,
-                orderId: nil,
-                requiredAction: nil,
-                status: .success,
-                paymentFailureReason: nil
-            )
-        }
-
-        let sessionInfo = WebRedirectSessionInfo(locale: "en")
-
-        // When/Then
-        do {
-            _ = try await sut.tokenize(paymentMethodType: "ADYEN_SOFORT", sessionInfo: sessionInfo)
-            XCTFail("Expected error to be thrown")
-        } catch let error as PrimerError {
-            if case .invalidValue(key: _, value: _, reason: let reason, diagnosticsId: _) = error {
-                XCTAssertTrue(reason?.contains("redirect") ?? false)
-            } else {
-                XCTFail("Expected invalidValue error, got: \(error)")
-            }
-        } catch {
-            XCTFail("Unexpected error type: \(error)")
-        }
-    }
-
     // MARK: - resumePayment — Result Mapping
 
     func test_resumePayment_mapsPaymentResponseFieldsCorrectly() async {
@@ -948,12 +871,13 @@ final class WebRedirectRepositoryTests: XCTestCase {
         )
 
         // When
-        let result = try await sut.tokenize(
+        let payment = try await sut.tokenize(
             paymentMethodType: "ADYEN_SOFORT",
             sessionInfo: WebRedirectSessionInfo(locale: "en")
         )
 
         // Then
+        guard case let .requiresAction(result) = payment else { return XCTFail("Expected a redirect, got \(payment)") }
         XCTAssertEqual(result.redirectUrl, URL(string: "https://localhost/redirect")!)
         XCTAssertEqual(result.statusUrl, URL(string: "https://localhost/status")!)
     }
@@ -1303,6 +1227,42 @@ final class WebRedirectRepositoryTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func tokenizeWithoutRequiredAction(
+        status: Response.Body.Payment.Status,
+        checkoutOutcome: Response.Body.Payment.CheckoutOutcome?
+    ) async throws -> CreatedPayment<RedirectPayment> {
+        SDKSessionHelper.setUp(withPaymentMethods: [PrimerPaymentMethod(
+            id: "sofort-config-id",
+            implementationType: .webRedirect,
+            type: "ADYEN_SOFORT",
+            name: "Sofort",
+            processorConfigId: "processor-1",
+            surcharge: nil,
+            options: nil,
+            displayMetadata: nil
+        )])
+        let tokenData = createMockTokenData(token: "valid_token")
+        mockTokenizationService.onTokenize = { _ in .success(tokenData) }
+        mockCreatePaymentService.onCreatePayment = { _ in
+            Response.Body.Payment(
+                id: "pay_123",
+                paymentId: "pay_123",
+                amount: 100,
+                currencyCode: "EUR",
+                customer: nil,
+                customerId: nil,
+                dateStr: nil,
+                order: nil,
+                orderId: nil,
+                requiredAction: nil,
+                status: status,
+                paymentFailureReason: nil,
+                checkoutOutcome: checkoutOutcome
+            )
+        }
+        return try await sut.tokenize(paymentMethodType: "ADYEN_SOFORT", sessionInfo: WebRedirectSessionInfo(locale: "en"))
+    }
 
     private func createMockTokenData(token: String?) -> PrimerPaymentMethodTokenData {
         Response.Body.Tokenization(

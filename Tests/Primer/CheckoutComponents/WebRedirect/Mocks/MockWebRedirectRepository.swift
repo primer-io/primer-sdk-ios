@@ -20,6 +20,9 @@ final class MockWebRedirectRepository: WebRedirectRepository {
         paymentId: "mock_payment_id"
     ))
 
+    /// Set to finish the payment at creation instead of returning `tokenizeResult`.
+    var completedAtCreation: PaymentResult?
+
     var openWebAuthResult: Result<URL, Error> = .success(URL(string: "https://callback.example.com")!)
 
     var pollResult: Result<String, Error> = .success("mock_resume_token")
@@ -53,14 +56,18 @@ final class MockWebRedirectRepository: WebRedirectRepository {
     func tokenize(
         paymentMethodType: String,
         sessionInfo: WebRedirectSessionInfo
-    ) async throws -> RedirectPayment {
+    ) async throws -> CreatedPayment<RedirectPayment> {
         tokenizeCallCount += 1
         lastTokenizePaymentMethodType = paymentMethodType
         lastTokenizeSessionInfo = sessionInfo
 
+        if let completedAtCreation {
+            return .completed(completedAtCreation)
+        }
+
         switch tokenizeResult {
         case let .success(result):
-            return result
+            return .requiresAction(result)
         case let .failure(error):
             throw error
         }
@@ -130,6 +137,7 @@ final class MockWebRedirectRepository: WebRedirectRepository {
             statusUrl: URL(string: "https://status.example.com")!,
             paymentId: "mock_payment_id"
         ))
+        completedAtCreation = nil
         openWebAuthResult = .success(URL(string: "https://callback.example.com")!)
         pollResult = .success("mock_resume_token")
         resumePaymentResult = .success(PaymentResult(

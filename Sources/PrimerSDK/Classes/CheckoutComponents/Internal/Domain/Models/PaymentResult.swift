@@ -61,3 +61,9 @@ public enum PaymentStatus: Sendable {
     }
   }
 }
+
+/// The backend can finish a payment at creation, for example a decline under "Checkout complete".
+enum CreatedPayment<Action> {
+  case requiresAction(Action)
+  case completed(PaymentResult)
+}
