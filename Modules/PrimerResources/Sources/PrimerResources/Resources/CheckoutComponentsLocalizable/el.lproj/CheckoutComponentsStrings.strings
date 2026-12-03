@@ -300,7 +300,7 @@
 "primer_multibanco_title" = "Πληρωμή με τη Multibanco";
 "primer_multibanco_step_1" = "1. Θα δημιουργηθούν λεπτομέρειες πληρωμής για έναν Κωδ. Αναφοράς της Multibanco.";
 "primer_multibanco_step_2" = "2. Μεταβείτε σε ένα ΑΤΜ της Multibanco, ή συνδεθείτε στην εφαρμογή \"home banking\" και επιλέξτε «Πληρωμή για Υπηρεσίες».";
-"primer_multibanco_step_3" = "3. Εισάγετε τον Οργανισμό, τον  Κωδ. Αναφοράς και το Ποσόν.";
+"primer_multibanco_step_3" = "3. Εισάγετε τον Οργανισμό, τον Κωδ. Αναφοράς και το Ποσόν.";
 "primer_multibanco_confirm_button" = "Εμφάνιση λεπτομερειών πληρωμής";
 "primer_multibanco_voucher_instructions" = "Παρακαλούμε, κάντε την πληρωμή σε ένα ΑΤΜ της Multibanco ή μέσω της εφαρμογής \"home banking\" σας.";
 "primer_multibanco_voucher_expires" = "Λήγει σε %@";

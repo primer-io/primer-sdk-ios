@@ -298,9 +298,9 @@
 
 // Multibanco
 "primer_multibanco_title" = "Platba s Multibanco";
-"primer_multibanco_step_1" = "1. Vytvoria sa platobné údaje pre Referencie Multibanco";
+"primer_multibanco_step_1" = "1. Vytvoria sa platobné údaje pre Referencie Multibanco.";
 "primer_multibanco_step_2" = "2. Prejdite do bankomatu Multibanco alebo sa prihláste do aplikácie vášho bankovníctva a vyberte možnosť „Platiť za služby“.";
-"primer_multibanco_step_3" = "3. Zadajte entitu, referenciu a čiastku.p.";
+"primer_multibanco_step_3" = "3. Zadajte entitu, referenciu a čiastku.";
 "primer_multibanco_confirm_button" = "Zobraziť podrobnosti o platbe";
 "primer_multibanco_voucher_instructions" = "Platbu vykonajte v bankomate Multibanco alebo prostredníctvom aplikácie vášho bankovníctva.";
 "primer_multibanco_voucher_expires" = "Platnosť do %@";

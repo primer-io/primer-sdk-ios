@@ -304,8 +304,8 @@
 "primer_multibanco_confirm_button" = "Показать детали платежа";
 "primer_multibanco_voucher_instructions" = "Произведите оплату в банкомате Multibanco или через приложение для домашнего банкинга.";
 "primer_multibanco_voucher_expires" = "Срок действия истекает %@";
-"primer_multibanco_voucher_entity" = "Юридическое лицо";
-"primer_multibanco_voucher_reference" = "Назначение";
+"primer_multibanco_voucher_entity" = "Организация";
+"primer_multibanco_voucher_reference" = "Назначение платежа";
 "primer_multibanco_voucher_amount" = "Сумма";
 "primer_multibanco_voucher_copy" = "Скопировать реквизиты";
 "primer_multibanco_voucher_copied" = "Реквизиты скопированы";

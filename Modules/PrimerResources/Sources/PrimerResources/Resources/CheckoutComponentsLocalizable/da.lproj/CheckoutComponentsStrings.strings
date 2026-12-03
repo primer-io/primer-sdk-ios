@@ -299,7 +299,7 @@
 // Multibanco
 "primer_multibanco_title" = "Betal med Multibanco";
 "primer_multibanco_step_1" = "1. Betalingsoplysninger til en Multibanco-reference bliver oprettet.";
-"primer_multibanco_step_2" = "2. Gå til en Multibanco-automat eller log ind på din netbank-app og væl \"Betal for tjenester\".";
+"primer_multibanco_step_2" = "2. Gå til en Multibanco-automat eller log ind på din netbank-app og vælg \"Betal for tjenester\".";
 "primer_multibanco_step_3" = "3. Indtast enheden, reference og beløbet.";
 "primer_multibanco_confirm_button" = "Vis betalingsoplysninger";
 "primer_multibanco_voucher_instructions" = "Foretag betalingen ved en Multibanco-automat, eller via din netbank-app.";

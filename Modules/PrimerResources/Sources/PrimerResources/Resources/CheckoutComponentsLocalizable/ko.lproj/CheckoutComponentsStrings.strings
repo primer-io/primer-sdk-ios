@@ -304,7 +304,7 @@
 "primer_multibanco_confirm_button" = "결제 세부 정보 표시";
 "primer_multibanco_voucher_instructions" = "Multibanco ATM 또는 홈 뱅킹 앱을 통해 결제하세요.";
 "primer_multibanco_voucher_expires" = "만료: %@";
-"primer_multibanco_voucher_entity" = "기업";
+"primer_multibanco_voucher_entity" = "기관";
 "primer_multibanco_voucher_reference" = "참조";
 "primer_multibanco_voucher_amount" = "금액";
 "primer_multibanco_voucher_copy" = "결제 정보 복사";

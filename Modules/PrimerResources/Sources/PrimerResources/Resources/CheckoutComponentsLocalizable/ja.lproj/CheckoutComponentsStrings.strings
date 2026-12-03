@@ -298,7 +298,7 @@
 
 // Multibanco
 "primer_multibanco_title" = "Multibancoで支払う";
-"primer_multibanco_step_1" = "1. Multibanco Referenceの支払い詳細が作成されます。";
+"primer_multibanco_step_1" = "1. Multibanco参照の支払い詳細が作成されます。";
 "primer_multibanco_step_2" = "2. MultibancoのATMに行くか、ホームバンキングアプリにログインして、「サービスの支払い」を選択してください。";
 "primer_multibanco_step_3" = "3. 法人、参照、金額を入力してください。";
 "primer_multibanco_confirm_button" = "支払い情報を表示する";

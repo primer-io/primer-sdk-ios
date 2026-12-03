@@ -304,8 +304,8 @@
 "primer_multibanco_confirm_button" = "顯示付款細節";
 "primer_multibanco_voucher_instructions" = "請在Multibanco自動櫃員機或透過您的網路銀行應用程式完成付款。";
 "primer_multibanco_voucher_expires" = "到期日為 %@";
-"primer_multibanco_voucher_entity" = "商業登記";
-"primer_multibanco_voucher_reference" = "備註";
+"primer_multibanco_voucher_entity" = "實體";
+"primer_multibanco_voucher_reference" = "參考編號";
 "primer_multibanco_voucher_amount" = "金額";
 "primer_multibanco_voucher_copy" = "複製付款資訊";
 "primer_multibanco_voucher_copied" = "已複製付款資訊";

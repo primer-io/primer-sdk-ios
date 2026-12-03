@@ -302,7 +302,7 @@
 "primer_multibanco_step_2" = "2. Acude a un cajero Multibanco o inicia sesión en tu aplicación bancaria, luego selecciona \"Pagar servicios\".";
 "primer_multibanco_step_3" = "3. Ingresa la Entidad, Referencia y Monto.";
 "primer_multibanco_confirm_button" = "Mostrar datos de pago";
-"primer_multibanco_voucher_instructions" = "Por favor, realiza el pago en un cajero Multibanco, o mediante la aplicación de tu banco";
+"primer_multibanco_voucher_instructions" = "Por favor, realiza el pago en un cajero Multibanco, o mediante la aplicación de tu banco.";
 "primer_multibanco_voucher_expires" = "Vence el %@";
 "primer_multibanco_voucher_entity" = "Entidad";
 "primer_multibanco_voucher_reference" = "Referencia";
