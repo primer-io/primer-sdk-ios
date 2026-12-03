@@ -36,6 +36,7 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
     private var mostRecentCardNumber: String?
     private var lastAnalyticsEventTime: Date?
     private var lastValidatedCardNumber: String?
+    private var fetchBinDataTask: CancellableTask<Response.Body.Bin.Data>?
 
     // MARK: Thread‐safe metadata cache
 
@@ -362,22 +363,25 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
 
     // MARK: API Logic
 
-    private var fetchBinDataTask: CancellableTask<Response.Body.Bin.Data>?
-
     private func fetchBinData(_ cardNumber: String) async throws -> Response.Body.Bin.Data {
         let bin = String(cardNumber.prefix(Self.maximumBinLength))
         guard let token = PrimerAPIConfigurationModule.decodedJWTToken else {
             throw PrimerError.invalidClientToken()
         }
 
-        await fetchBinDataTask?.cancel(with: handled(primerError: .unknown()))
         let task = CancellableTask {
             try await self.apiClient.fetchBinData(clientToken: token, bin: bin)
         }
-        fetchBinDataTask = task
+        let superseded = lock.withLock {
+            let current = fetchBinDataTask
+            fetchBinDataTask = task
+            return current
+        }
+        await superseded?.cancel(with: handled(primerError: .unknown()))
 
         defer {
-            fetchBinDataTask = nil
+            // A newer lookup may already own the field
+            lock.withLock { if fetchBinDataTask === task { fetchBinDataTask = nil } }
         }
 
         return try await task.wait()

@@ -733,6 +733,43 @@ final class CardValidationServiceTests: XCTestCase {
         XCTAssertTrue(cardNumbers.contains { $0.hasPrefix(apiClient.fetchBinDataRequests.first ?? "-") })
     }
 
+    func test_validateCardNetworks_newBINAfterTwoOverlappingLookups_cancelsTheSecond() {
+        // Given
+        let (first, second, third) = ("41111111", "51111111", "37111111")
+        [first, second, third].forEach { configureMockAPIClient(bin: $0, networks: ["VISA"]) }
+        // Only a cancel ends the first two lookups
+        apiClient.fetchBinDataDelay = 60
+        sut = DefaultCardValidationService(rawDataManager: rawDataManager, apiClient: apiClient, debouncer: Debouncer(delay: 0))
+        let firstSent = expectation(description: "First lookup sent")
+        let secondSent = expectation(description: "Second lookup sent")
+        let firstCancelled = expectation(description: "First lookup cancelled")
+        let secondCancelled = expectation(description: "Second lookup cancelled")
+        let thirdAnswered = expectation(description: "Third lookup answered")
+        apiClient.onFetchBinData = {
+            if $0 == first { firstSent.fulfill() }
+            if $0 == second { secondSent.fulfill() }
+        }
+        delegate.onMetadataForCardValidationState = { _, metadata, state in
+            switch (state.cardNumber, metadata.source) {
+            case (first, .localFallback): firstCancelled.fulfill()
+            case (second, .localFallback): secondCancelled.fulfill()
+            case (third, .remote): thirdAnswered.fulfill()
+            default: XCTFail("Unexpected \(metadata.source) metadata for \(state.cardNumber)")
+            }
+        }
+
+        // When
+        sut.validateCardNetworks(withCardNumber: first)
+        wait(for: [firstSent], timeout: TestConstants.shortTimeout)
+        sut.validateCardNetworks(withCardNumber: second)
+        wait(for: [secondSent, firstCancelled], timeout: TestConstants.shortTimeout)
+        apiClient.fetchBinDataDelay = 0
+        sut.validateCardNetworks(withCardNumber: third)
+
+        // Then
+        wait(for: [secondCancelled, thirdAnswered], timeout: TestConstants.shortTimeout)
+    }
+
     // MARK: - Helper Methods
 
     private func createCardValidationService(

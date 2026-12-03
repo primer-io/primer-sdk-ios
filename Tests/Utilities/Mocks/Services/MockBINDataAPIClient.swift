@@ -33,6 +33,8 @@ final class MockBINDataAPIClient: PrimerAPIClientBINDataProtocol {
     var results: [String: Response.Body.Bin.Networks] = [:]
     var binDataResults: [String: Response.Body.Bin.Data] = [:]
     private(set) var fetchBinDataRequests: [String] = []
+    var fetchBinDataDelay: TimeInterval = 0.25
+    var onFetchBinData: ((String) -> Void)?
 
     var error: Error?
 
@@ -78,7 +80,8 @@ final class MockBINDataAPIClient: PrimerAPIClientBINDataProtocol {
 
     func fetchBinData(clientToken: PrimerSDK.DecodedJWTToken, bin: String) async throws -> PrimerSDK.Response.Body.Bin.Data {
         fetchBinDataRequests.append(bin)
-        try await Task.sleep(nanoseconds: 250_000_000) // 0.25 seconds
+        onFetchBinData?(bin)
+        try await Task.sleep(nanoseconds: UInt64(fetchBinDataDelay * 1_000_000_000))
 
         if let error {
             throw error
