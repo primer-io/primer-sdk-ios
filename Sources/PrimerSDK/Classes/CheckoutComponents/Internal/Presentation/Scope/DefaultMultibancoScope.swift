@@ -75,9 +75,10 @@ final class DefaultMultibancoScope: PrimerPaymentMethodScope, ObservableObject, 
     }
 
     func onBack() {
-        if presentationContext.shouldShowBackButton {
-            checkoutScope?.checkoutNavigator.navigateBack()
-        }
+        guard presentationContext.shouldShowBackButton else { return }
+        // Back is on screen only until the payment starts, so a running attempt can still be stopped.
+        paymentTask?.cancel()
+        checkoutScope?.checkoutNavigator.navigateBack()
     }
 
     private func performPayment() async {
@@ -89,8 +90,10 @@ final class DefaultMultibancoScope: PrimerPaymentMethodScope, ObservableObject, 
             do {
                 // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
                 try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
-            } catch is CancellationError {
+                try Task.checkCancellation()
+            } catch {
                 // Stopped before the payment started: the confirm step comes back and no outcome is reported.
+                guard error is CancellationError || Task.isCancelled else { throw error }
                 internalState.status = .ready
                 return
             }

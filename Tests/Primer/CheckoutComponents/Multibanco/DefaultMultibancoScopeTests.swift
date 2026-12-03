@@ -90,4 +90,62 @@ final class DefaultMultibancoScopeTests: XCTestCase {
         _ = try await awaitValue(sut.state, matching: { $0.status == .success })
         XCTAssertEqual(repository.payCallCount, 2)
     }
+
+    // MARK: - Back while the merchant decides
+
+    func test_onBack_whileTheMerchantDecides_startsNoPaymentWhenTheMerchantContinues() async throws {
+        try await backWhileTheMerchantDecides(answer: .continuePaymentCreation())
+    }
+
+    func test_onBack_whileTheMerchantDecides_showsNoErrorWhenTheMerchantAborts() async throws {
+        try await backWhileTheMerchantDecides(answer: .abortPaymentCreation())
+    }
+
+    func test_submit_whenTheMerchantContinues_pays() async throws {
+        let decide = try await submitAndWaitForTheMerchant()
+
+        decide?(.continuePaymentCreation())
+
+        _ = try await awaitValue(sut.state, matching: { $0.status == .success })
+        XCTAssertEqual(repository.payCallCount, 1)
+    }
+
+    // MARK: - Helpers
+
+    /// Back returns to the list at once, and whatever the merchant answers later starts no payment and reports no outcome.
+    private func backWhileTheMerchantDecides(answer: PrimerPaymentCreationDecision) async throws {
+        let decide = try await submitAndWaitForTheMerchant()
+        let outcome = checkoutScope.currentState
+
+        sut.onBack()
+        decide?(answer)
+
+        _ = try await awaitValue(sut.state, matching: { $0.status != .submitting })
+        let status = try await awaitFirst(sut.state).status
+        XCTAssertEqual(status, .ready)
+        XCTAssertEqual(repository.payCallCount, 0)
+        XCTAssertEqual(checkoutScope.checkoutNavigator.checkoutCoordinator.navigationStack, [.paymentMethodSelection])
+        XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+        XCTAssertEqual(checkoutScope.currentState, outcome)
+    }
+
+    /// Opens Multibanco from the list, taps Confirm and returns once the merchant is asked.
+    private func submitAndWaitForTheMerchant() async throws -> ((PrimerPaymentCreationDecision) -> Void)? {
+        checkoutScope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
+            navigator: CheckoutNavigator()
+        )
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .initializing = $0 { false } else { true } })
+        sut = DefaultMultibancoScope(checkoutScope: checkoutScope, repository: repository)
+        let coordinator = checkoutScope.checkoutNavigator.checkoutCoordinator
+        coordinator.navigate(to: .paymentMethodSelection)
+        coordinator.navigate(to: .paymentMethod(sut.paymentMethodType, .fromPaymentSelection))
+
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        checkoutScope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        sut.submit()
+        _ = try await awaitValue(checkoutScope.isAwaitingPaymentDecisionStream, equalTo: true)
+        return decide
+    }
 }
