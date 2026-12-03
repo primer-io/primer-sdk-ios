@@ -683,6 +683,56 @@ final class CardValidationServiceTests: XCTestCase {
         XCTAssertNil(sut.cachedMetadata(forCardNumber: TestConstants.fullCardNumber))
     }
 
+    // MARK: - Concurrency
+
+    func test_validateCardNetworks_cachedBINFromManyThreadsAtOnce_reportsEveryCall() async {
+        // Given
+        let bin = String(TestConstants.fullCardNumber.prefix(maxBinLength))
+        let cardNumbers = [bin + "11111111", bin + "22222222"]
+        configureMockAPIClient(bin: bin, networks: ["VISA", "MASTERCARD"])
+        let debouncer = Debouncer(delay: 60)
+        let sut = DefaultCardValidationService(rawDataManager: rawDataManager, apiClient: apiClient, debouncer: debouncer)
+        self.sut = sut
+        _ = await sut.remoteMetadata(forCardNumber: cardNumbers[0])
+        sut.validateCardNetworks(withCardNumber: cardNumbers[0])
+        debouncer.cancel()
+        let lock = NSLock()
+        var metadataCount = 0
+        delegate.onMetadataForCardValidationState = { _, _, _ in
+            lock.withLock { metadataCount += 1 }
+        }
+
+        // When
+        DispatchQueue.concurrentPerform(iterations: 1000) {
+            sut.validateCardNetworks(withCardNumber: cardNumbers[$0 % 2])
+        }
+
+        // Then
+        XCTAssertEqual(metadataCount, 1000)
+    }
+
+    func test_validateCardNetworks_newBINsFromManyThreadsAtOnce_looksUpOneOfThem() {
+        // Given
+        let cardNumbers = (0 ..< 1000).map { String(format: "4%07d11111111", $0) }
+        let sut = DefaultCardValidationService(rawDataManager: rawDataManager, apiClient: apiClient, debouncer: Debouncer(delay: 0.05))
+        self.sut = sut
+        apiClient.error = PrimerError.unknown()
+        let fallback = expectation(description: "Local fallback after the lookup")
+        delegate.onMetadataForCardValidationState = { _, metadata, _ in
+            if metadata.source == .localFallback { fallback.fulfill() }
+        }
+
+        // When
+        DispatchQueue.concurrentPerform(iterations: cardNumbers.count) {
+            sut.validateCardNetworks(withCardNumber: cardNumbers[$0])
+        }
+
+        // Then
+        wait(for: [fallback], timeout: TestConstants.standardTimeout)
+        XCTAssertEqual(apiClient.fetchBinDataRequests.count, 1)
+        XCTAssertTrue(cardNumbers.contains { $0.hasPrefix(apiClient.fetchBinDataRequests.first ?? "-") })
+    }
+
     // MARK: - Helper Methods
 
     private func createCardValidationService(

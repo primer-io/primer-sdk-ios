@@ -31,6 +31,8 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
 
     private let allowedCardNetworks: [CardNetwork]
 
+    // Validation runs on several threads at once, so each check-and-set of these fields is one locked step.
+    private let lock = NSLock()
     private var mostRecentCardNumber: String?
     private var lastAnalyticsEventTime: Date?
     private var lastValidatedCardNumber: String?
@@ -110,8 +112,17 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
 
         let bin = String(sanitizedCardNumber.prefix(Self.maximumBinLength))
 
-        if let mostRecent = mostRecentCardNumber,
-           mostRecent.prefix(Self.maximumBinLength) == bin {
+        let isSameBin = lock.withLock {
+            if let mostRecent = mostRecentCardNumber,
+               mostRecent.prefix(Self.maximumBinLength) == bin {
+                return true
+            }
+            mostRecentCardNumber = sanitizedCardNumber
+            lastValidatedCardNumber = nil
+            return false
+        }
+
+        if isSameBin {
             if let cached = getCachedMetadata(for: bin) {
                 handle(cardMetadata: cached, forCardState: cardState)
             }
@@ -120,9 +131,6 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
             }
             return
         }
-
-        mostRecentCardNumber = sanitizedCardNumber
-        lastValidatedCardNumber = nil
 
         if sanitizedCardNumber.count < Self.maximumBinLength {
             useLocalValidation(withCardState: cardState, isFallback: false)
@@ -222,11 +230,13 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
             forState: cardState
         )
 
-        guard lastValidatedCardNumber != cardState.cardNumber else {
-            return
+        let isNewNumber = lock.withLock {
+            guard lastValidatedCardNumber != cardState.cardNumber else { return false }
+            lastValidatedCardNumber = cardState.cardNumber
+            return true
         }
+        guard isNewNumber else { return }
 
-        lastValidatedCardNumber = cardState.cardNumber
         Task {
             try? await self.rawDataManager.validateRawData(withCardNetworksMetadata: cardMetadata)
         }
@@ -319,11 +329,15 @@ final class DefaultCardValidationService: CardValidationService, LogReporter {
     private func sendEvent(forNetworks networks: [PrimerCardNetwork], source: PrimerCardValidationSource) {
         // Throttle analytics events to prevent queue backup during rapid validation
         let now = Date()
-        if let lastEventTime = lastAnalyticsEventTime,
-           now.timeIntervalSince(lastEventTime) < 1.0 {
-            return
+        let isThrottled = lock.withLock {
+            if let lastEventTime = lastAnalyticsEventTime,
+               now.timeIntervalSince(lastEventTime) < 1.0 {
+                return true
+            }
+            lastAnalyticsEventTime = now
+            return false
         }
-        lastAnalyticsEventTime = now
+        guard !isThrottled else { return }
 
         let event = Analytics.Event.ui(
             action: .view,
