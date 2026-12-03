@@ -19,8 +19,14 @@ final class InlineSheetDismissTests: XCTestCase {
     private let webRedirect = MockProcessWebRedirectPaymentInteractor()
     private let gate = HeldGate()
 
+    override func setUp() async throws {
+        try await super.setUp()
+        await ContainerTestHelpers.resetSharedContainer()
+    }
+
     override func tearDown() async throws {
         webRedirect.release()
+        await ContainerTestHelpers.resetSharedContainer()
         try await super.tearDown()
     }
 

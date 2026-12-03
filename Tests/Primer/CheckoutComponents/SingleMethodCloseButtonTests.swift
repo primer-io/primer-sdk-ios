@@ -20,8 +20,14 @@ final class SingleMethodCloseButtonTests: XCTestCase {
     private let closeButton = AccessibilityIdentifiers.Common.closeButton
     private let heldDecision = HeldDecision()
 
+    override func setUp() async throws {
+        try await super.setUp()
+        await ContainerTestHelpers.resetSharedContainer()
+    }
+
     override func tearDown() async throws {
         webRedirect.release()
+        await ContainerTestHelpers.resetSharedContainer()
         try await super.tearDown()
     }
 
