@@ -49,13 +49,8 @@ struct FlowScreenFactory: LogReporter {
     }
   }
 
-  @ViewBuilder
   private func makeLoadingView() -> some View {
-    if scope.isInitScreenEnabled {
-      SplashScreen()
-    } else {
-      LaunchLoadingView(scope: scope)
-    }
+    LaunchLoadingView(scope: scope, onClose: closeAction)
   }
 
   private func makePaymentMethodSelectionView() -> some View {
@@ -187,16 +182,23 @@ struct FlowScreenFactory: LogReporter {
 }
 
 /// Without the init screen, the only payment method still shows loading while the merchant decides, not an empty sheet.
+/// That wait has no way back to a list, so it shows the merchant's close button.
 @available(iOS 15.0, *)
 private struct LaunchLoadingView: View {
   let scope: any CheckoutScopeInternal
+  let onClose: (() -> Void)?
   @State private var isLaunching = false
+  @Environment(\.designTokens) private var tokens
 
   var body: some View {
     // A stack with no child may never appear, so a zero-size view keeps the observation running.
-    ZStack {
+    ZStack(alignment: .topTrailing) {
       Color.clear.frame(width: 0, height: 0)
-      if isLaunching { SplashScreen() }
+      if scope.isInitScreenEnabled || isLaunching { SplashScreen() }
+      if isLaunching, let onClose {
+        CheckoutHeaderButton(config: .closeButton(action: onClose))
+          .padding(PrimerSpacing.large(tokens: tokens))
+      }
     }
     .task {
       for await value in scope.isLaunchingPaymentMethodStream {
