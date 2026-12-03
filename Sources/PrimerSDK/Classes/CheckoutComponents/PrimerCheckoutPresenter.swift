@@ -51,7 +51,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
     /// The currently active UIViewController hosting the SwiftUI checkout view
     /// This will always be a PrimerSwiftUIBridgeViewController that wraps the PrimerCheckout SwiftUI view
-    private weak var activeCheckoutController: UIViewController?
+    weak var activeCheckoutController: UIViewController?
 
     /// Flag to prevent multiple simultaneous presentations
     private var isPresentingCheckout = false
@@ -364,7 +364,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
             completion?()
             return
         }
-        controller.dismiss(animated: true) { [weak self] in
+        // From the app's controller, so a redirect page the sheet presents closes with it, as Drop-in hides its window.
+        (controller.presentingViewController ?? controller).dismiss(animated: true) { [weak self] in
             self?.clearActiveCheckout()
             completion?()
         }

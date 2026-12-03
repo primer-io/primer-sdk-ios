@@ -7,6 +7,7 @@
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @testable import PrimerSDK
+import UIKit
 import XCTest
 
 @available(iOS 15.0, *)
@@ -162,6 +163,21 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
 
         // Then
         wait(for: [expectation], timeout: 1.0)
+    }
+
+    func test_dismissDirectly_withAPageOverTheSheet_closesBothFromTheApp() {
+        // Given - the sheet the app presented shows a redirect page of its own
+        let app = DismissSpyController()
+        let sheet = DismissSpyController()
+        sheet.presenter = app
+        sut.activeCheckoutController = sheet
+
+        // When
+        sut.dismissDirectly()
+
+        // Then
+        XCTAssertEqual(app.dismissCount, 1)
+        XCTAssertEqual(sheet.dismissCount, 0)
     }
 
     // MARK: - handleInteractiveDismiss
@@ -322,5 +338,17 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
 
         // Then
         XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
+    }
+}
+
+private final class DismissSpyController: UIViewController {
+    var presenter: UIViewController?
+    private(set) var dismissCount = 0
+
+    override var presentingViewController: UIViewController? { presenter }
+
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        dismissCount += 1
+        completion?()
     }
 }
