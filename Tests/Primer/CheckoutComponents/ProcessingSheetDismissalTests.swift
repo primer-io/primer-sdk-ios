@@ -396,20 +396,20 @@ final class ProcessingSheetDismissalTests: XCTestCase {
 
     func test_modal_whileTheShopperApproves_withCloseButtonOnly_cannotBeSwipedAway() async throws {
         let scope = try await makeScope(dismissalMechanism: [.closeButton])
-        let host = show(CheckoutScopeObserver(scope: scope, onCompletion: nil))
+        let host = showModal(scope)
         _ = try await startBlikWait(in: scope, interactor: interactor)
 
-        let isModal = try await settledIsModal(host)
+        let isModal = try await presentedSheetIsModal(from: host)
 
         XCTAssertTrue(isModal)
     }
 
     func test_modal_whileTheShopperApproves_withNoDismissal_cannotBeSwipedAway() async throws {
         let scope = try await makeScope(dismissalMechanism: [])
-        let host = show(CheckoutScopeObserver(scope: scope, onCompletion: nil))
+        let host = showModal(scope)
         _ = try await startBlikWait(in: scope, interactor: interactor)
 
-        let isModal = try await settledIsModal(host)
+        let isModal = try await presentedSheetIsModal(from: host)
 
         XCTAssertTrue(isModal)
     }
