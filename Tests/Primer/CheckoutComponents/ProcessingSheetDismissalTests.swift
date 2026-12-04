@@ -414,6 +414,41 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertEqual(outcomes, [.dismissed])
     }
 
+    // A swipe starts the close well before the view goes away. The presenter's sheet hosts the same view.
+
+    func test_modal_approvalDuringTheClose_resumesNothingAndReportsDismissedOnce() async throws {
+        // Given
+        var outcomes: [PrimerCheckoutState] = []
+        let scope = try await makeScope()
+        let host = show(CheckoutScopeObserver(scope: scope) { outcomes.append($0) })
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        // When - the swipe starts, the shopper approves in their app, then the close finishes
+        try await closeObserver(in: host).onWillClose()
+        interactor.release()
+        // why: asserting that the payment does not resume, so give the run time to reach the resume
+        try await Task.sleep(nanoseconds: 100_000_000)
+        window?.rootViewController = UIViewController()
+
+        // Then
+        let stoppedPolls = try await stoppedPollCount()
+        XCTAssertEqual(stoppedPolls, 1)
+        XCTAssertEqual(outcomes, [.dismissed])
+        XCTAssertEqual(scope.navigationState, .processing, "The payment resumed although the checkout closed")
+    }
+
+    /// SwiftUI adds the observer's controller below the one that hosts the view once it renders.
+    private func closeObserver(in host: UIViewController) async throws -> SheetCloseObserver.Controller {
+        func find(in controller: UIViewController) -> SheetCloseObserver.Controller? {
+            controller as? SheetCloseObserver.Controller ?? controller.children.lazy.compactMap(find).first
+        }
+        let rendered = Date().addingTimeInterval(2)
+        while find(in: host) == nil, Date() < rendered {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return try XCTUnwrap(find(in: host))
+    }
+
     /// The scope's own setup ends in `.failure` without a container, so it settles before a test sets its state.
     private func makeScope(dismissalMechanism: [DismissalMechanism] = [.gestures]) async throws -> DefaultCheckoutScope {
         let scope = DefaultCheckoutScope(

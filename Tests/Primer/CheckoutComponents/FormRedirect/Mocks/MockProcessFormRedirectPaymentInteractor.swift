@@ -34,7 +34,7 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
         paymentMethodType: String,
         sessionInfo: any OffSessionPaymentSessionInfo,
         onPollingStarted: (() -> Void)? = nil,
-        onPollingCompleted: (@MainActor () throws -> Void)? = nil
+        onPollingCompleted: (@MainActor () async throws -> Void)? = nil
     ) async throws -> PaymentResult {
         executeCallCount += 1
         executePaymentMethodType = paymentMethodType

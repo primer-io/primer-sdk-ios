@@ -58,6 +58,10 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
 
   private var paymentTask: Task<Void, Never>?
   private var isResuming = false
+  private var heldResume: CheckedContinuation<Void, Never>?
+  private var isWaitHeld = false {
+    didSet { if !isWaitHeld { heldResume?.resume(); heldResume = nil } }
+  }
   private var hasStarted = false
   private var hasTrackedDetailsEntered = false
 
@@ -123,6 +127,13 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     guard internalState.status == .awaitingExternalCompletion else { return false }
     cancelPaymentProcessing()
     return true
+  }
+
+  /// A close starts with the swipe, but ends the wait only once it finished, so an approval in between waits for it:
+  /// a finished close ends the wait without the resume, and a swipe the shopper drags back lets the payment go on.
+  func holdExternalCompletionWait(_ isHeld: Bool) {
+    isWaitHeld = isHeld && internalState.status == .awaitingExternalCompletion
+    logger.debug(message: "Close of the \(paymentMethodType) wait \(isHeld ? "started" : "dragged back"), held: \(isWaitHeld)")
   }
 
   // MARK: - Field Management
@@ -264,7 +275,10 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     logger.debug(message: "Starting form redirect payment for \(paymentMethodType)")
 
     internalState.status = .submitting
-    defer { isResuming = false }
+    defer {
+      isResuming = false
+      isWaitHeld = false
+    }
 
     do {
       // The merchant gate runs before any navigation: `startProcessing()` presents the processing
@@ -294,6 +308,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
           }
         },
         onPollingCompleted: { [self] in
+          while isWaitHeld, !Task.isCancelled { await withCheckedContinuation { heldResume = $0 } }
           // A poll sent before the shopper left the wait does not resume the payment.
           guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
           // The resume cannot be stopped, so the wait and its swipe end before it, in the same main-actor step.
@@ -351,6 +366,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   // Keeps `paymentTask` set: the run clears it when it ends, so a new submit waits for the cancelled one.
   private func cancelPaymentProcessing() {
     paymentTask?.cancel()
+    isWaitHeld = false
     processPaymentInteractor.cancelPolling(paymentMethodType: paymentMethodType)
     // Picking the method again opens its form, not the pending screen of the payment cancelled here.
     if internalState.status == .awaitingExternalCompletion { internalState.status = .ready }

@@ -878,6 +878,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     (processingScope as? DefaultFormRedirectScope)?.endExternalCompletionWait() ?? false
   }
 
+  func holdExternalCompletionWait(_ isHeld: Bool) {
+    (processingScope as? DefaultFormRedirectScope)?.holdExternalCompletionWait(isHeld)
+  }
+
   var canRetryPayment: Bool { lastPaymentAttempt != nil }
 
   func trackFlowExit() async {

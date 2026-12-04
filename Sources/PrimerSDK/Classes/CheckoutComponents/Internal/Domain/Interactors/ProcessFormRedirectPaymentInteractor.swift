@@ -17,7 +17,7 @@ protocol ProcessFormRedirectPaymentInteractor {
     paymentMethodType: String,
     sessionInfo: any OffSessionPaymentSessionInfo,
     onPollingStarted: (() -> Void)?,
-    onPollingCompleted: (@MainActor () throws -> Void)?
+    onPollingCompleted: (@MainActor () async throws -> Void)?
   ) async throws -> PaymentResult
 
   func cancelPolling(paymentMethodType: String)
@@ -41,7 +41,7 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
     paymentMethodType: String,
     sessionInfo: any OffSessionPaymentSessionInfo,
     onPollingStarted: (() -> Void)? = nil,
-    onPollingCompleted: (@MainActor () throws -> Void)? = nil
+    onPollingCompleted: (@MainActor () async throws -> Void)? = nil
   ) async throws -> PaymentResult {
     logger.debug(message: "Executing form redirect payment for \(paymentMethodType)")
 

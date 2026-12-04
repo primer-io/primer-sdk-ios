@@ -189,6 +189,66 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
     }
 
+    // A close starts with the swipe, while the hooks that end the wait run only once the close has finished.
+
+    func test_aCloseThatStartsDuringTheWait_holdsAPollThatCompletes_andTheFinishedCloseResumesNothing() async throws {
+        // Given
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        checkoutScope.holdExternalCompletionWait(true)
+
+        // When - the shopper approves in their app during the close animation, then the close finishes
+        interactor.release()
+        // why: asserting that the payment does not resume, so give the run time to reach the resume
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let endedWait = checkoutScope.endExternalCompletionWait()
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        // Then
+        XCTAssertTrue(endedWait, "The finished close found no wait, so the modal reports nothing")
+        XCTAssertEqual(checkoutScope.navigationState, .processing, "The payment resumed although the checkout closed")
+        let status = try await awaitFirst(scope.state).status
+        XCTAssertEqual(status, .ready)
+    }
+
+    func test_aCloseTheShopperDragsBack_resumesTheHeldPayment() async throws {
+        // Given
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        checkoutScope.holdExternalCompletionWait(true)
+        interactor.release()
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let heldStatus = try await awaitFirst(scope.state).status
+        XCTAssertEqual(heldStatus, .awaitingExternalCompletion, "The payment resumed while the close was under way")
+
+        // When
+        checkoutScope.holdExternalCompletionWait(false)
+
+        // Then
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+    }
+
+    func test_aHoldFromAnEndedWaitOrTheErrorScreen_doesNotHoldTheRetry() async throws {
+        // Given - a close starts during the wait, the payment fails, and another close starts on the error screen
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        checkoutScope.holdExternalCompletionWait(true)
+        interactor.executeResult = .failure(PrimerError.unknown(message: "Payment failed"))
+        interactor.release()
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .failure = $0 { true } else { false } })
+        // why: the run clears its task just after it reports the failure
+        try await Task.sleep(nanoseconds: 100_000_000)
+        checkoutScope.holdExternalCompletionWait(true)
+
+        // When - the retry's poll completes
+        interactor.executeResult = .success(FormRedirectTestData.successPaymentResult)
+        scope.submit()
+        try await withTimeout(2.0) { [self] in
+            while !interactor.isHolding { await Task.yield() }
+        }
+        interactor.release()
+
+        // Then
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+    }
+
     // MARK: - Helpers
 
     /// Pays with BLIK and lets the poll report the approval, so the payment resumes and holds until `releaseResume()`.
