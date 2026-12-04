@@ -77,7 +77,46 @@ final class FormRedirectCloseTests: XCTestCase {
         XCTAssertEqual(repository.resumePaymentCallCount, 0)
     }
 
+    func test_execute_cancelledWhileTheDetailsAreTokenized_createsNoPayment() async {
+        let repository = MockFormRedirectRepository()
+        // The checkout closes while the BLIK code is tokenized.
+        repository.onTokenize = { withUnsafeCurrentTask { $0?.cancel() } }
+
+        await assertCancelledRun(on: repository)
+
+        XCTAssertEqual(repository.tokenizeCallCount, 1)
+        XCTAssertEqual(repository.createPaymentCallCount, 0)
+    }
+
+    func test_execute_cancelledWhileTheMethodIsSelected_tokenizesNothing() async {
+        let repository = MockFormRedirectRepository()
+        let actions = MockClientSessionActionsModule()
+        // The checkout closes during the client-session update that selects the method.
+        actions.onSelectPaymentMethod = { withUnsafeCurrentTask { $0?.cancel() } }
+
+        await assertCancelledRun(on: repository, clientSessionActions: actions)
+
+        XCTAssertEqual(repository.tokenizeCallCount, 0)
+        XCTAssertEqual(repository.createPaymentCallCount, 0)
+    }
+
     // MARK: - Helpers
+
+    private func assertCancelledRun(
+        on repository: MockFormRedirectRepository,
+        clientSessionActions: MockClientSessionActionsModule = MockClientSessionActionsModule(),
+        line: UInt = #line
+    ) async {
+        let sut = ProcessFormRedirectPaymentInteractorImpl(formRedirectRepository: repository) { clientSessionActions }
+        let run = Task { [paymentMethodType] in
+            try await sut.execute(paymentMethodType: paymentMethodType, sessionInfo: FormRedirectTestData.blikSessionInfo)
+        }
+
+        guard case let .failure(error) = await run.result else { return XCTFail("Expected the cancelled run to throw", line: line) }
+        guard case .cancelled = PaymentFailure(unwrapping: error).error else {
+            return XCTFail("Expected cancelled, got \(error)", line: line)
+        }
+    }
 
     private func makeScope() async throws -> (DefaultFormRedirectScope, DefaultCheckoutScope) {
         let checkoutScope = DefaultCheckoutScope(

@@ -42,7 +42,10 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
   ) async throws -> PaymentResult {
     logger.debug(message: "Executing form redirect payment for \(paymentMethodType)")
 
+    // A checkout closed before the payment exists gets none.
+    try stopIfCancelled(paymentMethodType)
     try await clientSessionActionsFactory().selectPaymentMethodIfNeeded(paymentMethodType, cardNetwork: nil)
+    try stopIfCancelled(paymentMethodType)
 
     let tokenizationResponse = try await formRedirectRepository.tokenize(
       paymentMethodType: paymentMethodType,
@@ -57,6 +60,7 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
 
     logger.debug(message: "Tokenization completed for \(paymentMethodType)")
 
+    try stopIfCancelled(paymentMethodType)
     var paymentResponse = try await formRedirectRepository.createPayment(
       token: token,
       paymentMethodType: paymentMethodType
@@ -104,5 +108,9 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
   func cancelPolling(paymentMethodType: String) {
     let error = PrimerError.cancelled(paymentMethodType: paymentMethodType)
     formRedirectRepository.cancelPolling(error: error)
+  }
+
+  private func stopIfCancelled(_ paymentMethodType: String) throws {
+    if Task.isCancelled { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
   }
 }
