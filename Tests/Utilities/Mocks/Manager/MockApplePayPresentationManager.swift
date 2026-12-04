@@ -12,8 +12,10 @@ final class MockApplePayPresentationManager: ApplePayPresenting {
     var isPresentable: Bool = true
     var errorForDisplay: Error = PrimerError.unableToPresentPaymentMethod(paymentMethodType: "APPLE_PAY")
     var onPresent: ((ApplePayRequest, PKPaymentAuthorizationControllerDelegate) -> Result<Void, Error>)?
+    private(set) var presentCallCount = 0
 
     func present(withRequest applePayRequest: ApplePayRequest, delegate: any PKPaymentAuthorizationControllerDelegate) async throws {
+        presentCallCount += 1
         switch onPresent?(applePayRequest, delegate) {
         case .success: return
         case let .failure(error): throw error

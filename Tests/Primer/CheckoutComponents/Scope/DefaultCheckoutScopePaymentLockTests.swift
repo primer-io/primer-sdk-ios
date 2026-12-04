@@ -20,6 +20,7 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
     private var qrScope: MockPaymentMethodScope!
     private let card = InternalPaymentMethod(id: "card", type: TestData.PaymentMethodTypes.card, name: "Card")
     private let qrMethod = InternalPaymentMethod(id: "qr", type: PrimerPaymentMethodType.xenditOvo.rawValue, name: "OVO")
+    private let applePayMethod = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
 
     override func setUp() async throws {
         try await super.setUp()
@@ -337,6 +338,73 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(sheetsOpened, 0, "The shopper could pay in a checkout the merchant was told is closed")
     }
 
+    // MARK: - Closing or leaving Apple Pay before its sheet opens stops its payment
+
+    // The presenter and the modal close without `.dismissed`, so only the close hook can stop the payment.
+    func test_applePayCloseHook_whileItsPaymentGetsReady_opensNoSheet() async throws {
+        let presenter = MockApplePayPresentationManager()
+        let (applePay, update) = try await submitApplePayHeldBeforeItsSheet(presenter: presenter)
+
+        sut.checkoutDidClose()
+        await update.release()
+        await applePay.paymentTask?.value
+
+        XCTAssertEqual(presenter.presentCallCount, 0, "The sheet opened after the checkout closed")
+        XCTAssertEqual(sut.navigationState, .paymentMethod(applePayMethod.type))
+        XCTAssertFalse(applePay.structuredState.isLoading)
+    }
+
+    func test_applePaySwipe_whileItsPaymentGetsReady_opensNoSheetAndLeavesTheNextPayment() async throws {
+        let presenter = MockApplePayPresentationManager()
+        let (applePay, update) = try await submitApplePayHeldBeforeItsSheet(presenter: presenter)
+
+        swipeTheSheetAway()
+        sut.startProcessing(payingWith: cardScope)
+        await update.release()
+        await applePay.paymentTask?.value
+
+        XCTAssertEqual(presenter.presentCallCount, 0, "The sheet opened after the shopper swiped it away")
+        XCTAssertEqual(sut.navigationState, .processing, "The stopped payment navigated off the next one")
+    }
+
+    func test_applePayBack_whileItsPaymentGetsReady_opensNoSheet() async throws {
+        let presenter = MockApplePayPresentationManager()
+        let (applePay, update) = try await submitApplePayHeldBeforeItsSheet(presenter: presenter)
+
+        applePay.onBack()
+        await update.release()
+        await applePay.paymentTask?.value
+
+        XCTAssertEqual(presenter.presentCallCount, 0, "The sheet opened over the list")
+    }
+
+    func test_applePayPickedAgain_whileTheLeftPaymentGetsReady_opensOneSheet() async throws {
+        let presenter = MockApplePayPresentationManager()
+        let actions = MockClientSessionActionsModule()
+        let (applePay, update) = try await submitApplePayHeldBeforeItsSheet(presenter: presenter, clientSessionActions: actions)
+        let left = applePay.paymentTask
+        swipeTheSheetAway()
+        actions.onSelectPaymentMethod = nil
+
+        sut.handlePaymentMethodSelection(applePayMethod)
+        applePay.submit()
+        await applePay.paymentTask?.value
+        await update.release()
+        await left?.value
+
+        XCTAssertEqual(actions.selectPaymentMethodCalls.count, 2)
+        XCTAssertEqual(presenter.presentCallCount, 1, "The left payment opened a second sheet")
+    }
+
+    func test_applePayCloseHook_afterAuthorization_keepsThePaymentRunning() async throws {
+        let (applePay, held) = try await startAnAuthorizedApplePayPayment()
+
+        sut.checkoutDidClose()
+
+        XCTAssertEqual(applePay.paymentTask?.isCancelled, false)
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
     // MARK: - Helpers
 
     /// Pays with Apple Pay and holds the payment after the shopper authorizes it.
@@ -347,10 +415,26 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         return (applePay, held)
     }
 
+    /// Submits Apple Pay and holds it in the client-session update, the network call that runs before its sheet opens.
+    /// The sheet fails at once if it opens.
+    private func submitApplePayHeldBeforeItsSheet(
+        presenter: MockApplePayPresentationManager,
+        clientSessionActions: MockClientSessionActionsModule = MockClientSessionActionsModule()
+    ) async throws -> (DefaultApplePayScope, NetworkSelectionGate) {
+        let update = NetworkSelectionGate()
+        clientSessionActions.onSelectPaymentMethod = { await update.wait() }
+        let (applePay, _) = try await openApplePay(presenter: presenter, clientSessionActions: clientSessionActions)
+        presenter.onPresent = { _, _ in .failure(TestError.unknown) }
+        applePay.submit()
+        try await waitForHeldSelections(1, on: update)
+        return (applePay, update)
+    }
+
     /// Opens Apple Pay. Its sheet authorizes on `sheet` once it opens, and the payment then runs on the returned `HeldPayment`.
     private func openApplePay(
         authorizingOn sheet: PKPaymentAuthorizationController = ImmediatelyDismissedSheet(),
-        presenter: MockApplePayPresentationManager = MockApplePayPresentationManager()
+        presenter: MockApplePayPresentationManager = MockApplePayPresentationManager(),
+        clientSessionActions: MockClientSessionActionsModule = MockClientSessionActionsModule()
     ) async throws -> (DefaultApplePayScope, HeldPayment) {
         sut.onBeforePaymentCreate = nil
         let held = HeldPayment()
@@ -366,7 +450,7 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         let applePay = DefaultApplePayScope(
             checkoutScope: sut,
             applePayPresentationManager: presenter,
-            clientSessionActionsFactory: { MockClientSessionActionsModule() },
+            clientSessionActionsFactory: { clientSessionActions },
             applePayRequestFactory: { _ in
                 ApplePayRequest(
                     currency: Currency(code: "GBP", decimalDigits: 2),
@@ -376,9 +460,8 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
                 )
             }
         )
-        let method = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
-        sut.paymentMethodScopeCache[method.type] = applePay
-        sut.handlePaymentMethodSelection(method)
+        sut.paymentMethodScopeCache[applePayMethod.type] = applePay
+        sut.handlePaymentMethodSelection(applePayMethod)
         return (applePay, held)
     }
 
