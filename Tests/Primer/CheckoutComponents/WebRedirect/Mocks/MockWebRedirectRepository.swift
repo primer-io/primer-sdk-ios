@@ -24,6 +24,8 @@ final class MockWebRedirectRepository: WebRedirectRepository {
     var completedAtCreation: PaymentResult?
 
     var openWebAuthResult: Result<URL, Error> = .success(URL(string: "https://callback.example.com")!)
+    /// Runs while the page is open, before it returns `openWebAuthResult`.
+    var onOpenWebAuthentication: (() async -> Void)?
 
     var pollResult: Result<String, Error> = .success("mock_resume_token")
 
@@ -77,6 +79,7 @@ final class MockWebRedirectRepository: WebRedirectRepository {
         openWebAuthCallCount += 1
         lastOpenWebAuthPaymentMethodType = paymentMethodType
         lastOpenWebAuthUrl = url
+        await onOpenWebAuthentication?()
 
         switch openWebAuthResult {
         case let .success(url):

@@ -98,13 +98,16 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
     }
 
     func cancel() {
-        // Cancel any in-flight polling before resetting state
+        // Stop the run and any in-flight polling before resetting state
+        paymentTask?.cancel()
         repository?.cancelPolling(paymentMethodType: paymentMethodType)
         internalState.status = .idle
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
     }
 
     func checkoutDidClose() {
+        // The run checks this before each step, so it creates no payment, opens no page and starts no polling.
+        paymentTask?.cancel()
         repository?.cancelPolling(paymentMethodType: paymentMethodType)
     }
 

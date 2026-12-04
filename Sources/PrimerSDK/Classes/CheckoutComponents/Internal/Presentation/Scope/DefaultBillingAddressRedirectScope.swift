@@ -109,12 +109,15 @@ final class DefaultBillingAddressRedirectScope: PrimerBillingAddressRedirectScop
   }
 
   func cancel() {
+    paymentTask?.cancel()
     repository?.cancelPolling(paymentMethodType: paymentMethodType)
     internalState.status = .ready
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
   func checkoutDidClose() {
+    // The run checks this before each step, so it creates no payment, opens no page and starts no polling.
+    paymentTask?.cancel()
     repository?.cancelPolling(paymentMethodType: paymentMethodType)
   }
 
