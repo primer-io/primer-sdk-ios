@@ -460,6 +460,25 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     }
   }
 
+  func test_refresh_cancelledWhileTheMethodsReload_staysRestartable() async throws {
+    // Given - the view disappears after the configuration is back, while the payment methods reload
+    let (sut, task) = try await driveToReady()
+    sut.initializer = makeInitializer(InterruptedConfigurationModule(fails: false) {})
+    let container = Container()
+    _ = try await container.register(ConfigurationService.self).asSingleton().with { [sut] _ in
+      await sut.cancel()
+      return MockConfigurationService.withDefaultConfiguration()
+    }
+    await DIContainer.setContainer(container)
+
+    // When
+    await sut.refresh()
+    await task.value
+
+    // Then
+    XCTAssertEqual(sut.phase, .initializing)
+  }
+
   private func makeInitializer(
     _ configurationModule: PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding
   ) -> CheckoutSDKInitializer {
