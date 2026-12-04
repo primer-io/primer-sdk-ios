@@ -609,8 +609,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
-    // The merchant is still deciding on the method picked before.
-    guard launchGate == nil else { return }
+    // The merchant is still deciding on the method picked or the payment submitted before.
+    guard launchGate == nil, pendingDecision == nil else { return }
     guard onBeforePaymentCreate != nil, let scope = paymentMethodScopeCache[method.type], launchesOnSelection(scope) else {
       return open(method)
     }
@@ -663,13 +663,16 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Invokes the onBeforePaymentCreate callback if set, stores the idempotency key, and returns.
   /// Throws if the merchant aborts payment creation, and `CancellationError` when the attempt is cancelled,
-  /// the checkout closes or the merchant drops the handler before answering. Callers then stop without an error.
+  /// the checkout closes, the merchant drops the handler before answering or another payment still waits for the merchant.
+  /// Callers then stop without an error.
   ///
   /// - Note: Uses `PrimerInternal.shared.currentIdempotencyKey` singleton for storage because the key
   ///   must flow to `PrimerAPI.headers` (an enum computed property in the core networking layer).
   ///   This matches the pattern used in Drop-In and Headless flows. A proper DI solution would require
   ///   refactoring the networking layer to use injected dependencies instead of the enum pattern.
   func invokeBeforePaymentCreate(paymentMethodType: String) async throws {
+    // One payment at a time, as in the Drop-in: the merchant still decides on another one.
+    guard pendingDecision == nil else { throw CancellationError() }
     // The merchant already answered when the shopper picked this method.
     if approvedLaunch == .paymentMethod(paymentMethodType) {
       approvedLaunch = nil
@@ -706,6 +709,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     from callback: BeforePaymentCreateHandler,
     paymentMethodType: String
   ) async throws -> PrimerPaymentCreationDecision {
+    // Again with no await before the slot is taken, so two payments that both passed the first check cannot both wait.
+    guard pendingDecision == nil else { throw CancellationError() }
     isAwaitingPaymentDecision = true
     // The gate never times out. `try`, not `try?`, so an answer in time cancels the warning.
     let lateAnswerWarning = Task { [paymentDecisionWarningDelay] in
