@@ -123,8 +123,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
             navigator: navigator,
             presentationContext: .direct,
             integrationType: .uiKit,
-            onShippingAddressChange: nil,
-            onShippingOptionChange: nil,
+            handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
             onCompletion: nil,
             checkoutScope: scope
         )
