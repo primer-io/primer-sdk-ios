@@ -12,7 +12,8 @@ import XCTest
 
 /// With `.closeButton` the error screen has the Cancel the other screens have, as in the Drop-in, so a
 /// shopper who cannot swipe the sheet away and has nothing to retry can still leave. The modal and the
-/// presenter render it with `isInlineFlow: false`, the inline sheet with `true`.
+/// presenter render it with `isInlineFlow: false`, the inline sheet with `true`. Inline, Cancel closes
+/// only the sheet and the session stays.
 @available(iOS 15.0, *)
 @MainActor
 final class ErrorScreenCloseButtonTests: XCTestCase {
@@ -70,6 +71,19 @@ final class ErrorScreenCloseButtonTests: XCTestCase {
     guard case .dismissed = scope.currentState else {
       return XCTFail("Expected .dismissed, got \(scope.currentState)")
     }
+  }
+
+  func test_cancelOnTheInlineErrorScreen_closesTheSheetAndKeepsTheSession() throws {
+    // Given
+    let scope = failedScope(dismissalMechanism: [.closeButton])
+    let cancel = try XCTUnwrap(factory(for: scope, isInlineFlow: true).closeAction)
+
+    // When
+    cancel()
+
+    // Then - the selection state closes the inline sheet, as every other inline Cancel does
+    XCTAssertEqual(scope.navigationState, .paymentMethodSelection)
+    if case .dismissed = scope.currentState { XCTFail("Cancel ended the inline session") }
   }
 
   // MARK: - Helpers
