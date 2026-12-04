@@ -398,6 +398,8 @@ private final actor MockBridgeLoggingService: ComponentsLoggingServiceProtocol {
     private(set) var logInfoCalls: [InfoCall] = []
     private(set) var logErrorCalls: [ErrorCall] = []
 
+    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?) async {}
+
     func logInfo(message: String, event: String, userInfo: [String: Any]?) async {
         logInfoCalls.append(InfoCall(message: message, event: event, userInfo: userInfo))
     }

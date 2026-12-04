@@ -21,8 +21,9 @@ public extension PrimerLogger {
 
         if #available(iOS 15.0, *) {
             let userInfo = RemoteLogContext.shared.merged(into: userInfo)
+            let service = LoggingService.shared
             Task { [error, userInfo, message] in
-                await LoggingService.shared.logErrorIfReportable(error, message: message, userInfo: userInfo)
+                await service.logErrorIfReportable(error, message: message, userInfo: userInfo)
             }
         }
     }
@@ -34,8 +35,9 @@ public extension PrimerLogger {
         userInfo: [String: Any]? = nil
     ) {
         let userInfo = RemoteLogContext.shared.merged(into: userInfo)
+        let service = LoggingService.shared
         Task { [message, event, userInfo] in
-            await LoggingService.shared.logInfo(message: message, event: event, userInfo: userInfo)
+            await service.logInfo(message: message, event: event, userInfo: userInfo)
         }
     }
 }
@@ -48,8 +50,9 @@ extension PrimerLogger {
         userInfo: [String: Any]? = nil
     ) {
         let userInfo = RemoteLogContext.shared.merged(into: userInfo)
+        let service = LoggingService.shared
         Task { [message, event, userInfo] in
-            await LoggingService.shared.logWarning(message: message, event: event, userInfo: userInfo)
+            await service.logWarning(message: message, event: event, userInfo: userInfo)
         }
     }
 }

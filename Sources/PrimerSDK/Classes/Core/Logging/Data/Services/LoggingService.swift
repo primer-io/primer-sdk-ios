@@ -10,7 +10,15 @@ import Foundation
 
 @available(iOS 15.0, *)
 actor LoggingService: LogReporter, ComponentsLoggingServiceProtocol {
-  static let shared = LoggingService(networkClient: LogNetworkClient(), payloadBuilder: LogPayloadBuilder())
+  /// Settable so tests can swap in a no-op and never post to the production logs host.
+  static var shared: any ComponentsLoggingServiceProtocol {
+    get { lock.withLock { current } }
+    set { lock.withLock { current = newValue } }
+  }
+
+  private static let lock = NSLock()
+  private nonisolated(unsafe) static var current: any ComponentsLoggingServiceProtocol =
+    LoggingService(networkClient: LogNetworkClient(), payloadBuilder: LogPayloadBuilder())
 
   private let networkClient: any LogNetworkClientProtocol
   private let payloadBuilder: any LogPayloadBuilding

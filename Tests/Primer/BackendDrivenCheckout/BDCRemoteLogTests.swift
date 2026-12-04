@@ -21,6 +21,8 @@ actor MockRemoteLoggingService: ComponentsLoggingServiceProtocol {
 
     private(set) var entries: [Entry] = []
 
+    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?) async {}
+
     func logInfo(message: String, event: String, userInfo: [String: Any]?) async {
         entries.append(Entry(status: "info", message: message, event: event, errorMessage: nil, userInfo: userInfo))
     }

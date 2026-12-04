@@ -28,7 +28,8 @@ private var packageTargets: [Target] {
         
         target(name: "PrimerBDCCore", dependencies: ["PrimerBDCEngine", "PrimerFoundation", "PrimerStepResolver"]),
         target(name: "PrimerBDCUI", dependencies: ["PrimerFoundation", "PrimerStepResolver"]),
-        
+
+        .target(name: "TestsBootstrap", path: "Tests/Bootstrap"),
         sdkTestsTarget,
         
         testTarget(name: "PrimerBDCCore", dependencies: ["PrimerBDCCore", "PrimerFoundation", "PrimerStepResolver", "PrimerBDCEngine"]),
@@ -56,7 +57,7 @@ private var primerSDKDependencies: [Target.Dependency] {
 private var sdkTestsTarget: Target {
     .target(
         name: "Tests",
-        dependencies: [.product(name: "Primer3DS", package: "primer-sdk-3ds-ios"), .byName(name: "PrimerSDK")],
+        dependencies: [.product(name: "Primer3DS", package: "primer-sdk-3ds-ios"), .byName(name: "PrimerSDK"), "TestsBootstrap"],
         path: "Tests/",
         sources: ["3DS/", "Utilities/"]
     )

@@ -10,6 +10,7 @@ import Foundation
 
 @available(iOS 15.0, *)
 protocol ComponentsLoggingServiceProtocol: Actor {
+    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?) async
     func logInfo(message: String, event: String, userInfo: [String: Any]?) async
     func logWarning(message: String, event: String, userInfo: [String: Any]?) async
     func logError(
