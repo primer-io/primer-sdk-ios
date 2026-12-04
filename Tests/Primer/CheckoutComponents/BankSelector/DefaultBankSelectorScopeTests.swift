@@ -133,4 +133,48 @@ final class DefaultBankSelectorScopeTests: XCTestCase {
         XCTAssertEqual(repository.fetchBanksCallCount, 2)
         XCTAssertEqual(state.filteredBanks.count, 3)
     }
+
+    func test_selectBank_whenTheGateEndsCancelled_returnsToTheBanksWithoutPaying() async throws {
+        try await selectBankAndCancelTheGate(answer: .continuePaymentCreation())
+    }
+
+    func test_selectBank_whenTheMerchantAbortsACancelledGate_returnsToTheBanksWithoutAnError() async throws {
+        try await selectBankAndCancelTheGate(answer: .abortPaymentCreation())
+    }
+
+    // MARK: - Helpers
+
+    /// Cancels the paying task while the merchant decides, then answers.
+    /// The bank list comes back, no payment starts and the checkout reports no outcome.
+    private func selectBankAndCancelTheGate(answer: PrimerPaymentCreationDecision) async throws {
+        // Given
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+        // The test checkout's own start-up fails, so put it back on the bank list the shopper sees.
+        checkoutScope.checkoutNavigator.checkoutCoordinator.navigate(to: .paymentMethod(dotPay, .fromPaymentSelection))
+        let route = try await awaitValue(checkoutScope.navigationStateStream, equalTo: .paymentMethod(dotPay))
+        let checkoutState = checkoutScope.currentState
+        var gateRan = false
+        checkoutScope.onBeforePaymentCreate = { _, decide in
+            // Cancels the paying task while the merchant decides, so the gate ends with CancellationError.
+            withUnsafeCurrentTask { $0?.cancel() }
+            gateRan = true
+            decide(answer)
+        }
+
+        // When
+        sut.selectBank(MockBankSelectorRepository.banks[0])
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        // Then
+        XCTAssertTrue(gateRan)
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.status, .bankSelection)
+        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(checkoutScope.navigationState, route)
+        XCTAssertEqual(checkoutScope.currentState, checkoutState)
+    }
 }

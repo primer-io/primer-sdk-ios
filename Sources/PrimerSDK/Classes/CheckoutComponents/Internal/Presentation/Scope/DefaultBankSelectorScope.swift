@@ -121,8 +121,16 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
         internalState.status = .submitting
 
         do {
-            // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
-            try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+            do {
+                // Before `startProcessing()`, as UIKit drops merchant UI raised during its transition.
+                try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+                try Task.checkCancellation()
+            } catch {
+                // Stopped before the payment started: the bank list comes back and no outcome is reported.
+                guard error is CancellationError || Task.isCancelled else { throw error }
+                internalState.status = .bankSelection
+                return
+            }
 
             checkoutScope.startProcessing(payingWith: self)
 
