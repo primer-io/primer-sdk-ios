@@ -176,6 +176,22 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
     }
 
+    // A swipe that lands before the lock comes back must not let a second payment start while the resume runs.
+    func test_resume_countsAsAPaymentInProgressUntilItsOutcome() async throws {
+        // Given
+        _ = try await startResume()
+
+        // When - the inline sheet's swipe takes the checkout off the processing route
+        checkoutScope.updateNavigationState(.paymentMethodSelection)
+
+        // Then
+        XCTAssertTrue(checkoutScope.isCompletingPayment)
+        XCTAssertTrue(checkoutScope.isPaymentInProgress)
+        try await releaseResume()
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+        XCTAssertFalse(checkoutScope.isCompletingPayment)
+    }
+
     func test_cancel_whileTheResumeRuns_leavesThePaymentRunning() async throws {
         // Given - the pending screen's close button is tapped as that screen goes away
         let scope = try await startResume()

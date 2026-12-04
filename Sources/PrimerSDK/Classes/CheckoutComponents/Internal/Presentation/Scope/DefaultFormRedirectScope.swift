@@ -313,15 +313,20 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
           guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
           // The resume cannot be stopped, so the wait and its swipe end before it, in the same main-actor step.
           isResuming = true
+          // A swipe already under way still finds a payment in progress, so the inline sheet keeps the method.
+          checkoutScope?.isCompletingPayment = true
           internalState.status = .submitting
           checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait(false)
         }
       )
 
+      // Before the outcome, which navigation tracks only once the payment no longer completes.
+      if isResuming { checkoutScope?.isCompletingPayment = false }
       internalState.status = .success
       checkoutScope?.handlePaymentSuccess(result)
 
     } catch {
+      if isResuming { checkoutScope?.isCompletingPayment = false }
       let failure = PaymentFailure(unwrapping: error)
       if case .cancelled = failure.error {
         logger.debug(message: "Form redirect payment cancelled by user")
