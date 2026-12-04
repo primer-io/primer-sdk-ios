@@ -148,6 +148,11 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
             internalState.paymentOptions = options
 
             if options.count == 1 {
+                // The shopper may have left while the options loaded; picking the method again fetches them anew.
+                guard case .paymentMethod(paymentMethodType, _)? = checkoutScope?.checkoutNavigator.checkoutCoordinator.currentRoute else {
+                    hasStarted = false
+                    return
+                }
                 internalState.selectedOption = options[0]
                 await performPayment()
             } else {
