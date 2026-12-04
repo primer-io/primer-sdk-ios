@@ -141,7 +141,7 @@ final class NolPayCheckoutTests: XCTestCase {
         return try await awaitFirst(scope.state).step
     }
 
-    /// The checkout keeps the shopper on the screen while the merchant decides.
+    /// Cancel leaves in one tap while the merchant decides, and the late answer starts nothing.
     private func cancelWhileTheMerchantDecides(answer: PrimerPaymentCreationDecision) async throws -> PrimerNolPayState.Step {
         sut = try await makeSettledScope(withCard: true)
         let scope = try await openFromTheList()
@@ -154,7 +154,7 @@ final class NolPayCheckoutTests: XCTestCase {
         decide?(answer)
 
         try await Task.sleep(nanoseconds: 200_000_000)
-        XCTAssertEqual(sut.navigationState, .paymentMethod("NOL_PAY"))
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
         XCTAssertFalse(repository.calls.contains("createPayment"))
         if case .failure = sut.currentState { XCTFail("Expected no outcome, got \(sut.currentState)") }
         return try await awaitFirst(scope.state).step
