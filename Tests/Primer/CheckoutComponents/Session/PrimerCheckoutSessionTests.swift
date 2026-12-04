@@ -349,8 +349,9 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     await task.value
     sut.cancel()
 
-    // A restarted session must not show a payment from the scope `cancel()` let go of.
-    try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.applePay)
+    // A restarted session must not show a payment from the scope `cancel()` let go of. That scope also
+    // refuses to start one after `.dismissed`.
+    _ = try? await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.applePay)
 
     XCTAssertEqual(valuesAtCompletion, [nil])
     XCTAssertNil(sut.processingPaymentMethodType)

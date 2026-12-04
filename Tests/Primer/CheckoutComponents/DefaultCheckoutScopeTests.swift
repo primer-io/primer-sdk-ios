@@ -898,6 +898,9 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
         sut.handlePaymentError(PrimerError.unknown(message: "declined"))
         try await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
         sut.handlePaymentSuccess(makePaymentResult())
+        // A checkout that paid starts no further payment, so the close ends one on a new checkout.
+        sut = makeSut()
+        sut.paymentProcessing.onChange = { changes.append($0) }
         try await sut.invokeBeforePaymentCreate(paymentMethodType: paypal)
         sut.onDismiss()
 
