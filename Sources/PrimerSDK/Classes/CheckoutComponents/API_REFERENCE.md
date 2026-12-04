@@ -55,8 +55,9 @@ public final class PrimerCheckoutSession: ObservableObject {
     onShippingOptionChange: ShippingOptionChangeHandler? = nil
   )
 
-  // Lifecycle. The modifier calls `start()` on appear and `cancel()` on disappear, so you
-  // only call these yourself when you drive the session by hand.
+  // Lifecycle. The modifier calls `start()` on appear and `cancel()` when its view leaves the
+  // hierarchy (not on a tab switch or a push over it), so you only call these yourself when you
+  // drive the session by hand.
   public func start() async
   public func refresh() async
   public func cancel()

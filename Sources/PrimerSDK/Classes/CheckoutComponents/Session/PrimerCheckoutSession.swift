@@ -75,6 +75,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   private var isRefreshing = false
   private var hasCompleted = false
   private var onCompletion: ((PrimerCheckoutState) -> Void)?
+  private weak var observedScope: DefaultCheckoutScope?
+  private var lastFailureId: String?
 
   public init(
     clientToken: String,
@@ -107,6 +109,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// initialization has started. Readiness is gated on the checkout scope's own `.ready` emission,
   /// which only fires after the payment-method scope cache is populated.
   public func start() async {
+    // A host shown again after a tab switch or a push reports what the running session does from now on.
+    if let checkoutScope { return await observeCheckoutState(checkoutScope) }
     guard case .initializing = phase else { return }
 
     await LoggingSessionContext.shared.initialize(clientToken: clientToken, integrationType: .swiftUI)
@@ -132,6 +136,10 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// forwarded per attempt, and the first session-ending state is delivered exactly once. Extracted
   /// from `start()` so tests can drive the loop with a scope whose state stream they control.
   func observeCheckoutState(_ scope: DefaultCheckoutScope) async {
+    // A second observer would report every outcome twice.
+    guard observedScope !== scope else { return }
+    observedScope = scope
+    defer { if observedScope === scope { observedScope = nil } }
     scope.onBeforePaymentCreate = onBeforePaymentCreate
     scope.onShippingAddressChange = onShippingAddressChange
     scope.onShippingOptionChange = onShippingOptionChange
@@ -146,7 +154,10 @@ public final class PrimerCheckoutSession: ObservableObject {
       case let .ready(clientSession):
         self.clientSession = clientSession
         phase = .ready
-      case .failure:
+      case let .failure(error, _):
+        // Observing again replays the failure already reported.
+        guard error.diagnosticsId != lastFailureId else { continue }
+        lastFailureId = error.diagnosticsId
         // Before `.ready` this is an initialization failure. It ends the session, and one broken
         // launch emits it from two places (`setupInteractors` then `loadPaymentMethods`), so latch
         // and stop observing or the merchant hears the same failure twice. A refresh also passes
@@ -210,10 +221,10 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// Tears the session down: dismisses the checkout scope, clears the DI container, drops cached
   /// sub-sessions, and resets to a restartable state. Idempotent.
   ///
-  /// The modifier wires this to `onDisappear`, which also fires on *transient* disappearance (tab
-  /// switch, push/pop, parent sheet re-present). Resetting `phase`/`hasCompleted`/`initializer` lets
-  /// the next `start()` rebuild the session on reappear; without it `start()` would early-return on a
-  /// stale `.ready` phase and the embedded checkout would silently never recover.
+  /// The modifier calls this when its view leaves the hierarchy: a closed sheet, a pop or a removed
+  /// view. A tab switch, a screen pushed over the view or the app going to the background keep the
+  /// session running. Resetting `phase`/`hasCompleted`/`initializer` lets the next `start()` rebuild
+  /// the session when the view is added again.
   public func cancel() {
     let isPaymentInProgress = checkoutScope?.isPaymentInProgress == true
     checkoutScope?.onDismiss()
@@ -222,6 +233,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     checkoutScope = nil
     initializer = nil
     hasCompleted = false
+    lastFailureId = nil
     clientSession = nil
     phase = .initializing
   }

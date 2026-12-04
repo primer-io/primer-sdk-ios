@@ -75,6 +75,49 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(repository.cancelPollingCallCount, 1)
     }
 
+    func test_sheetStartingToClose_stopsTheRunningPaymentMethodAtOnce() async throws {
+        // Given - the app keeps the sheet's controller, so SwiftUI releases none of the checkout's state
+        let sheet = try await ClosingSheet(content: UIHostingController(rootView: makeCheckout()))
+        show(sheet)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(repository.cancelPollingCallCount, 0)
+
+        // When
+        sheet.close()
+
+        // Then
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
+    func test_checkoutRemovedByTheViewAroundIt_stopsTheRunningPaymentMethod() async throws {
+        // Given
+        let host = try await CheckoutHost(checkout: makeCheckout())
+        show(UIHostingController(rootView: host))
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        host.toggle.isShown = false
+
+        // Then
+        try await waitUntil { self.repository.cancelPollingCallCount > 0 }
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
+    func test_otherTabSelected_keepsTheMethodRunning() async throws {
+        // Given
+        let tabs = UITabBarController()
+        tabs.viewControllers = try await [UIHostingController(rootView: makeCheckout()), UIViewController()]
+        show(tabs)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        tabs.selectedIndex = 1
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertEqual(repository.cancelPollingCallCount, 0)
+    }
+
     func test_presenterSheetGoingAway_stopsTheRunningPaymentMethod() async throws {
         // Given - the checkout inside the bridge PrimerCheckoutPresenter shows as its sheet
         try await show(PrimerSwiftUIBridgeViewController(swiftUIView: makeCheckout()))
@@ -134,5 +177,20 @@ final class ModalCheckoutCloseTests: XCTestCase {
         while !condition(), Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
+    }
+}
+
+/// An app view that shows the checkout behind an `if`.
+@available(iOS 15.0, *)
+private struct CheckoutHost: View {
+    final class Toggle: ObservableObject {
+        @Published var isShown = true
+    }
+
+    @ObservedObject var toggle = Toggle()
+    let checkout: InternalCheckout
+
+    var body: some View {
+        if toggle.isShown { checkout } else { Color.clear }
     }
 }
