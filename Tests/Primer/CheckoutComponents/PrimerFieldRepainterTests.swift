@@ -198,9 +198,24 @@ final class PrimerFieldRepainterTests: XCTestCase {
         repainter.markApplied(light)
 
         repainter.repaintIfNeeded(field, placeholder: "Card number", tokens: light, isEnabled: false)
+        XCTAssertTrue(field.isEnabled, "disabled inside the view update, the field ends its edit there")
         drainMainQueue()
 
         XCTAssertEqual(field.resignCount, 1)
+        XCTAssertFalse(field.isEnabled)
+    }
+
+    func test_repaintIfNeeded_unlockBeforeAFocusedFieldsEditEnds_keepsItEnabled() throws {
+        let light = try DesignTokensManager.makeTokens(for: .light)
+        let field = FocusedField()
+        let repainter = PrimerFieldRepainter()
+        repainter.markApplied(light)
+
+        repainter.repaintIfNeeded(field, placeholder: "Card number", tokens: light, isEnabled: false)
+        repainter.repaintIfNeeded(field, placeholder: "Card number", tokens: light, isEnabled: true)
+        drainMainQueue()
+
+        XCTAssertTrue(field.isEnabled)
     }
 
     func test_repaintIfNeeded_unlockAndNewTokens_leaveTheFocusAlone() throws {
