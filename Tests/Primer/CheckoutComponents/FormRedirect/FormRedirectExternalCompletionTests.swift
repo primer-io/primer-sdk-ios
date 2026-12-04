@@ -226,30 +226,51 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
     }
 
-    func test_aHoldFromAnEndedWaitOrTheErrorScreen_doesNotHoldTheRetry() async throws {
-        // Given - a close starts during the wait, the payment fails, and another close starts on the error screen
+    func test_aHoldFromAWaitThatFailed_doesNotHoldTheRetry() async throws {
+        // Given - a close starts during the wait, and the payment fails before the close ends
         let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
         checkoutScope.holdExternalCompletionWait(true)
-        interactor.executeResult = .failure(PrimerError.unknown(message: "Payment failed"))
-        interactor.release()
-        _ = try await awaitValue(checkoutScope.state, matching: { if case .failure = $0 { true } else { false } })
-        // why: the run clears its task just after it reports the failure
-        try await Task.sleep(nanoseconds: 100_000_000)
+        try await failThePayment()
+
+        // When
+        try await retryUntilThePollCompletes(scope)
+
+        // Then
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
+    }
+
+    func test_aHoldFromTheErrorScreen_doesNotHoldTheRetry() async throws {
+        // Given - the payment fails, and a close starts on the error screen
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+        try await failThePayment()
         checkoutScope.holdExternalCompletionWait(true)
 
-        // When - the retry's poll completes
-        interactor.executeResult = .success(FormRedirectTestData.successPaymentResult)
-        scope.submit()
-        try await withTimeout(2.0) { [self] in
-            while !interactor.isHolding { await Task.yield() }
-        }
-        interactor.release()
+        // When
+        try await retryUntilThePollCompletes(scope)
 
         // Then
         _ = try await awaitValue(checkoutScope.state, matching: { if case .success = $0 { true } else { false } })
     }
 
     // MARK: - Helpers
+
+    private func failThePayment() async throws {
+        interactor.executeResult = .failure(PrimerError.unknown(message: "Payment failed"))
+        interactor.release()
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .failure = $0 { true } else { false } })
+        // why: the run clears its task just after it reports the failure
+        try await Task.sleep(nanoseconds: 100_000_000)
+    }
+
+    /// Pays again from the error screen and lets the new wait's poll report the approval.
+    private func retryUntilThePollCompletes(_ scope: DefaultFormRedirectScope) async throws {
+        interactor.executeResult = .success(FormRedirectTestData.successPaymentResult)
+        scope.submit()
+        try await withTimeout(2.0) { [self] in
+            while !interactor.isHolding { await Task.yield() }
+        }
+        interactor.release()
+    }
 
     /// Pays with BLIK and lets the poll report the approval, so the payment resumes and holds until `releaseResume()`.
     private func startResume() async throws -> DefaultFormRedirectScope {
