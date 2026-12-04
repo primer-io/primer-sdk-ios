@@ -45,16 +45,19 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     XCTAssertNil(sut.formatAmount(1000))
   }
 
-  func test_cancel_endsTheLegacyCheckoutSession() {
+  func test_cancel_endsTheLegacyCheckoutSession() async {
     let sut = PrimerCheckoutSession(clientToken: token)
-    sut.initializer = CheckoutSDKInitializer(
+    let initializer = CheckoutSDKInitializer(
       clientToken: token,
       primerSettings: PrimerSettings(),
       navigator: CheckoutNavigator(),
       presentationContext: .fromPaymentSelection,
       configurationModule: FailingConfigurationModule()
     )
-    PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+    sut.initializer = initializer
+    // The session id is the one this checkout's start set, which cleanup ends; the setup itself fails here.
+    _ = try? await initializer.initialize()
+    XCTAssertTrue(Primer.shared.checkoutSessionIsActive())
 
     sut.cancel()
 
