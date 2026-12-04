@@ -22,8 +22,9 @@ final class MockPrimerCheckoutPresenterDelegate: PrimerCheckoutPresenterDelegate
     private(set) var didDismissCallCount = 0
     private(set) var sessionWasActiveOnDismiss: Bool?
 
-    /// Runs inside the failure callback, as a merchant's own handling would.
+    /// Run inside the failure and dismiss callbacks, as a merchant's own handling would.
     var onDidFail: (() -> Void)?
+    var onDidDismiss: (() -> Void)?
 
     func primerCheckoutPresenterDidCompleteWithSuccess(_ result: PaymentResult) {
         didCompleteWithSuccessCallCount += 1
@@ -40,6 +41,7 @@ final class MockPrimerCheckoutPresenterDelegate: PrimerCheckoutPresenterDelegate
     func primerCheckoutPresenterDidDismiss() {
         didDismissCallCount += 1
         sessionWasActiveOnDismiss = Primer.shared.checkoutSessionIsActive()
+        onDidDismiss?()
     }
 
     func reset() {
@@ -50,5 +52,6 @@ final class MockPrimerCheckoutPresenterDelegate: PrimerCheckoutPresenterDelegate
         didDismissCallCount = 0
         sessionWasActiveOnDismiss = nil
         onDidFail = nil
+        onDidDismiss = nil
     }
 }

@@ -256,6 +256,11 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         delegate?.primerCheckoutPresenterDidDismiss()
     }
 
+    /// Reported once the sheet is gone, so the delegate can present a new checkout from the callback.
+    func closeWithDismiss() {
+        dismissDirectly { [weak self] in self?.handleCheckoutDismiss() }
+    }
+
     /// A payment under way cannot be stopped, so the sheet stays until its outcome, as in the Drop-in.
     /// A swipe while the merchant gate waits closes the checkout, which drops the decision.
     var allowsInteractiveDismiss: Bool {
@@ -332,8 +337,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
                         self?.handlePaymentFailure(
                             error, checkoutData: checkoutData, closesCheckout: !primerSettings.uiOptions.isErrorScreenEnabled)
                     default:
-                        self?.dismissDirectly()
-                        self?.handleCheckoutDismiss()
+                        self?.closeWithDismiss()
                     }
                 },
                 handlers: handlers
@@ -368,7 +372,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         }
         // From the app's controller, so a redirect page the sheet presents closes with it, as Drop-in hides its window.
         (controller.presentingViewController ?? controller).dismiss(animated: true) { [weak self] in
-            self?.clearActiveCheckout()
+            // A checkout presented while this one closed keeps its own state.
+            if self?.activeCheckoutController === controller { self?.clearActiveCheckout() }
             completion?()
         }
     }

@@ -213,6 +213,43 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(sheet.dismissCount, 0)
     }
 
+    func test_dismissDirectly_endingAfterANewCheckoutStarted_keepsTheNewCheckout() {
+        // Given - a new checkout is installed while the old sheet is still closing
+        let oldSheet = ClosingSheetController()
+        sut.activeCheckoutController = oldSheet
+        sut.dismissDirectly()
+        let newSheet = UIViewController()
+        let newNavigator = makeNavigator(showing: .paymentMethodSelection)
+        sut.activeCheckoutController = newSheet
+        sut.activeNavigator = newNavigator
+
+        // When
+        oldSheet.finishDismissal()
+
+        // Then
+        XCTAssertTrue(sut.activeCheckoutController === newSheet)
+        XCTAssertTrue(sut.activeNavigator === newNavigator)
+    }
+
+    // MARK: - closeWithDismiss
+
+    func test_closeWithDismiss_callsDidDismissOnceTheSheetIsGone() {
+        // Given
+        let sheet = ClosingSheetController()
+        sut.activeCheckoutController = sheet
+        var wasPresentingOnDismiss: Bool?
+        mockDelegate.onDidDismiss = { wasPresentingOnDismiss = PrimerCheckoutPresenter.isPresenting }
+
+        // When - the X ends the checkout, and the sheet is still closing
+        sut.closeWithDismiss()
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
+        sheet.finishDismissal()
+
+        // Then - the merchant can present again from the callback
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
+        XCTAssertEqual(wasPresentingOnDismiss, false)
+    }
+
     // MARK: - handleInteractiveDismiss
 
     private func makeNavigator(showing route: CheckoutRoute) -> CheckoutNavigator {
