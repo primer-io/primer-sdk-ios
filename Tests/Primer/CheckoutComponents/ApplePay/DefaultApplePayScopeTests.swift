@@ -712,8 +712,7 @@ final class DefaultApplePayScopeFactoryTests: XCTestCase {
         checkoutScope: DefaultCheckoutScope? = nil,
         presentationContext: PresentationContext = .fromPaymentSelection,
         applePayRequestFactory: (() throws -> ApplePayRequest)? = nil,
-        authorizationCoordinatorFactory: (@MainActor (ApplePayShippingSession) -> ApplePayAuthorizationCoordinator)? = nil,
-        checkoutScope: DefaultCheckoutScope? = nil
+        authorizationCoordinatorFactory: (@MainActor (ApplePayShippingSession) -> ApplePayAuthorizationCoordinator)? = nil
     ) -> DefaultApplePayScope {
         let checkoutScope = checkoutScope ?? DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
