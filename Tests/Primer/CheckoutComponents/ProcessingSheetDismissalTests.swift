@@ -353,6 +353,24 @@ final class ProcessingSheetDismissalTests: XCTestCase {
     // The test host never finishes presenting a sheet, so a swipe of the inline sheet cannot run here.
     // What it stops is covered in `FormRedirectExternalCompletionTests`.
 
+    func test_inlineSheet_approvalDuringTheClose_resumesNothingAndLeavesTheMethod() async throws {
+        // Given - the sheet's content never renders in a presented sheet here, so it is hosted directly
+        let scope = try await makeScope()
+        let sheet = show(InlineFlowHost(scope: scope).makeSheetContent(for: .processing))
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+
+        // When - the swipe starts and the shopper approves in their app before the sheet's onDismiss runs
+        try await closeObserver(in: sheet).onWillClose()
+        interactor.release()
+        // why: asserting that the payment does not resume, so give the run time to reach the resume
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        // Then - onDismiss still finds the wait, so it leaves the method, and nothing resumes after it
+        XCTAssertTrue(scope.endExternalCompletionWait(), "onDismiss would keep the method while the payment resumes")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(scope.navigationState, .processing, "The payment resumed although the sheet closed")
+    }
+
     // The modal's root view sets the lock on the controller that hosts it, which the merchant's sheet presents.
 
     func test_modal_beforeTheWait_cannotBeSwipedAway() async throws {

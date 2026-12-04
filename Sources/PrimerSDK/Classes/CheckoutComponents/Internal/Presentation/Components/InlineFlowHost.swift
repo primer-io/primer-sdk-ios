@@ -68,7 +68,7 @@ struct InlineFlowHost: View, LogReporter {
     }
   }
 
-  private func makeSheetContent(for state: CheckoutNavigationState) -> some View {
+  func makeSheetContent(for state: CheckoutNavigationState) -> some View {
     BackportedNavigationStack {
       FlowScreenFactory(
         scope: scope,
@@ -85,7 +85,17 @@ struct InlineFlowHost: View, LogReporter {
     // The sheet is SDK UI, so it follows a forced appearance the way `PrimerCheckout` does.
     .applyAppearanceMode(appearanceMode)
     .modifier(PaymentSwipeLock(scope: scope, dismissalMechanism: scope.dismissalMechanism))
-    .background(SheetCloseObserver(onWillClose: { handleSheetWillClose() }, onStay: { scope.checkoutDidStay() }))
+    // The swipe starts the close well before `handleSheetDismiss`.
+    .background(SheetCloseObserver(
+      onWillClose: {
+        scope.holdExternalCompletionWait(true)
+        handleSheetWillClose()
+      },
+      onStay: {
+        scope.holdExternalCompletionWait(false)
+        scope.checkoutDidStay()
+      }
+    ))
   }
 
   /// FLOW states need a follow-up screen presented in the sheet. NON-FLOW states are owned by the
