@@ -142,7 +142,41 @@ final class DefaultBankSelectorScopeTests: XCTestCase {
         try await selectBankAndCancelTheGate(answer: .abortPaymentCreation())
     }
 
+    func test_onBack_whileTheMerchantDecides_startsNoPaymentAndReportsNothing() async throws {
+        try await leaveWhileTheMerchantDecides { sut.onBack() }
+    }
+
+    func test_cancel_whileTheMerchantDecides_startsNoPaymentAndReportsNothing() async throws {
+        try await leaveWhileTheMerchantDecides { sut.cancel() }
+    }
+
     // MARK: - Helpers
+
+    /// Back and Close drop the merchant's decision, so the later answer pays nothing and the checkout reports no outcome.
+    private func leaveWhileTheMerchantDecides(_ leave: () -> Void) async throws {
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+        let coordinator = checkoutScope.checkoutNavigator.checkoutCoordinator
+        coordinator.navigate(to: .paymentMethodSelection)
+        coordinator.navigate(to: .paymentMethod(dotPay, .fromPaymentSelection))
+        _ = try await awaitValue(checkoutScope.navigationStateStream, equalTo: .paymentMethod(dotPay))
+        let checkoutState = checkoutScope.currentState
+
+        let decide = try await cancelWhileTheMerchantDecides(
+            on: checkoutScope,
+            start: { sut.selectBank(MockBankSelectorRepository.banks[0]) },
+            cancel: leave
+        )
+        decide?(.continuePaymentCreation())
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+        XCTAssertEqual(checkoutScope.currentState, checkoutState)
+    }
 
     /// Cancels the paying task while the merchant decides, then answers.
     /// The bank list comes back, no payment starts and the checkout reports no outcome.
