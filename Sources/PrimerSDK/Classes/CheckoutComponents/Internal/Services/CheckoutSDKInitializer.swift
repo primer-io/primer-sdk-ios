@@ -109,8 +109,10 @@ final class CheckoutSDKInitializer {
     try await initializeAPIConfiguration()
   }
 
-  /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it.
-  func cleanup(keepingClientToken: Bool = false) {
+  /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it. Another checkout
+  /// may have installed its container since, so only this one's is cleared.
+  @discardableResult
+  func cleanup(keepingClientToken: Bool = false) -> Task<Void, Never> {
     // Ends the session Primer.shared.checkoutSessionIsActive() reports, as Drop-in dismiss and Headless cleanUp() do,
     // unless another checkout started its own since.
     if PrimerInternal.shared.checkoutSessionId == checkoutSessionId { PrimerInternal.shared.checkoutSessionId = nil }
@@ -118,9 +120,7 @@ final class CheckoutSDKInitializer {
     if !keepingClientToken, AppState.current.clientToken == clientToken {
       PrimerAPIConfigurationModule.resetSession()
     }
-    Task {
-      await DIContainer.clearContainer()
-    }
+    return Task { await clearInstalledContainer() }
   }
 
   /// Clears the DI container only while it is the one `initialize()` installed, never another checkout's.

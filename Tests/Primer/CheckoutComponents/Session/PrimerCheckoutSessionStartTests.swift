@@ -138,6 +138,95 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     await second.value
   }
 
+  func test_cancel_whenReady_keepsTheContainerAnotherCheckoutInstalled() async throws {
+    // Given: another checkout installed its container after this one became ready.
+    SDKSessionHelper.setUp()
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let start = try await startHeld(sut, by: gate)
+    gate.finishSetup()
+    try await withTimeout(3) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    let otherCheckouts = Container()
+    await DIContainer.setContainer(otherCheckouts)
+
+    // When
+    sut.cancel()
+    await start.value
+    // why: the clear runs in a task of its own, so give it time to run
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    // Then
+    await assertCurrentContainer(is: otherCheckouts)
+  }
+
+  // MARK: - CheckoutSDKInitializer.cleanup()
+
+  func test_cleanup_clearsTheContainerItInstalled() async {
+    // Given
+    let sut = await makeInitializerThatInstalledItsContainer()
+
+    // When
+    await sut.cleanup().value
+
+    // Then
+    let current = await DIContainer.current
+    XCTAssertNil(current)
+    XCTAssertNil(DIContainer.currentSync)
+  }
+
+  func test_cleanup_keepsTheContainerAnotherCheckoutInstalled() async {
+    // Given
+    let sut = await makeInitializerThatInstalledItsContainer()
+    let otherCheckouts = Container()
+    await DIContainer.setContainer(otherCheckouts)
+
+    // When
+    await sut.cleanup().value
+
+    // Then
+    await assertCurrentContainer(is: otherCheckouts)
+  }
+
+  func test_cleanup_beforeInitialize_clearsNothing() async {
+    // Given
+    let otherCheckouts = Container()
+    await DIContainer.setContainer(otherCheckouts)
+
+    // When
+    await makeInitializer(HeldConfigurationModule()).cleanup().value
+
+    // Then
+    await assertCurrentContainer(is: otherCheckouts)
+  }
+
+  private func makeInitializer(_ configurationModule: HeldConfigurationModule) -> CheckoutSDKInitializer {
+    CheckoutSDKInitializer(
+      clientToken: TestData.Tokens.valid,
+      primerSettings: PrimerSettings(),
+      navigator: CheckoutNavigator(),
+      presentationContext: .fromPaymentSelection,
+      configurationModule: configurationModule
+    )
+  }
+
+  /// The backend setup fails after `configure()` installed the container, so the container stays.
+  private func makeInitializerThatInstalledItsContainer(file: StaticString = #filePath, line: UInt = #line) async -> CheckoutSDKInitializer {
+    let gate = HeldConfigurationModule()
+    gate.finishSetup(throwing: TestError.networkFailure)
+    let sut = makeInitializer(gate)
+    _ = try? await sut.initialize()
+    XCTAssertNotNil(DIContainer.currentSync, file: file, line: line)
+    return sut
+  }
+
+  private func assertCurrentContainer(is expected: Container, file: StaticString = #filePath, line: UInt = #line) async {
+    let current = await DIContainer.current
+    XCTAssertTrue((current as? Container) === expected, file: file, line: line)
+    XCTAssertTrue((DIContainer.currentSync as? Container) === expected, file: file, line: line)
+  }
+
   private func makeSession() -> PrimerCheckoutSession {
     let sut = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
     sut.setCompletionHandler { [unowned self] in completions.append($0) }
