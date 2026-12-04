@@ -99,6 +99,29 @@ final class CheckoutCloseDuringDecisionTests: XCTestCase {
         XCTAssertEqual(webRedirect.executeCallCount, 0)
     }
 
+    // A lone method's launch splash has no row or pay button, so only a new launch lets the shopper pay.
+    func test_aCloseTheShopperDragsBackOnALoneMethodsLaunch_asksTheMerchantAgain() async throws {
+        let scope = try await makeScope()
+        let method = InternalPaymentMethod(id: "ideal", type: ideal, name: "iDEAL")
+        scope.availablePaymentMethods = [method]
+        scope.paymentMethodScopeCache[ideal] = DefaultWebRedirectScope(
+            paymentMethodType: ideal, checkoutScope: scope, processWebRedirectInteractor: webRedirect
+        )
+        scope.updateNavigationState(.loading)
+        scope.handlePaymentMethodSelection(method)
+        try await waitUntil { self.gate.decide != nil }
+
+        scope.checkoutWillClose()
+        scope.checkoutDidStay()
+        try await waitUntil { self.gate.askCount == 2 }
+
+        XCTAssertEqual(gate.askCount, 2, "The splash stayed with no way to pay")
+        webRedirect.shouldHold = true
+        gate.decide?(.continuePaymentCreation())
+        try await waitUntil { self.webRedirect.executeCallCount == 1 }
+        XCTAssertEqual(webRedirect.executeCallCount, 1)
+    }
+
     // MARK: - Helpers
 
     /// Without a container the scope's own setup ends in `.failure`; waiting keeps it from overwriting the state a test sets.

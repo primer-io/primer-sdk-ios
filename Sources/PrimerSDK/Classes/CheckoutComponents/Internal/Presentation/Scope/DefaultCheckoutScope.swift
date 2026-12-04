@@ -160,6 +160,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
   /// Set when a close that started dropped the merchant's decision, until the shopper drags the sheet back.
   private var closeDroppedDecision = false
+  /// A lone method's launch that a close dropped on the loading screen, restarted if the shopper stays.
+  private var launchDroppedByClose: Task<Void, Never>?
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
   private var launchGate: Task<Void, Never>? {
     didSet {
@@ -552,12 +554,24 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The sheet that presents the checkout started to close. Its decision drops now, not when the close ends,
   /// so an answer during the close animation starts nothing; the finished close still reports it.
   func checkoutWillClose() {
+    // The loading screen has no row or pay button, so nothing else would start the lone method again.
+    launchDroppedByClose = navigationState == .loading ? launchGate : nil
     closeDroppedDecision = cancelPendingLaunch()
   }
 
-  /// The shopper dragged the sheet back, so nothing is reported and the next pay tap asks the merchant again.
+  /// The shopper dragged the sheet back, so nothing is reported and the merchant is asked again on the next pay tap,
+  /// or at once for a lone method's launch, which has no pay tap.
   func checkoutDidStay() {
     closeDroppedDecision = false
+    guard let dropped = launchDroppedByClose, let method = availablePaymentMethods.first else { return }
+    launchDroppedByClose = nil
+    // A launch gate itself, so another close or leaving the screen cancels it; the dropped one holds the slot until it unwinds.
+    launchGate = Task { [self] in
+      await dropped.value
+      guard !Task.isCancelled else { return }
+      launchGate = nil
+      handlePaymentMethodSelection(method)
+    }
   }
 
   /// The user backed out of the active payment method (closed a redirect/native sheet, declined,
