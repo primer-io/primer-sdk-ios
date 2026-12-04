@@ -331,6 +331,20 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
     }
 
+    func test_handlePaymentFailure_closingTheSheet_thenPresentingFromDidFail_reportsTheNewSuccess() {
+        // Given - presenting again from the callback resets the latch for the new presentation
+        mockDelegate.onDidFail = { PrimerCheckoutPresenter.shared.hasDeliveredResult = false }
+        let result = PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
+
+        // When
+        sut.handlePaymentFailure(makeError())
+        sut.handlePaymentSuccess(result)
+
+        // Then
+        XCTAssertEqual(mockDelegate.didFailWithErrorCallCount, 1)
+        XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 1)
+    }
+
     func test_handleCheckoutDismiss_twice_callsDidDismissOnce() {
         // When
         sut.handleCheckoutDismiss()

@@ -244,8 +244,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
         guard closesCheckout else { return deliverFailure(error, checkoutData: checkoutData) }
         dismissDirectly { [weak self] in
-            self?.deliverFailure(error, checkoutData: checkoutData)
-            self?.hasDeliveredResult = true
+            self?.deliverFailure(error, checkoutData: checkoutData, endsPresentation: true)
         }
     }
 
@@ -287,8 +286,10 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         delegate.primerCheckoutPresenterDidCompleteWithSuccess(result)
     }
 
-    private func deliverFailure(_ error: PrimerError, checkoutData: PrimerCheckoutData?) {
+    private func deliverFailure(_ error: PrimerError, checkoutData: PrimerCheckoutData?, endsPresentation: Bool = false) {
         guard !hasDeliveredResult else { return }
+        // Latched before the callback, so a checkout presented from it reports its own outcome.
+        hasDeliveredResult = endsPresentation
         guard let delegate else { return logger.error(message: "No delegate set for payment failure") }
         delegate.primerCheckoutPresenterDidFailWithError(error, checkoutData: checkoutData)
     }
