@@ -259,6 +259,17 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         decide?(.abortPaymentCreation())
     }
 
+    // Apple Pay after authorization and ACH after the mandate stay on their own screen while the payment completes.
+    func test_allowsInteractiveDismiss_whileApplePayOrAchCompletes_isFalse() {
+        let navigator = makeNavigator(showing: .paymentMethod(PrimerPaymentMethodType.applePay.rawValue, .direct))
+        let scope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: navigator)
+        sut.activeNavigator = navigator
+
+        scope.isCompletingPayment = true
+
+        XCTAssertFalse(sut.allowsInteractiveDismiss)
+    }
+
     func test_allowsInteractiveDismiss_onTheOutcomeAndBeforeAPayment_isTrue() {
         for route in [CheckoutRoute.paymentMethodSelection, .success(PaymentResult(paymentId: "id", status: .success)),
                       .failure(makeError())] {

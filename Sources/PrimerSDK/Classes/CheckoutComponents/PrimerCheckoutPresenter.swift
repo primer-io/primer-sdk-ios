@@ -261,7 +261,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     /// A swipe while the merchant gate waits closes the checkout, which drops the decision.
     var allowsInteractiveDismiss: Bool {
         if case .processing = activeNavigator?.checkoutCoordinator.currentRoute { return false }
-        return true
+        return activeNavigator?.checkoutCoordinator.isCompletingPayment != true
     }
 
     /// The shopper swiped the sheet away. UIKit reports this only for interactive dismissal, so the

@@ -669,7 +669,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// True while Apple Pay after authorization or ACH after the mandate completes a payment, which a sheet swipe does not stop.
-  var isCompletingPayment = false
+  /// Kept on the coordinator, the only part of the checkout that the presenter reads.
+  var isCompletingPayment: Bool {
+    get { navigator.checkoutCoordinator.isCompletingPayment }
+    set { navigator.checkoutCoordinator.isCompletingPayment = newValue }
+  }
 
   /// A payment that runs cannot be stopped, so nothing may start another one or navigate away from it.
   var isPaymentInProgress: Bool { navigationState == .processing || isCompletingPayment }

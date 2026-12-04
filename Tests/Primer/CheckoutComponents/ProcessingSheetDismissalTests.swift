@@ -121,6 +121,41 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertFalse(isModal)
     }
 
+    // Apple Pay after authorization and ACH after the mandate complete on their own screen, not the processing one.
+
+    func test_modal_whileApplePayOrAchCompletes_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        let host = showModal(scope)
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.applePay.rawValue))
+        scope.isCompletingPayment = true
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_modal_onAMethodScreenBeforePay_canBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        let host = showModal(scope)
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.applePay.rawValue))
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertFalse(isModal)
+    }
+
+    // Inline the session stays, so the outcome still arrives after a swipe.
+    func test_inlineSheet_whileApplePayOrAchCompletes_canBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        let host = show(InlineFlowHost(scope: scope))
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.stripeAch.rawValue))
+        scope.isCompletingPayment = true
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertFalse(isModal)
+    }
+
     func test_merchantSheet_withANavigationView_whileProcessing_cannotBeSwipedAway() async throws {
         let model = MerchantSheetModel()
         let host = try await show(MerchantNavigationSheet(scope: makeProcessingScope(), model: model))
@@ -294,6 +329,14 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         window.isHidden = false
         self.window = window
         return host
+    }
+
+    /// A merchant's sheet around the modal flow, wrapped in the same lock as `PrimerCheckout` wraps it.
+    private func showModal(_ scope: DefaultCheckoutScope) -> UIViewController {
+        show(Color.clear.sheet(isPresented: .constant(true)) {
+            CheckoutScopeObserver(scope: scope, onCompletion: nil)
+                .modifier(PaymentSwipeLock(scope: scope, dismissalMechanism: scope.dismissalMechanism, locksWhileCompleting: true))
+        })
     }
 
     private func presentedSheetIsModal(from host: UIViewController, alreadyModal: Bool = false) async throws -> Bool {
