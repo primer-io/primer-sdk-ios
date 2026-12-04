@@ -264,19 +264,20 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     }
 
     /// The shopper swiped the sheet away. UIKit reports this only for interactive dismissal, so the
-    /// programmatic paths above never race it. A finished payment is a success; anything else is a
-    /// dismiss, because a decline on the error screen already reached the delegate when it happened.
+    /// programmatic paths above never race it.
     func handleInteractiveDismiss() {
         let route = activeNavigator?.checkoutCoordinator.currentRoute
         clearActiveCheckout()
         isPresentingCheckout = false
+        reportClose(on: route)
+    }
 
-        if case let .success(result) = route {
-            logger.info(message: "Checkout dismissed on the success screen, reporting the success")
-            deliverSuccess(result)
-        } else {
-            handleCheckoutDismiss()
-        }
+    /// A finished payment is a success; anything else is a dismiss, because a decline on the error screen
+    /// already reached the delegate when it happened.
+    private func reportClose(on route: CheckoutRoute?) {
+        guard case let .success(result) = route else { return handleCheckoutDismiss() }
+        logger.info(message: "Checkout dismissed on the success screen, reporting the success")
+        deliverSuccess(result)
     }
 
     private func deliverSuccess(_ result: PaymentResult) {
@@ -386,9 +387,11 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         }
 
         isPresentingCheckout = false
+        // Read now: closing the sheet clears the navigator.
+        let route = activeNavigator?.checkoutCoordinator.currentRoute
 
         dismissDirectly { [weak self] in
-            self?.handleCheckoutDismiss()
+            self?.reportClose(on: route)
             completion?()
         }
     }

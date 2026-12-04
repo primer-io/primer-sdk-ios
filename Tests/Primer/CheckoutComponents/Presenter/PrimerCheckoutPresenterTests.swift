@@ -21,6 +21,7 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         super.setUp()
         sut = PrimerCheckoutPresenter.shared
         sut.activeNavigator = nil
+        sut.activeCheckoutController = nil
         sut.hasDeliveredResult = false
         mockDelegate = MockPrimerCheckoutPresenterDelegate()
         sut.delegate = mockDelegate
@@ -148,6 +149,38 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         // Then
         wait(for: [expectation], timeout: 1.0)
         XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
+    }
+
+    func test_dismiss_onTheSuccessScreen_callsDidCompleteWithSuccess() {
+        // Given
+        let result = PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
+        sut.activeNavigator = makeNavigator(showing: .success(result))
+        let sheet = ClosingSheetController()
+        sut.activeCheckoutController = sheet
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        sheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 1)
+        XCTAssertEqual(mockDelegate.capturedSuccessResult?.paymentId, TestData.PaymentIds.success)
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
+    }
+
+    func test_dismiss_beforeAnOutcome_callsDidDismiss() {
+        // Given
+        sut.activeNavigator = makeNavigator(showing: .paymentMethodSelection)
+        let sheet = ClosingSheetController()
+        sut.activeCheckoutController = sheet
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        sheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
+        XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 0)
     }
 
     // MARK: - dismissDirectly
@@ -364,5 +397,19 @@ private final class DismissSpyController: UIViewController {
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
         dismissCount += 1
         completion?()
+    }
+}
+
+/// Stands in for the presented sheet. Its dismissal ends when the test says the animation finished.
+private final class ClosingSheetController: UIViewController {
+    private var dismissCompletion: (() -> Void)?
+
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        dismissCompletion = completion
+    }
+
+    func finishDismissal() {
+        dismissCompletion?()
+        dismissCompletion = nil
     }
 }
