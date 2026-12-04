@@ -761,7 +761,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       pending.cancel()
     }
     // A close that came after the answer but before this task ran still starts nothing, as the launch gate's check does.
-    guard !pending.wasCancelled else { throw CancellationError() }
+    if pending.wasCancelled {
+      // A closed checkout still reports `.cancelled`, as it does for an answer after the close.
+      try refusePaymentAfterOutcome(paymentMethodType)
+      throw CancellationError()
+    }
     return decision
   }
 
