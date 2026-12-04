@@ -142,6 +142,7 @@ struct InternalCheckout: View, LogReporter {
     case retrying
     case initialized
     case failed(PrimerError)
+    case dismissed
   }
 
   init(
@@ -196,6 +197,9 @@ struct InternalCheckout: View, LogReporter {
         } else {
           Color.clear
         }
+      case .dismissed:
+        // `.dismissed` ended the checkout, so nothing here may start it again.
+        Color.clear
       }
     }
     .background(backgroundColor)
@@ -271,10 +275,19 @@ struct InternalCheckout: View, LogReporter {
   }
 
   private func errorContent(error: PrimerError) -> some View {
-    SDKInitializationErrorView(error: error) {
+    SDKInitializationErrorView(error: error, onClose: closeAction) {
       Task {
         await initializeSDK(isRetry: true)
       }
+    }
+  }
+
+  /// The merchant's close button. With no checkout to go back to, it ends the checkout.
+  var closeAction: (() -> Void)? {
+    guard settings.uiOptions.dismissalMechanism.contains(.closeButton) else { return nil }
+    return {
+      initializationState = .dismissed
+      outcomeRelay.deliver(.dismissed, to: onCompletion)
     }
   }
 

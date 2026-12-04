@@ -28,6 +28,8 @@ final class ErrorScreenCloseButtonTests: XCTestCase {
 
   override func tearDown() async throws {
     AccessibilityRuntime.isEnabled = wasAccessibilityEnabled
+    // A rendered `PrimerCheckout` sets up the shared containers.
+    DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
     await ContainerTestHelpers.resetSharedContainer()
     try await super.tearDown()
   }
@@ -86,6 +88,53 @@ final class ErrorScreenCloseButtonTests: XCTestCase {
     if case .dismissed = scope.currentState { XCTFail("Cancel ended the inline session") }
   }
 
+  // MARK: - Init error screen
+
+  func test_initErrorScreen_withCloseButton_showsCancel() async throws {
+    let texts = try await initErrorScreenTexts(dismissalMechanism: [.closeButton])
+
+    XCTAssertTrue(texts.contains(CheckoutComponentsStrings.retryButton), "\(texts)")
+    XCTAssertTrue(texts.contains(AccessibilityIdentifiers.Common.closeButton), "\(texts)")
+  }
+
+  func test_initErrorScreen_withGesturesOnly_showsNoCancel() async throws {
+    let texts = try await initErrorScreenTexts(dismissalMechanism: [.gestures])
+
+    XCTAssertTrue(texts.contains(CheckoutComponentsStrings.retryButton), "\(texts)")
+    XCTAssertFalse(texts.contains(AccessibilityIdentifiers.Common.closeButton), "\(texts)")
+  }
+
+  func test_initErrorScreen_withNoMechanism_showsNoCancel() async throws {
+    let texts = try await initErrorScreenTexts(dismissalMechanism: [])
+
+    XCTAssertTrue(texts.contains(CheckoutComponentsStrings.retryButton), "\(texts)")
+    XCTAssertFalse(texts.contains(AccessibilityIdentifiers.Common.closeButton), "\(texts)")
+  }
+
+  func test_cancelOnTheInitErrorScreen_endsTheCheckoutOnce() throws {
+    // Given
+    var outcomes: [PrimerCheckoutState] = []
+    let checkout = InternalCheckout(
+      clientToken: TestData.Tokens.valid,
+      settings: PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: [.closeButton])),
+      theme: PrimerCheckoutTheme(),
+      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+      presentationContext: .direct,
+      integrationType: .uiKit,
+      handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
+      onCompletion: { outcomes.append($0) }
+    )
+    let cancel = try XCTUnwrap(checkout.closeAction)
+
+    // When
+    cancel()
+    cancel()
+
+    // Then - the presenter closes its sheet and calls didDismiss on this `.dismissed`
+    XCTAssertEqual(outcomes.count, 1)
+    guard case .dismissed = outcomes.first else { return XCTFail("Expected .dismissed, got \(outcomes)") }
+  }
+
   // MARK: - Helpers
 
   private func failedScope(dismissalMechanism: [DismissalMechanism]) -> DefaultCheckoutScope {
@@ -122,6 +171,38 @@ final class ErrorScreenCloseButtonTests: XCTestCase {
     let children = element.accessibilityElements ?? (element as? UIView)?.subviews ?? []
     let own = (element as AnyObject).accessibilityIdentifier ?? nil
     return [own].compactMap { $0 } + children.compactMap { $0 as? NSObject }.flatMap(identifiers(in:))
+  }
+
+  private func labels(in element: NSObject) -> [String] {
+    let children = element.accessibilityElements ?? (element as? UIView)?.subviews ?? []
+    return [element.accessibilityLabel].compactMap { $0 } + children.compactMap { $0 as? NSObject }.flatMap(labels(in:))
+  }
+
+  /// The test token fails the SDK setup, so the checkout lands on its init error screen. Returns the
+  /// screen's accessibility identifiers and labels once the merchant has heard of the failure.
+  private func initErrorScreenTexts(dismissalMechanism: [DismissalMechanism]) async throws -> [String] {
+    var hasFailed = false
+    let settings = PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism))
+    let controller = UIHostingController(rootView: PrimerCheckout(clientToken: TestData.Tokens.valid, primerSettings: settings) {
+      if case .failure = $0 { hasFailed = true }
+    })
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    window.rootViewController = controller
+    window.isHidden = false
+    defer {
+      window.isHidden = true
+      window.rootViewController = nil
+    }
+    let deadline = Date().addingTimeInterval(10)
+    while !hasFailed, Date() < deadline {
+      controller.view.layoutIfNeeded()
+      try await Task.sleep(nanoseconds: 50_000_000)
+    }
+    XCTAssertTrue(hasFailed, "The SDK setup did not fail")
+    controller.view.layoutIfNeeded()
+    try await Task.sleep(nanoseconds: 300_000_000)
+    controller.view.layoutIfNeeded()
+    return identifiers(in: controller.view) + labels(in: controller.view)
   }
 }
 

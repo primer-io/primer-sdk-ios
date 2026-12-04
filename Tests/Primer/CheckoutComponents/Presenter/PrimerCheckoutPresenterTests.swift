@@ -278,6 +278,16 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 1)
     }
 
+    func test_handlePaymentFailure_onTheErrorScreen_thenCancel_callsDidDismiss() {
+        // When - a failed init or payment on the error screen, then the error screen's Cancel
+        sut.handlePaymentFailure(makeError(), closesCheckout: false)
+        sut.handleCheckoutDismiss()
+
+        // Then
+        XCTAssertEqual(mockDelegate.didFailWithErrorCallCount, 1)
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
+    }
+
     func test_handlePaymentFailure_closingTheSheet_endsThePresentation() {
         // When - no error screen, so the failure closes the sheet
         sut.handlePaymentFailure(makeError())
