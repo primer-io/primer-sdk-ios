@@ -464,7 +464,8 @@ CheckoutComponents directly.
 
 Without `.gestures`, the shopper cannot swipe away the `PrimerCheckoutPresenter` sheet, the sheet
 you present `PrimerCheckout` in, or the inline session's sheet, on any screen. With `.gestures`,
-the swipe is blocked only while a payment is processing or `onBeforePaymentCreate` has not answered.
+the swipe is blocked only while a payment is processing, except while BLIK, MB WAY or OVO waits for
+approval in the shopper's app. A swipe before `onBeforePaymentCreate` answers drops the decision.
 
 ### PaymentResult
 
