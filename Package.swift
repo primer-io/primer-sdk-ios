@@ -30,6 +30,7 @@ private var packageTargets: [Target] {
         .target(name: "PrimerSDK", dependencies: primerSDKDependencies, path: "Sources/PrimerSDK"),
         debugAppTarget,
 
+        .target(name: "TestsBootstrap", path: "Tests/Bootstrap"),
         sdkTestsTarget,
         debugAppTestsTarget,
         
@@ -74,7 +75,7 @@ private var debugAppTarget: Target {
 private var sdkTestsTarget: Target {
     .testTarget(
         name: "Tests",
-        dependencies: [.product(name: "Primer3DS", package: "primer-sdk-3ds-ios"), .byName(name: "PrimerSDK")],
+        dependencies: [.product(name: "Primer3DS", package: "primer-sdk-3ds-ios"), .byName(name: "PrimerSDK"), "TestsBootstrap"],
         path: "Tests/",
         sources: ["3DS/", "Utilities/", "Primer/"]
     )
@@ -83,7 +84,7 @@ private var sdkTestsTarget: Target {
 private var debugAppTestsTarget: Target {
     .testTarget(
         name: "DebugAppTests",
-        dependencies: [.byName(name: "PrimerSDK"), .byName(name: "Debug_App")],
+        dependencies: [.byName(name: "PrimerSDK"), .byName(name: "Debug_App"), "TestsBootstrap"],
         path: "Debug App/Tests",
         resources: [
             .process("Resources"),
