@@ -73,6 +73,8 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
           ErrorHandler.handle(error: error)
           throw error
         }
+        // A checkout closed while the payment was created does not wait for the bank app.
+        guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
         onPollingStarted?()
 
         logger.debug(message: "Polling for payment completion at \(statusUrl.absoluteString)")

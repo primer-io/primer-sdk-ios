@@ -41,9 +41,11 @@ final class MockFormRedirectRepository: FormRedirectRepository {
     private(set) var createPaymentToken: String?
     private(set) var createPaymentPaymentMethodType: String?
     var createPaymentResult: Result<FormRedirectPaymentResponse, Error> = .success(FormRedirectTestData.successPaymentResponse)
+    var onCreatePayment: (() -> Void)?
 
     func createPayment(token: String, paymentMethodType: String) async throws -> FormRedirectPaymentResponse {
         createPaymentCallCount += 1
+        onCreatePayment?()
         createPaymentToken = token
         createPaymentPaymentMethodType = paymentMethodType
 
