@@ -365,9 +365,9 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func cancel() {
-    // An idle form does not own the decision a saved card or a picked method waits on, so it stays as it is.
+    // An idle form owns neither the decision a saved card or a picked method waits on nor a payment another method runs; leaving would hide it or end as `.dismissed`.
     if !structuredState.isLoading, checkoutScope?.isAwaitingPaymentDecision == true { return }
-    guard canLeave else { return }
+    guard canLeave, structuredState.isLoading || checkoutScope?.isPaymentInProgress != true else { return }
     networkDetectionTask?.cancel()
     networkDetectionTask = nil
     binDataTask?.cancel()

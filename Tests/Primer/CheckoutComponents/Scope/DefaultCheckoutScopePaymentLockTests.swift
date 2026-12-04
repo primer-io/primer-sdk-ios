@@ -104,15 +104,7 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
 
     func test_cardSubmit_whileAnotherMethodPays_isIgnored() async {
         let interactor = MockProcessCardPaymentInteractor()
-        let form = DefaultCardFormScope(
-            checkoutScope: sut,
-            presentationContext: .fromPaymentSelection,
-            processCardPaymentInteractor: interactor,
-            validateInputInteractor: MockValidateInputInteractor(),
-            cardNetworkDetectionInteractor: MockCardNetworkDetectionInteractor(),
-            analyticsInteractor: MockAnalyticsInteractor(),
-            configurationService: MockConfigurationService.withDefaultConfiguration()
-        )
+        let form = makeCardForm(paying: interactor)
         sut.startProcessing(payingWith: nil)
 
         await form.performSubmit()
@@ -120,6 +112,24 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(interactor.executeCallCount, 0)
         XCTAssertFalse(form.structuredState.isLoading)
         XCTAssertEqual(sut.navigationState, .processing)
+    }
+
+    // A saved card pays with `startProcessing(payingWith: nil)`, while the card form stays idle.
+    func test_cardFormCancelWithoutAList_whileASavedCardPays_isIgnored() {
+        sut.startProcessing(payingWith: nil)
+
+        makeCardForm(presentationContext: .direct).cancel()
+
+        XCTAssertNotEqual(sut.currentState, .dismissed, "The merchant would get .dismissed for a payment that runs on")
+        XCTAssertEqual(sut.navigationState, .processing)
+    }
+
+    func test_cardFormCancelFromTheList_whileASavedCardPays_isIgnored() {
+        sut.startProcessing(payingWith: nil)
+
+        makeCardForm().cancel()
+
+        XCTAssertEqual(sut.navigationState, .processing, "Leaving .processing lets a second payment start")
     }
 
     func test_refresh_whileProcessing_isIgnored() async throws {
@@ -530,6 +540,21 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
 
     private func waitForTheFailure() async throws {
         try await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
+    }
+
+    private func makeCardForm(
+        presentationContext: PresentationContext = .fromPaymentSelection,
+        paying interactor: MockProcessCardPaymentInteractor = MockProcessCardPaymentInteractor()
+    ) -> DefaultCardFormScope {
+        DefaultCardFormScope(
+            checkoutScope: sut,
+            presentationContext: presentationContext,
+            processCardPaymentInteractor: interactor,
+            validateInputInteractor: MockValidateInputInteractor(),
+            cardNetworkDetectionInteractor: MockCardNetworkDetectionInteractor(),
+            analyticsInteractor: MockAnalyticsInteractor(),
+            configurationService: MockConfigurationService.withDefaultConfiguration()
+        )
     }
 
     private func makeVaultedPaymentMethod(id: String) -> PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {
