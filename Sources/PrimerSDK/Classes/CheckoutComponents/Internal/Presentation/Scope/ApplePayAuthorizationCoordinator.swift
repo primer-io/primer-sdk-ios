@@ -17,6 +17,7 @@ import Contacts
 final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationControllerDelegate, LogReporter {
 
   private var authorizationContinuation: CheckedContinuation<PKPayment, Error>?
+  private var onAuthorize: (@MainActor () -> Void)?
   private var isCancelled = true
   private var didTimeout = false
   private let shippingSession: ApplePayShippingSession?
@@ -28,11 +29,14 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     self.shippingSession = shippingSession
   }
 
+  /// - Parameter onAuthorize: runs when the shopper authorizes, before the sheet closes and this returns.
   func authorize(
     with request: ApplePayRequest,
-    presentationManager: ApplePayPresenting
+    presentationManager: ApplePayPresenting,
+    onAuthorize: @escaping @MainActor () -> Void = {}
   ) async throws -> PKPayment {
     requestShippingMethods = request.shippingMethods ?? []
+    self.onAuthorize = onAuthorize
 
     return try await withCheckedThrowingContinuation { continuation in
       self.authorizationContinuation = continuation
@@ -86,6 +90,7 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     }
 
     didTimeout = false
+    onAuthorize?()
     completion(PKPaymentAuthorizationResult(status: .success, errors: nil))
 
     // Capture and clear continuation before dismiss to avoid @MainActor access in @Sendable closure

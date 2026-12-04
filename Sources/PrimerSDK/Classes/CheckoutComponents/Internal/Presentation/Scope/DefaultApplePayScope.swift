@@ -170,12 +170,16 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       let coordinator = authorizationCoordinatorFactory(session)
       authorizationCoordinator = coordinator
 
+      // A checkout closed while the payment got ready opens no sheet, so the shopper cannot pay unseen.
+      guard let state = checkoutScope?.currentState, state != .dismissed else {
+        throw PrimerError.cancelled(paymentMethodType: PrimerPaymentMethodType.applePay.rawValue)
+      }
+      defer { checkoutScope?.isCompletingPayment = false }
+      // Set at authorization, before the sheet closes, so no close lands before the payment completes.
       let payment = try await coordinator.authorize(
         with: applePayRequest,
         presentationManager: applePayPresentationManager
-      )
-      checkoutScope?.isCompletingPayment = true
-      defer { checkoutScope?.isCompletingPayment = false }
+      ) { [weak checkoutScope] in checkoutScope?.isCompletingPayment = true }
       let applePay = PrimerPaymentMethodType.applePay.rawValue
       await analyticsInteractor?.trackProcessingStarted(applePay)
       await analyticsInteractor?.trackSubmitted(applePay)

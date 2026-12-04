@@ -279,19 +279,81 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(sut.currentState, .dismissed)
     }
 
+    // MARK: - No close lands between the mandate tap or the Apple Pay authorization and the payment
+
+    func test_achCloseWithoutAList_rightAfterTheMandateTap_keepsThePaymentsOutcome() async throws {
+        let held = HeldPayment()
+        let ach = try await openAchAtTheMandate(presentationContext: .direct, paying: held)
+
+        ach.acceptMandate()
+        ach.cancel()
+
+        await held.waitUntilStarted()
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
+    func test_achGateAbort_afterTheMandateTap_releasesTheClose() async throws {
+        let ach = try await openAchAtTheMandate(paying: HeldPayment())
+        sut.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation()) }
+
+        ach.acceptMandate()
+        try await waitForTheFailure()
+
+        XCTAssertFalse(sut.isPaymentInProgress)
+    }
+
+    func test_applePayClose_whileTheAuthorizedSheetCloses_keepsThePaymentsOutcome() async throws {
+        let sheet = SlowlyClosingSheet()
+        let (applePay, held) = try await openApplePay(authorizingOn: sheet)
+        applePay.submit()
+        try await waitUntil { sheet.isClosing }
+
+        applePay.onDismiss()
+
+        sheet.finishClosing()
+        await held.waitUntilStarted()
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
+    func test_applePayClose_beforeTheSheetOpens_opensNoSheet() async throws {
+        let presenter = MockApplePayPresentationManager()
+        let (applePay, _) = try await openApplePay(presenter: presenter)
+        var sheetsOpened = 0
+        presenter.onPresent = { _, _ in
+            sheetsOpened += 1
+            return .failure(TestError.unknown)
+        }
+
+        applePay.submit()
+        applePay.onDismiss()
+        await applePay.paymentTask?.value
+
+        XCTAssertEqual(sheetsOpened, 0, "The shopper could pay in a checkout the merchant was told is closed")
+    }
+
     // MARK: - Helpers
 
     /// Pays with Apple Pay and holds the payment after the shopper authorizes it.
     private func startAnAuthorizedApplePayPayment() async throws -> (DefaultApplePayScope, HeldPayment) {
+        let (applePay, held) = try await openApplePay()
+        applePay.submit()
+        await held.waitUntilStarted()
+        return (applePay, held)
+    }
+
+    /// Opens Apple Pay. Its sheet authorizes on `sheet` once it opens, and the payment then runs on the returned `HeldPayment`.
+    private func openApplePay(
+        authorizingOn sheet: PKPaymentAuthorizationController = ImmediatelyDismissedSheet(),
+        presenter: MockApplePayPresentationManager = MockApplePayPresentationManager()
+    ) async throws -> (DefaultApplePayScope, HeldPayment) {
         sut.onBeforePaymentCreate = nil
         let held = HeldPayment()
         let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
         _ = try await container.register(ProcessApplePayPaymentInteractor.self).asSingleton().with { _ in held }
         await DIContainer.setContainer(container)
-        let presenter = MockApplePayPresentationManager()
         presenter.onPresent = { _, delegate in
             Task { @MainActor in
-                delegate.paymentAuthorizationController?(ImmediatelyDismissedSheet(), didAuthorizePayment: SharedMockPKPayment(), handler: { _ in })
+                delegate.paymentAuthorizationController?(sheet, didAuthorizePayment: SharedMockPKPayment(), handler: { _ in })
             }
             return .success(())
         }
@@ -311,8 +373,6 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         let method = InternalPaymentMethod(id: "apple-pay", type: PrimerPaymentMethodType.applePay.rawValue, name: "Apple Pay")
         sut.paymentMethodScopeCache[method.type] = applePay
         sut.handlePaymentMethodSelection(method)
-        applePay.submit()
-        await held.waitUntilStarted()
         return (applePay, held)
     }
 
@@ -320,8 +380,19 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
     private func startAnAchPaymentAfterTheMandate(
         presentationContext: PresentationContext = .fromPaymentSelection
     ) async throws -> (DefaultAchScope, HeldPayment) {
-        sut.onBeforePaymentCreate = nil
         let held = HeldPayment()
+        let ach = try await openAchAtTheMandate(presentationContext: presentationContext, paying: held)
+        ach.acceptMandate()
+        await held.waitUntilStarted()
+        return (ach, held)
+    }
+
+    /// Opens ACH on its mandate screen. The payment after the mandate runs on `held`.
+    private func openAchAtTheMandate(
+        presentationContext: PresentationContext = .fromPaymentSelection,
+        paying held: HeldPayment
+    ) async throws -> DefaultAchScope {
+        sut.onBeforePaymentCreate = nil
         let interactor = MockProcessAchPaymentInteractor.withFullSuccessFlow()
         interactor.onCompletePayment = { _ in try await held.run() }
         let ach = DefaultAchScope(checkoutScope: sut, presentationContext: presentationContext, processAchInteractor: interactor)
@@ -333,9 +404,7 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         _ = try await awaitValue(ach.state) { $0.step == .bankAccountCollection }
         ach.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
         _ = try await awaitValue(ach.state) { $0.step == .mandateAcceptance }
-        ach.acceptMandate()
-        await held.waitUntilStarted()
-        return (ach, held)
+        return ach
     }
 
     /// `HeldPayment` fails, so the merchant must get `.failure`, never `.dismissed` for a payment that ran on.
@@ -427,4 +496,17 @@ private final class ImmediatelyDismissedSheet: PKPaymentAuthorizationController 
     override func dismiss(completion: (() -> Void)? = nil) {
         completion?()
     }
+}
+
+/// Stays closing until the test lets it finish, as PassKit's sheet does while it animates away after authorization.
+@available(iOS 15.0, *)
+private final class SlowlyClosingSheet: PKPaymentAuthorizationController {
+    private var completion: (() -> Void)?
+    var isClosing: Bool { completion != nil }
+
+    override func dismiss(completion: (() -> Void)? = nil) {
+        self.completion = completion
+    }
+
+    func finishClosing() { completion?() }
 }

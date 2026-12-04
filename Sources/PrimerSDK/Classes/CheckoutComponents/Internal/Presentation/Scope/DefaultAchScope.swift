@@ -126,6 +126,8 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     }
 
     logger.debug(message: "ACH mandate accepted")
+    // Set on the tap, so no close lands before the payment starts.
+    checkoutScope?.isCompletingPayment = true
 
     let mandateState = internalState
     internalState = PrimerAchState(
@@ -136,6 +138,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     )
 
     Task { [self] in
+      defer { checkoutScope?.isCompletingPayment = false }
       do {
         try await checkoutScope?.invokeBeforePaymentCreate(
           paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
@@ -367,8 +370,6 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       return
     }
 
-    checkoutScope.isCompletingPayment = true
-    defer { checkoutScope.isCompletingPayment = false }
     await analyticsInteractor?.trackProcessingStarted(PrimerPaymentMethodType.stripeAch.rawValue)
     await analyticsInteractor?.trackSubmitted(PrimerPaymentMethodType.stripeAch.rawValue)
 
