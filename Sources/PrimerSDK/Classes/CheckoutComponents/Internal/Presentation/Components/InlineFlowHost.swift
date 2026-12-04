@@ -85,6 +85,7 @@ struct InlineFlowHost: View, LogReporter {
     // The sheet is SDK UI, so it follows a forced appearance the way `PrimerCheckout` does.
     .applyAppearanceMode(appearanceMode)
     .modifier(PaymentSwipeLock(scope: scope, dismissalMechanism: scope.dismissalMechanism))
+    .background(SheetCloseObserver(onWillClose: { handleSheetWillClose() }, onStay: { scope.checkoutDidStay() }))
   }
 
   /// FLOW states need a follow-up screen presented in the sheet. NON-FLOW states are owned by the
@@ -111,6 +112,13 @@ struct InlineFlowHost: View, LogReporter {
     // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
     if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
     scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: scope.currentNavigationState != .processing)
+  }
+
+  /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
+  func handleSheetWillClose() {
+    // A sheet the SDK closes for an outcome or a screen change is not the shopper leaving a decision.
+    guard scope.currentNavigationState.presentsInlineFlowSheet, !showsNoDecision else { return }
+    scope.checkoutWillClose()
   }
 
   /// A success, or a failure without the SDK error screen and its Retry, which closes on its own.

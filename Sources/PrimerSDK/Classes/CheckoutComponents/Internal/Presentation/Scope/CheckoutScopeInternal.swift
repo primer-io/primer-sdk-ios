@@ -37,6 +37,10 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
 
   func updateNavigationState(_ newState: CheckoutNavigationState)
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool)
+  /// The sheet that shows the checkout started to close; it drops the merchant's pending decision.
+  func checkoutWillClose()
+  /// The shopper dragged that sheet back.
+  func checkoutDidStay()
   func setSelectedVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?)
   func setVaultEditing(_ editing: Bool)
   /// The message of the merchant's `onBeforePaymentCreate` abort that raised `error`, for the error screen.
