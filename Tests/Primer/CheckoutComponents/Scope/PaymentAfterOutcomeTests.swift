@@ -112,6 +112,26 @@ final class PaymentAfterOutcomeTests: XCTestCase {
         guard case .success = sut.currentState else { return XCTFail("Got \(sut.currentState)") }
     }
 
+    // A method that cannot start writes `.failure` over the delivered success.
+    func test_afterASuccess_aRejectedPickStillStopsTheNextPayment() async {
+        succeedAndReturnToTheList()
+        XCTAssertTrue(sut.rejectsStart(of: "NOT_OFFERED"))
+
+        let error = await refusal(of: card)
+
+        XCTAssertTrue(error is CancellationError, "Got \(String(describing: error))")
+    }
+
+    // A pre-payment fetch that fails, such as a bank list, ends in `handlePaymentError`.
+    func test_afterASuccess_aLaterFailureStillStopsTheNextPayment() async {
+        succeedAndReturnToTheList()
+        sut.handlePaymentError(PrimerError.unknown())
+
+        let error = await refusal(of: card)
+
+        XCTAssertTrue(error is CancellationError, "Got \(String(describing: error))")
+    }
+
     // MARK: - Helpers
 
     /// Inline without the status sheet, the host returns to the merchant's list right after the success.

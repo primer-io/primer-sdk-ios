@@ -162,6 +162,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var closeDroppedDecision = false
   /// A lone method's launch that a close dropped on the loading screen, restarted if the shopper stays.
   private var launchDroppedByClose: Task<Void, Never>?
+  /// Kept after a later state write, such as a rejected pick, because the session reports nothing after the success.
+  private var hasPaid = false
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
   private var launchGate: Task<Void, Never>? {
     didSet {
@@ -735,12 +737,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// The session reports nothing after the checkout closed or paid, so no payment may start then, as in the Drop-in.
   private func refusePaymentAfterOutcome(_ paymentMethodType: String) throws {
-    switch internalState {
-    case .dismissed: throw PrimerError.cancelled(paymentMethodType: paymentMethodType)
+    if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
-    case .success: throw CancellationError()
-    default: break
-    }
+    if hasPaid { throw CancellationError() }
   }
 
   private func paymentDecision(
@@ -789,6 +788,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   func handlePaymentSuccess(_ result: PaymentResult) {
     analyticsTracker?.logPaymentSucceeded()
+    hasPaid = true
     updateState(.success(result))
     updateNavigationState(.success(result))
   }
