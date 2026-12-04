@@ -158,6 +158,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The shopper sees the message of a merchant abort; matched by error, so a later failure shows the standard text.
   private var merchantAbort: (diagnosticsId: String, message: String)?
   private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
+  /// Set when a close that started dropped the merchant's decision, until the shopper drags the sheet back.
+  private var closeDroppedDecision = false
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
   private var launchGate: Task<Void, Never>? {
     didSet {
@@ -540,11 +542,22 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// - Returns: Whether the merchant was deciding.
   @discardableResult
   func cancelPendingLaunch() -> Bool {
-    let wasDeciding = pendingDecision != nil
+    let wasDeciding = pendingDecision != nil || closeDroppedDecision
     pendingDecision?.cancel()
     launchGate?.cancel()
     launchGate = nil
     return wasDeciding
+  }
+
+  /// The sheet that presents the checkout started to close. Its decision drops now, not when the close ends,
+  /// so an answer during the close animation starts nothing; the finished close still reports it.
+  func checkoutWillClose() {
+    closeDroppedDecision = cancelPendingLaunch()
+  }
+
+  /// The shopper dragged the sheet back, so nothing is reported and the next pay tap asks the merchant again.
+  func checkoutDidStay() {
+    closeDroppedDecision = false
   }
 
   /// The user backed out of the active payment method (closed a redirect/native sheet, declined,
@@ -739,7 +752,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       pendingDecision = nil
     }
     let data = PrimerCheckoutPaymentMethodData(type: PrimerCheckoutPaymentMethodType(type: paymentMethodType))
-    return try await withTaskCancellationHandler {
+    let decision = try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
         guard let answer = pending.attach(continuation) else { return }
         callback(data) { answer.resume(returning: $0) }
@@ -747,6 +760,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     } onCancel: {
       pending.cancel()
     }
+    // A close that came after the answer but before this task ran still starts nothing, as the launch gate's check does.
+    guard !pending.wasCancelled else { throw CancellationError() }
+    return decision
   }
 
   func merchantAbortMessage(for error: PrimerError) -> String? {

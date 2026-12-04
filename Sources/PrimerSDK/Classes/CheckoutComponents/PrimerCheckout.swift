@@ -53,7 +53,8 @@ public struct PrimerCheckout: View {
   ///   - onShippingOptionChange: Express Checkout commit of the selected option. Default: `nil`
   ///   - onBeforePaymentCreate: Called before each payment is created. Answer the decision handler to continue,
   ///     optionally with an idempotency key, or to abort. Until you answer, the sheet can be swiped away only with `.gestures`
-  ///     in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. Default: `nil`
+  ///     in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. A swipe the shopper drags back
+  ///     drops it too, so the next pay tap asks you again. Default: `nil`
   public init(
     clientToken: String,
     primerSettings: PrimerSettings = PrimerSettings(),
@@ -233,6 +234,11 @@ struct InternalCheckout: View, LogReporter {
         await loadDesignTokens(for: newColorScheme)
       }
     }
+    // The merchant's decision drops as a swipe starts, so an answer during the close animation starts no payment.
+    .background(SheetCloseObserver(
+      onWillClose: { checkoutScope?.checkoutWillClose() },
+      onStay: { checkoutScope?.checkoutDidStay() }
+    ))
     .onDisappear {
       // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
       // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
