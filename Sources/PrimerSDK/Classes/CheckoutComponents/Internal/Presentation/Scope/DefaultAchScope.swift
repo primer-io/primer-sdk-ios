@@ -51,6 +51,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
   private var currentEmailAddress = ""
 
   private var stripeData: AchStripeData?
+  private var userDetailsTask: Task<Void, Never>?
 
   init(
     checkoutScope: DefaultCheckoutScope,
@@ -84,11 +85,21 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     // Without a list to return to, closing would end the checkout as `.dismissed` while the payment completes.
     guard returnToSelection || !checkoutScope.isPaymentInProgress else { return }
     logger.debug(message: "ACH payment cancelled")
+    userDetailsTask?.cancel()
     // From the list, the close button after the mandate leaves the screen but not the payment.
     checkoutScope.cancelActivePaymentMethod(
       returnToSelection: returnToSelection,
       abandonsMethod: !checkoutScope.isPaymentInProgress
     )
+  }
+
+  /// Leaving the form stops its details save, so a save that lands later asks no merchant and creates no payment.
+  func prepareForReentry() {
+    userDetailsTask?.cancel()
+  }
+
+  func checkoutDidClose() {
+    userDetailsTask?.cancel()
   }
 
   func updateFirstName(_ value: String) {
@@ -124,7 +135,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       isSubmitEnabled: false
     )
 
-    Task { [self] in
+    userDetailsTask = Task { [self] in
       await patchUserDetailsAndCreateBankCollector()
     }
   }
@@ -168,6 +179,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "ACH checkout scope was deallocated during navigation back")
       return
     }
+    prepareForReentry()
     checkoutScope.checkoutNavigator.navigateBack()
   }
 
@@ -275,7 +287,17 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         lastName: currentLastName,
         emailAddress: currentEmailAddress
       )
+    } catch {
+      // A shopper who left while the details saved is not shown their failure.
+      if !Task.isCancelled { handleError(error, context: "user details update") }
+      return
+    }
+    // Only before the gate: past it a payment may be under way, and stopping silently would leave it with no outcome.
+    guard !Task.isCancelled else {
+      return logger.debug(message: "ACH details saved after the shopper left, creating no payment")
+    }
 
+    do {
       guard let checkoutScope else {
         logger.warn(message: "ACH checkout scope was deallocated before payment creation")
         return
