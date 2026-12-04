@@ -608,7 +608,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// - Parameter abandonsMethod: false when only the screen closes and the payment still runs.
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool = true) {
     if abandonsMethod {
-      paymentProcessing.end()
+      // A gate for a new attempt has no processing of its own yet, so an earlier payment keeps the signal.
+      if pendingDecision == nil { paymentProcessing.end() }
       trackInOrder { await $0.analyticsTracker?.trackMethodLeft(nil, reason: .shopperCancel) }
     }
     if returnToSelection {

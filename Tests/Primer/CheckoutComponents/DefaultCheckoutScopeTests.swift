@@ -919,7 +919,8 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
     }
 
     func test_cancelActivePaymentMethod_duringALaterGate_keepsTheEarlierPaymentProcessing() async throws {
-        sut = makeSut()
+        // Settled, so the scope's own failed setup does not change the route, which would drop the later gate first.
+        sut = try await makeSettledSut()
         let applePay = TestData.PaymentMethodTypes.applePay
         try await sut.invokeBeforePaymentCreate(paymentMethodType: applePay)
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
