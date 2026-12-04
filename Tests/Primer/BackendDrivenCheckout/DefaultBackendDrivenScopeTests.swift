@@ -47,7 +47,23 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
 
         let result = try await awaitSuccess()
         XCTAssertEqual(result.paymentId, "pay_1")
+        XCTAssertEqual(result.status, .success)
         XCTAssertEqual(result.paymentMethodType, "MOCK_BDC")
+    }
+
+    func testACompletedFlowReportsAPendingPaymentAsPending() async throws {
+        let status = try await completedStatus(PaymentInfo(id: "pay_1", orderId: "ord_1", status: "PENDING"))
+        XCTAssertEqual(status, .pending)
+    }
+
+    func testACompletedFlowReportsADeclinedPaymentAsFailed() async throws {
+        let status = try await completedStatus(PaymentInfo(id: "pay_1", orderId: "ord_1", status: "DECLINED"))
+        XCTAssertEqual(status, .failed)
+    }
+
+    func testACompletedFlowWithoutAPaymentReportsSuccess() async throws {
+        let status = try await completedStatus(nil)
+        XCTAssertEqual(status, .success)
     }
 
     func testAFailedFlowReportsTheFailureToTheCheckout() async throws {
@@ -88,6 +104,12 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
                 )
             }
         )
+    }
+
+    private func completedStatus(_ payment: PaymentInfo?) async throws -> PaymentStatus {
+        let sut = makeSUT(MockBDCInstructionProvider([.end(outcome: .complete, payment: payment)]))
+        sut.start()
+        return try await awaitSuccess().status
     }
 
     private func awaitSuccess() async throws -> PaymentResult {

@@ -134,7 +134,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         case let .paid(payment):
             checkoutScope.handlePaymentSuccess(PaymentResult(
                 paymentId: payment?.id ?? "",
-                status: .success,
+                status: PaymentStatus(checkoutDataStatus: payment?.status),
                 paymentMethodType: paymentMethodType
             ))
         case let .failed(error):
