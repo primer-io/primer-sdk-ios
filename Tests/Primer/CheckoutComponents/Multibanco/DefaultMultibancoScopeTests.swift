@@ -139,8 +139,11 @@ final class DefaultMultibancoScopeTests: XCTestCase {
         _ = try await awaitValue(checkoutScope.state, matching: { if case .initializing = $0 { false } else { true } })
         sut = DefaultMultibancoScope(checkoutScope: checkoutScope, repository: repository)
         let coordinator = checkoutScope.checkoutNavigator.checkoutCoordinator
+        let methodScreen = CheckoutNavigationState.paymentMethod(sut.paymentMethodType)
         coordinator.navigate(to: .paymentMethodSelection)
         coordinator.navigate(to: .paymentMethod(sut.paymentMethodType, .fromPaymentSelection))
+        // The checkout sees the route later, and a route change drops a decision the merchant is still making.
+        _ = try await awaitValue(checkoutScope.navigationStateStream, matching: { $0 == methodScreen })
 
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         checkoutScope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
