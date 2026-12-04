@@ -78,11 +78,11 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         await waitUntil { decide != nil }
 
         XCTAssertNotEqual(sut.navigationState, .paymentMethod(ideal.type))
-        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(repository.tokenizeCallCount, 0)
 
         decide?(.abortPaymentCreation(withErrorMessage: "Terms not accepted"))
         await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
-        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(repository.tokenizeCallCount, 0)
         XCTAssertTrue(sut.canRetryPayment)
     }
 
