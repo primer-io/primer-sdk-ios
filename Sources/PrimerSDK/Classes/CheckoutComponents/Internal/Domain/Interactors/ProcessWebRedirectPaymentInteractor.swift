@@ -84,6 +84,8 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
 
         try stopIfCancelled(paymentMethodType)
         let resumeToken = try await repository.pollForCompletion(statusUrl: payment.statusUrl)
+        // A poll sent before the checkout closed does not resume the payment.
+        try stopIfCancelled(paymentMethodType)
         if opensApp { await analytics?.trackReturned(paymentMethodType, paymentId: payment.paymentId) }
 
         return try await repository.resumePayment(

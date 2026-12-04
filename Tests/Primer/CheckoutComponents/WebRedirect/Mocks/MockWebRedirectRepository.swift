@@ -28,6 +28,8 @@ final class MockWebRedirectRepository: WebRedirectRepository {
     var onOpenWebAuthentication: (() async -> Void)?
 
     var pollResult: Result<String, Error> = .success("mock_resume_token")
+    /// Runs while a poll request is in flight, before it returns `pollResult`.
+    var onPollForCompletion: (() async -> Void)?
 
     var resumePaymentResult: Result<PaymentResult, Error> = .success(PaymentResult(
         paymentId: "mock_payment_id",
@@ -92,6 +94,7 @@ final class MockWebRedirectRepository: WebRedirectRepository {
     func pollForCompletion(statusUrl: URL) async throws -> String {
         pollCallCount += 1
         lastPollStatusUrl = statusUrl
+        await onPollForCompletion?()
 
         switch pollResult {
         case let .success(token):

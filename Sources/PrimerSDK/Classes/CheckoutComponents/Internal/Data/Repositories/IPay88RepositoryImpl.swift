@@ -118,6 +118,8 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
     }
 
     func resumePayment(resumeToken: String) async throws -> PaymentResult {
+        // A poll sent before the checkout closed does not resume the payment.
+        guard !isCancelled else { throw PrimerError.cancelled(paymentMethodType: Self.paymentMethodType) }
         guard let resumePaymentId else { throw handled(primerError: .invalidValue(key: "resumePaymentId")) }
         let paymentResponse = try await createPaymentService.resumePaymentWithPaymentId(
             resumePaymentId,

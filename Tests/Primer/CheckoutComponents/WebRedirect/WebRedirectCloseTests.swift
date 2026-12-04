@@ -61,6 +61,19 @@ final class WebRedirectCloseTests: XCTestCase {
         XCTAssertEqual(repository.resumePaymentCallCount, 0)
     }
 
+    func test_closeWhileAPollIsInFlight_doesNotResumeWhenItCompletes() async throws {
+        let checkoutScope = try await makeCheckoutScope()
+        let scope = makeWebRedirectScope(checkoutScope)
+        // The checkout closes while a poll request that then answers COMPLETE is in flight.
+        repository.onPollForCompletion = { await scope.checkoutDidClose() }
+
+        scope.start()
+
+        try await assertTheRunStopped(checkoutScope)
+        XCTAssertEqual(repository.pollCallCount, 1)
+        XCTAssertEqual(repository.resumePaymentCallCount, 0)
+    }
+
     func test_closeButton_beforeThePaymentIsCreated_neverOpensThePage() async throws {
         let checkoutScope = try await makeCheckoutScope()
         let scope = makeWebRedirectScope(checkoutScope)

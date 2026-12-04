@@ -261,6 +261,42 @@ final class IPay88RepositoryImplTests: XCTestCase {
         XCTAssertEqual(result.paymentMethodType, IPay88TestData.type)
     }
 
+    func test_resumePayment_afterACancel_doesNotResume() async throws {
+        var resumed = false
+        paymentService.onResumePayment = { _, _ in
+            resumed = true
+            return IPay88TestData.paymentResponse(clientToken: nil)
+        }
+        _ = try await sut.createPayment()
+        sut.cancelPolling(paymentMethodType: IPay88TestData.type)
+
+        let error = await primerError { _ = try await self.sut.resumePayment(resumeToken: StubPollable.resumeToken) }
+
+        guard case .cancelled = error else { return XCTFail("Expected cancelled, got \(String(describing: error))") }
+        XCTAssertFalse(resumed)
+    }
+
+    @MainActor
+    func test_closeWhileAPollIsInFlight_doesNotResumeWhenItCompletes() async throws {
+        var resumed = false
+        paymentService.onResumePayment = { _, _ in
+            resumed = true
+            return IPay88TestData.paymentResponse(clientToken: nil)
+        }
+        pollable.holds = true
+        let (scope, checkoutScope) = await makeScope(MockClientSessionActionsModule())
+        scope.start()
+        await waitUntil { self.pollable.heldRequest != nil }
+
+        scope.checkoutDidClose()
+        // The request sent before the close answers COMPLETE.
+        pollable.heldRequest?(.success(PollingResponse(status: .complete, id: StubPollable.resumeToken, source: "src")))
+        await waitUntil { checkoutScope.navigationState == .paymentMethodSelection }
+
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+        XCTAssertFalse(resumed)
+    }
+
     // MARK: - Helpers
 
     private func makeSut(presenter: IPay88Presenting?) -> IPay88RepositoryImpl {
@@ -334,8 +370,12 @@ final class IPay88RepositoryImplTests: XCTestCase {
 private final class StubPollable: Pollable {
     static let resumeToken = "resume-token"
     var completes = true
+    /// Keeps each request in flight until the test answers it through `heldRequest`.
+    var holds = false
+    private(set) var heldRequest: APICompletion<PollingResponse>?
 
     func poll(clientToken: DecodedJWTToken?, url: String, retryConfig: RetryConfig?, completion: @escaping APICompletion<PollingResponse>) {
+        guard !holds else { return heldRequest = completion }
         completion(.success(PollingResponse(status: completes ? .complete : .pending, id: Self.resumeToken, source: "src")))
     }
 }
