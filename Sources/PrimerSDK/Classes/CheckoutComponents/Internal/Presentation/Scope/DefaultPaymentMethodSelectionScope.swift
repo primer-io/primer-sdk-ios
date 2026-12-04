@@ -182,6 +182,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   }
 
   func cancel() {
+    // Closing would end the checkout as `.dismissed` while the payment completes.
+    guard checkoutScope?.isPaymentInProgress != true else { return }
     setupTask?.cancel()
     checkoutScope?.onDismiss()
   }

@@ -69,6 +69,7 @@ public final class PrimerSelectionSession: ObservableObject {
     scope.onPaymentMethodSelected(paymentMethod: method)
   }
 
+  /// Ends the checkout, and `onCompletion` receives `.dismissed`. Ignored while a payment runs, because the payment cannot be stopped.
   public func cancel() { scope.cancel() }
 
   // MARK: - Vaulted

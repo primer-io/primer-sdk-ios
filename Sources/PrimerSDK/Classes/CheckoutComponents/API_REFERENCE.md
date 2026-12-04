@@ -288,7 +288,7 @@ It returns at once and the payment runs on. The outcome arrives through the modi
 `onCompletion`. Keep which row looks selected in your own view state. A card that needs CVV
 recapture raises the SDK's CVV screen first, and that screen finishes the payment.
 
-While a payment is processing, `select(_:)`, `selectVaulted(_:)`, `showAll()`, `PrimerCardFormSession.submit()`
+While a payment is processing, `select(_:)`, `selectVaulted(_:)`, `showAll()`, `cancel()`, `PrimerCardFormSession.submit()`
 and `PrimerCheckoutSession.refresh()` do nothing, so they cannot start a second payment or leave the processing screen.
 An Apple Pay payment after authorization and an ACH payment after the mandate count as processing until they end,
 also when the shopper swipes the sheet away. A QR code or a backend-driven method that the shopper swipes away does not.

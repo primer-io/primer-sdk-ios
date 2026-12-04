@@ -245,6 +245,40 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(sut.currentState, .dismissed)
     }
 
+    // MARK: - The list's close and `PrimerSelectionSession.cancel()` wait while a payment runs
+
+    func test_listClose_afterLeavingAnAchPaymentAfterTheMandate_keepsThePaymentsOutcome() async throws {
+        let (ach, held) = try await startAnAchPaymentAfterTheMandate()
+        ach.cancel()
+
+        DefaultPaymentMethodSelectionScope(checkoutScope: sut, analyticsInteractor: nil).cancel()
+
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
+    func test_selectionSessionCancel_whileApplePayCompletes_keepsThePaymentsOutcome() async throws {
+        let (_, held) = try await startAnAuthorizedApplePayPayment()
+
+        PrimerSelectionSession(scope: DefaultPaymentMethodSelectionScope(checkoutScope: sut, analyticsInteractor: nil)).cancel()
+
+        try await assertTheCheckoutEndsWithTheOutcome(of: held)
+    }
+
+    func test_listClose_whileProcessing_isIgnored() {
+        sut.startProcessing(payingWith: cardScope)
+
+        DefaultPaymentMethodSelectionScope(checkoutScope: sut, analyticsInteractor: nil).cancel()
+
+        XCTAssertEqual(sut.navigationState, .processing)
+        XCTAssertNotEqual(sut.currentState, .dismissed)
+    }
+
+    func test_listClose_withNoPaymentRunning_closesTheCheckout() {
+        DefaultPaymentMethodSelectionScope(checkoutScope: sut, analyticsInteractor: nil).cancel()
+
+        XCTAssertEqual(sut.currentState, .dismissed)
+    }
+
     // MARK: - Helpers
 
     /// Pays with Apple Pay and holds the payment after the shopper authorizes it.
