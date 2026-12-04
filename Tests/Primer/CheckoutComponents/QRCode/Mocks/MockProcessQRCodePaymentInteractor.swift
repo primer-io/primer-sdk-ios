@@ -22,6 +22,8 @@ final class MockProcessQRCodePaymentInteractor: ProcessQRCodePaymentInteractor {
     // MARK: - Closures for Custom Behavior
 
     var onPollAndComplete: (() async throws -> PaymentResult)?
+    /// Runs before `startPaymentResult` is returned, for example to hold the payment while it is created.
+    var onStartPayment: (() async -> Void)?
 
     // MARK: - Call Tracking
 
@@ -38,6 +40,7 @@ final class MockProcessQRCodePaymentInteractor: ProcessQRCodePaymentInteractor {
 
     func startPayment() async throws -> CreatedPayment<QRCodePaymentData> {
         startPaymentCallCount += 1
+        await onStartPayment?()
         if let completedAtCreation { return .completed(completedAtCreation) }
         guard let result = startPaymentResult else { throw TestError.unknown }
         return try .requiresAction(result.get())

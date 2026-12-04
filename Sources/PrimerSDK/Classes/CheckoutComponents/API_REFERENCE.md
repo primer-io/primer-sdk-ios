@@ -291,7 +291,8 @@ recapture raises the SDK's CVV screen first, and that screen finishes the paymen
 While a payment is processing, `select(_:)`, `selectVaulted(_:)`, `showAll()`, `cancel()`, `PrimerCardFormSession.submit()`
 and `PrimerCheckoutSession.refresh()` do nothing, so they cannot start a second payment or leave the processing screen.
 An Apple Pay payment after authorization and an ACH payment after the mandate count as processing until they end,
-also when the shopper swipes the sheet away. A QR code or a backend-driven method that the shopper swipes away does not.
+also when the shopper swipes the sheet away. A backend-driven method that the shopper swipes away does not. A QR code that the
+shopper swipes away, closes or goes back from stops: the SDK stops polling, and that payment reports no outcome.
 
 ---
 

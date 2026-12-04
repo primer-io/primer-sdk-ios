@@ -72,6 +72,9 @@ protocol PrimerPaymentMethodScope: AnyObject {
   /// Resets a scope's one-shot `start()` guard when it is returned to the payment-method list, so
   /// re-selecting the same method restarts its flow. Default no-op for scopes that have no guard.
   func prepareForReentry()
+
+  /// Stops what a closed checkout would leave running, such as a third-party page. Default no-op.
+  func checkoutDidClose()
 }
 
 // MARK: - Default Implementations
@@ -92,6 +95,8 @@ extension PrimerPaymentMethodScope {
   }
 
   func prepareForReentry() {}
+
+  func checkoutDidClose() {}
 }
 
 // MARK: - Payment Method Protocol

@@ -171,7 +171,7 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         try await assertSwipeBlocksANewPaymentUntil(held)
     }
 
-    // The shopper gave up on the code, and a QR wait can last minutes.
+    // The shopper gave up on the code, and a QR wait can last minutes. The swipe stops it, so its outcome never lands.
     func test_newPayment_afterASwipeOnAWaitingQRCode_starts() async throws {
         sut.onBeforePaymentCreate = nil
         let held = HeldPayment()
@@ -182,7 +182,13 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         sut.handlePaymentMethodSelection(qrMethod)
         await held.waitUntilStarted()
 
-        try await assertSwipeLetsANewPaymentStart(before: held)
+        swipeTheSheetAway()
+        sut.handlePaymentMethodSelection(card)
+        held.end()
+        await settle()
+
+        XCTAssertEqual(cardScope.startCallCount, 1)
+        XCTAssertEqual(sut.navigationState, .paymentMethod(card.type), "The stopped QR code's outcome reached the checkout")
     }
 
     func test_newPayment_afterASwipeDuringABackendDrivenFlow_starts() async throws {
