@@ -103,14 +103,14 @@ final class SingleMethodCloseButtonTests: XCTestCase {
         XCTAssertTrue(shown)
     }
 
-    // "Choose other payment method" already leads back to the list.
-    func test_errorScreenWithOtherMethods_showsNoCloseButton() async throws {
+    // As Cancel on the Drop-in's result screens, next to "Choose other payment method".
+    func test_errorScreenWithOtherMethods_withCloseButton_showsIt() async throws {
         let scope = try await makeScope([.closeButton])
         scope.availablePaymentMethods.append(InternalPaymentMethod(id: "card", type: PrimerPaymentMethodType.paymentCard.rawValue, name: "Card"))
 
         let shown = await showsCloseButton(factory(scope).view(for: .failure(PrimerError.unknown())))
 
-        XCTAssertFalse(shown)
+        XCTAssertTrue(shown)
     }
 
     // MARK: - Helpers
