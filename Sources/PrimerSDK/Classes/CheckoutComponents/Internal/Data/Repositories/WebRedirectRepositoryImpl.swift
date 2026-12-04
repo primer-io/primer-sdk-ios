@@ -34,6 +34,9 @@ final class WebRedirectRepositoryImpl: WebRedirectRepository, LogReporter {
   /// Set when polling starts, cleared when polling completes or is cancelled.
   private var currentPollingModule: PollingModule?
 
+  /// The wait for the bank page. A close ends it, because a cancelled web session may never call back.
+  @MainActor private var webAuthenticationWait: CheckedContinuation<URL, Error>?
+
   // MARK: - Initialization
 
   init(
@@ -153,11 +156,29 @@ final class WebRedirectRepositoryImpl: WebRedirectRepository, LogReporter {
     }
 
     let scheme = try settings.paymentMethodOptions.validSchemeForUrlScheme()
-    return try await webAuthService.connect(
-      paymentMethodType: paymentMethodType,
-      url: url,
-      scheme: scheme
-    )
+    return try await waitForWebAuthentication(paymentMethodType: paymentMethodType, url: url, scheme: scheme)
+  }
+
+  @MainActor
+  private func waitForWebAuthentication(paymentMethodType: String, url: URL, scheme: String) async throws -> URL {
+    try await withCheckedThrowingContinuation { continuation in
+      webAuthenticationWait = continuation
+      Task { [weak self, webAuthService] in
+        do {
+          let callback = try await webAuthService.connect(paymentMethodType: paymentMethodType, url: url, scheme: scheme)
+          self?.endWebAuthenticationWait(with: .success(callback))
+        } catch {
+          self?.endWebAuthenticationWait(with: .failure(error))
+        }
+      }
+    }
+  }
+
+  /// Resumes the wait once, whether the page or a close answers first.
+  @MainActor
+  private func endWebAuthenticationWait(with result: Result<URL, Error>) {
+    webAuthenticationWait?.resume(with: result)
+    webAuthenticationWait = nil
   }
 
   private func openDeepLink(url: URL) async throws {
@@ -184,7 +205,13 @@ final class WebRedirectRepositoryImpl: WebRedirectRepository, LogReporter {
   }
 
   func cancelPolling(paymentMethodType: String) {
-    currentPollingModule?.cancel(withError: PrimerError.cancelled(paymentMethodType: paymentMethodType))
+    let cancelled = PrimerError.cancelled(paymentMethodType: paymentMethodType)
+    currentPollingModule?.cancel(withError: cancelled)
+    // Closes the bank page too, so the shopper cannot approve a payment nobody waits for.
+    Task { @MainActor [self] in
+      webAuthService.session?.cancel()
+      endWebAuthenticationWait(with: .failure(cancelled))
+    }
   }
 
   func resumePayment(paymentMethodType: String, resumeToken: String) async throws -> PaymentResult {
