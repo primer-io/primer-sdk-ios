@@ -135,6 +135,20 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
         XCTAssertEqual(status, .ready)
     }
 
+    // The wait stays on the processing route, which alone would keep the method and its polling.
+    func test_inlineSheetSwipe_whileWaiting_stopsPollingAndReturnsToTheList() async throws {
+        // Given
+        let scope = try await startBlikWait(in: checkoutScope, interactor: interactor)
+
+        // When
+        InlineFlowHost(scope: checkoutScope).handleSheetDismiss()
+        try await endStoppedPoll(of: scope)
+
+        // Then
+        XCTAssertEqual(interactor.cancelPollingCallCount, 1)
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+    }
+
     func test_endExternalCompletionWait_beforeTheWait_leavesThePaymentRunning() async throws {
         // Given
         interactor.shouldCallOnPollingStarted = false
