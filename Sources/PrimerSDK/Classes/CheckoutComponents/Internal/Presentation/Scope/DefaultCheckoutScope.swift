@@ -663,8 +663,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Invokes the onBeforePaymentCreate callback if set, stores the idempotency key, and returns.
   /// Throws if the merchant aborts payment creation, and `CancellationError` when the attempt is cancelled,
-  /// the checkout closes, the merchant drops the handler before answering or another payment still waits for the merchant.
-  /// Callers then stop without an error.
+  /// the checkout closes, the merchant drops the handler before answering, another payment still waits for the merchant
+  /// or a payment already succeeded. Callers then stop without an error.
   ///
   /// - Note: Uses `PrimerInternal.shared.currentIdempotencyKey` singleton for storage because the key
   ///   must flow to `PrimerAPI.headers` (an enum computed property in the core networking layer).
@@ -673,6 +673,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func invokeBeforePaymentCreate(paymentMethodType: String) async throws {
     // One payment at a time, as in the Drop-in: the merchant still decides on another one.
     guard pendingDecision == nil else { throw CancellationError() }
+    try refusePaymentAfterOutcome(paymentMethodType)
     // The merchant already answered when the shopper picked this method.
     if approvedLaunch == .paymentMethod(paymentMethodType) {
       approvedLaunch = nil
@@ -681,6 +682,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // Paying selects the method. It waits for the queued events, so paying after an outcome starts a new attempt.
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
+    try refusePaymentAfterOutcome(paymentMethodType)
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -688,8 +690,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
-    // A checkout closed while the merchant decided starts no payment, as in the Drop-in.
-    if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
+    try refusePaymentAfterOutcome(paymentMethodType)
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -702,6 +703,16 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       // The imperative decision's key wins; fall back to the declarative provider only when it omits one.
       // TODO: Refactor to use DI when networking layer is updated to support injected dependencies
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKey ?? idempotencyKeyProvider?()
+    }
+  }
+
+  /// The session reports nothing after the checkout closed or paid, so no payment may start then, as in the Drop-in.
+  private func refusePaymentAfterOutcome(_ paymentMethodType: String) throws {
+    switch internalState {
+    case .dismissed: throw PrimerError.cancelled(paymentMethodType: paymentMethodType)
+    // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
+    case .success: throw CancellationError()
+    default: break
     }
   }
 
