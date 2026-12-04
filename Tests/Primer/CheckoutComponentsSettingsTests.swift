@@ -47,6 +47,23 @@ final class CheckoutComponentsSettingsTests: XCTestCase {
         XCTAssertNil(settings.uiOptions.cardFormUIOptions)
     }
 
+    func test_cardFormUIOptions_networkSelector_defaultsToDropdownAtTheEnd() throws {
+        let decoded = try JSONDecoder().decode(PrimerCardFormUIOptions.self, from: Data("{}".utf8))
+
+        for options in [decoded, PrimerCardFormUIOptions()] {
+            XCTAssertEqual(options.networkSelectorStyle, .dropdown)
+            XCTAssertEqual(options.networkSelectorPosition, .end)
+        }
+    }
+
+    func test_cardFormUIOptions_networkSelector_decodesStyleAndPosition() throws {
+        let json = #"{"networkSelectorStyle":"inline","networkSelectorPosition":"start"}"#
+        let options = try JSONDecoder().decode(PrimerCardFormUIOptions.self, from: Data(json.utf8))
+
+        XCTAssertEqual(options.networkSelectorStyle, .inline)
+        XCTAssertEqual(options.networkSelectorPosition, .start)
+    }
+
     func test_clientSessionCaching_defaultsToFalse() {
         // Given
         let settings = PrimerSettings()
