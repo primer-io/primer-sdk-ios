@@ -198,12 +198,12 @@ public final class PrimerCheckoutSession: ObservableObject {
   }
 
   /// Re-fetches configuration and payment methods from the backend and returns the session to
-  /// `.ready`. Does nothing before the session is `.ready`, while a payment is processing, and while
-  /// `onBeforePaymentCreate` waits for your decision; concurrent calls are ignored. Failures are delivered via
-  /// `onCompletion`.
+  /// `.ready`. Does nothing unless the session is `.ready` and has not ended, while a payment is processing, and
+  /// while `onBeforePaymentCreate` waits for your decision; concurrent calls are ignored. Failures are delivered via
+  /// `onCompletion`. A `cancel()` during the reload leaves the cancelled session alone.
   public func refresh() async {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
-    guard case .ready = phase, let checkoutScope, !isRefreshing, !checkoutScope.isPaymentInProgress,
+    guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.isPaymentInProgress,
           !checkoutScope.isAwaitingPaymentDecision else { return }
     isRefreshing = true
     defer { isRefreshing = false }
@@ -214,6 +214,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     do {
       try await initializer?.refreshConfiguration()
     } catch {
+      // `cancel()` during the reload reset `phase` for the next `start()`, and its session ended without an outcome.
+      guard self.checkoutScope === checkoutScope else { return }
       // A failed reload must not strand the session at `.initializing`: restore `.ready` so the
       // merchant can retry, then surface the failure via `onCompletion`. Not latched: the session
       // is still usable, so a later `.success` or `.dismissed` must still arrive.
@@ -225,8 +227,9 @@ public final class PrimerCheckoutSession: ObservableObject {
     // The lifetime `start()` state loop flips phase back to `.ready` once the scope re-emits its
     // own `.ready` after reload. A reload that ends in `.failure` forwards the outcome but does not
     // re-emit `.ready`, so restore `.ready` here to keep sub-sessions reachable for a retry.
+    guard self.checkoutScope === checkoutScope else { return }
     await checkoutScope.reload()
-    if case .initializing = phase { phase = .ready }
+    if self.checkoutScope === checkoutScope, case .initializing = phase { phase = .ready }
   }
 
   /// Tears the session down: dismisses the checkout scope, clears the DI container, drops cached
