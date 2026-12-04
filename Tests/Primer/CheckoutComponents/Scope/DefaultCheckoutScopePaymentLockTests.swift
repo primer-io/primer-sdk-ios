@@ -309,16 +309,6 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         try await assertTheCheckoutEndsWithTheOutcome(of: held)
     }
 
-    func test_achGateAbort_afterTheMandateTap_releasesTheClose() async throws {
-        let ach = try await openAchAtTheMandate(paying: HeldPayment())
-        sut.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation()) }
-
-        ach.acceptMandate()
-        try await waitForTheFailure()
-
-        XCTAssertFalse(sut.isPaymentInProgress)
-    }
-
     func test_applePayClose_whileTheAuthorizedSheetCloses_keepsThePaymentsOutcome() async throws {
         let sheet = SlowlyClosingSheet()
         let (applePay, held) = try await openApplePay(authorizingOn: sheet)

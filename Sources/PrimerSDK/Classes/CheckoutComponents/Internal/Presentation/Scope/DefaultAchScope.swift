@@ -129,6 +129,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
 
     logger.debug(message: "Submitting ACH user details")
 
+    let detailsState = internalState
     internalState = PrimerAchState(
       step: .loading,
       userDetails: internalState.userDetails,
@@ -136,7 +137,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     )
 
     userDetailsTask = Task { [self] in
-      await patchUserDetailsAndCreateBankCollector()
+      await patchUserDetailsAndCreateBankCollector(restoringOnCancel: detailsState)
     }
   }
 
@@ -274,7 +275,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     )
   }
 
-  private func patchUserDetailsAndCreateBankCollector() async {
+  private func patchUserDetailsAndCreateBankCollector(restoringOnCancel detailsState: PrimerAchState) async {
     stripeData = nil
     guard checkoutScope != nil else {
       logger.warn(message: "ACH checkout scope was deallocated before patching user details")
@@ -303,7 +304,12 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         return
       }
       // After the details are on the session, as in Drop-in, and before the payment exists, so an abort leaves none.
-      try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+      do {
+        try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+      } catch is CancellationError {
+        internalState = detailsState
+        return
+      }
 
       let stripeData: AchStripeData
       switch try await processAchInteractor.startPaymentAndGetStripeData() {

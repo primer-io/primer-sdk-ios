@@ -999,31 +999,26 @@ final class DefaultAchScopeTests: XCTestCase {
     }
 
     @MainActor
-    func test_acceptMandate_checkoutClosedWhileTheMerchantDecides_keepsTheMandateOpen() async throws {
+    func test_submitUserDetails_checkoutClosedWhileTheMerchantDecides_keepsTheDetailsForm() async throws {
         // Given
         mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
         mockInteractor.stripeDataToReturn = AchTestData.defaultStripeData
         mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
-        mockInteractor.mandateResultToReturn = AchTestData.fullMandateResult
         let scope = createScopeRetainingCheckout()
         let checkoutScope = try XCTUnwrap(retainedCheckoutScope)
         scope.start()
         _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
-        scope.submitUserDetails()
-        _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
-        scope.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
-        _ = try await awaitValue(scope.state, matching: { $0.step == .mandateAcceptance })
 
         // When
-        let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: scope.acceptMandate, cancel: checkoutScope.onDismiss)
+        let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: scope.submitUserDetails, cancel: checkoutScope.onDismiss)
         decide?(.continuePaymentCreation())
         await Task.yield()
 
         // Then
         let state = try await awaitFirst(scope.state)
-        XCTAssertEqual(state.step, .mandateAcceptance)
+        XCTAssertEqual(state.step, .userDetailsCollection)
         XCTAssertTrue(state.isSubmitEnabled)
-        XCTAssertEqual(mockInteractor.completePaymentCallCount, 0)
+        XCTAssertEqual(mockInteractor.startPaymentAndGetStripeDataCallCount, 0)
     }
 
     @MainActor
