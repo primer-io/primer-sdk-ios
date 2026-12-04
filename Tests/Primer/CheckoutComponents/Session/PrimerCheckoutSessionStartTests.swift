@@ -161,6 +161,55 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     await assertCurrentContainer(is: otherCheckouts)
   }
 
+  func test_start_afterTheInitializeFailed_deliversTheRestartedOutcome() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let failed = try await startHeld(sut, by: gate)
+    gate.finishSetup(throwing: TestError.networkFailure)
+    await failed.value
+
+    // When
+    try await restartAndPay(sut)
+
+    // Then
+    assertFailureThenSuccess()
+  }
+
+  func test_start_afterTheScopeFailedBeforeReady_deliversTheRestartedOutcome() async throws {
+    // Given: no configuration, so the scope fails to load payment methods.
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    let failed = try await startHeld(sut, by: gate)
+    gate.finishSetup()
+    await failed.value
+
+    // When
+    try await restartAndPay(sut)
+
+    // Then
+    assertFailureThenSuccess()
+  }
+
+  /// Starts `sut` again with a card configured, and pays once it is ready.
+  private func restartAndPay(_ sut: PrimerCheckoutSession) async throws {
+    SDKSessionHelper.setUp()
+    let gate = HeldConfigurationModule()
+    let restart = try await startHeld(sut, by: gate)
+    gate.finishSetup()
+    try await withTimeout(3) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    sut.checkoutScope?.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    await restart.value
+  }
+
+  private func assertFailureThenSuccess(file: StaticString = #filePath, line: UInt = #line) {
+    guard completions.count == 2, case .failure = completions.first, case .success = completions.last else {
+      return XCTFail("Expected [.failure, .success], got \(completions)", file: file, line: line)
+    }
+  }
+
   // MARK: - CheckoutSDKInitializer.cleanup()
 
   func test_cleanup_clearsTheContainerItInstalled() async {

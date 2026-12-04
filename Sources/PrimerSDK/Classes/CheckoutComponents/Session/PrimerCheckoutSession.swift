@@ -109,11 +109,14 @@ public final class PrimerCheckoutSession: ObservableObject {
   }
 
   /// Builds the SDK and drives the session to `.ready`. Calls once `.ready` are ignored; a call while
-  /// an earlier one still initializes replaces it, and the earlier one delivers nothing. Readiness is
+  /// an earlier one still initializes replaces it, and the earlier one delivers nothing. A call after
+  /// a failed start builds a new checkout, whose outcome arrives as usual. Readiness is
   /// gated on the checkout scope's own `.ready` emission, which only fires after the payment-method
   /// scope cache is populated. When the calling task is already cancelled, it returns at once and
   /// builds nothing.
   public func start() async {
+    // A failed initialization ended the session, so a new start builds a new one.
+    if hasCompleted, phase == .initializing { cancel() }
     // A host shown again after a tab switch or a push reports what the running session does from now on.
     if let running = checkoutScope, !hasCompleted {
       // Another checkout may have replaced the container and session id this one runs on, so it ends and builds again.
@@ -125,9 +128,9 @@ public final class PrimerCheckoutSession: ObservableObject {
         cancel()
       }
     }
-    // A failed initialization ended the session, so a new start builds a new one.
-    if hasCompleted, phase == .initializing { cancel() }
     guard case .initializing = phase, !Task.isCancelled else { return }
+    // An unfinished start still holds its initializer; it ends here.
+    cancel()
 
     await LoggingSessionContext.shared.initialize(clientToken: clientToken, integrationType: .swiftUI)
     let initializer = CheckoutSDKInitializer(
