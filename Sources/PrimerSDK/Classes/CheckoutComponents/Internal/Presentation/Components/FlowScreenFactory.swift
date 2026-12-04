@@ -190,12 +190,19 @@ private struct LaunchLoadingView: View {
   @State private var isLaunching = false
   @Environment(\.designTokens) private var tokens
 
+  /// Once the methods loaded, this is the lone method's launch. A merchant that drops the decision opens nothing,
+  /// so the screen keeps loading and the close button, as the Drop-in's loading screen does.
+  private var showsLaunch: Bool {
+    if case .ready = scope.currentState { return true }
+    return isLaunching
+  }
+
   var body: some View {
     // A stack with no child may never appear, so a zero-size view keeps the observation running.
     ZStack(alignment: .topTrailing) {
       Color.clear.frame(width: 0, height: 0)
-      if scope.isInitScreenEnabled || isLaunching { SplashScreen() }
-      if isLaunching, let onClose {
+      if scope.isInitScreenEnabled || showsLaunch { SplashScreen() }
+      if showsLaunch, let onClose {
         CheckoutHeaderButton(config: .closeButton(action: onClose))
           .padding(PrimerSpacing.large(tokens: tokens))
       }

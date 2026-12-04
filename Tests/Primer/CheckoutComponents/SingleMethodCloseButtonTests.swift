@@ -60,6 +60,28 @@ final class SingleMethodCloseButtonTests: XCTestCase {
         XCTAssertFalse(shown)
     }
 
+    // A handler that returns without keeping `decide` ends the wait with nothing opened, as Drop-in's loading screen stays.
+    func test_launchLoading_afterTheMerchantDropsTheDecision_keepsLoadingAndTheCloseButton() async throws {
+        defer { SDKSessionHelper.tearDown() }
+        for isInitScreenEnabled in [true, false] {
+            let scope = try await makeReadyScope([.closeButton], isInitScreenEnabled: isInitScreenEnabled)
+            let dropped = HeldDecision()
+            scope.onBeforePaymentCreate = { _, _ in dropped.wasAsked = true }
+            scope.updateNavigationState(.loading)
+            scope.handlePaymentMethodSelection(ideal)
+            let deadline = Date().addingTimeInterval(2)
+            while !dropped.wasAsked || scope.isLaunchingPaymentMethod, Date() < deadline {
+                try await Task.sleep(nanoseconds: 20_000_000)
+            }
+            XCTAssertEqual(scope.navigationState, .loading)
+
+            let shown = await shownIdentifiers(factory(scope).view(for: .loading))
+
+            XCTAssertTrue(shown.contains(closeButton), "init screen \(isInitScreenEnabled)")
+            XCTAssertTrue(shown.contains(AccessibilityIdentifiers.Common.loadingIndicator), "init screen \(isInitScreenEnabled)")
+        }
+    }
+
     func test_closeWhileTheMerchantDecides_closesTheCheckoutAndALateAnswerStartsNothing() async throws {
         let scope = try await makeScope([.closeButton])
         try await waitAtTheLaunchGate(scope)
@@ -111,6 +133,23 @@ final class SingleMethodCloseButtonTests: XCTestCase {
         return scope
     }
 
+    /// A scope whose methods loaded, as when the lone method's launch starts. Pair with `SDKSessionHelper.tearDown()`.
+    private func makeReadyScope(_ dismissalMechanism: [DismissalMechanism], isInitScreenEnabled: Bool) async throws -> DefaultCheckoutScope {
+        SDKSessionHelper.setUp()
+        await DIContainer.setContainer(try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration))
+        let scope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: isInitScreenEnabled, dismissalMechanism: dismissalMechanism)),
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+        )
+        _ = try await awaitValue(scope.state, matching: { if case .ready = $0 { true } else { false } })
+        scope.availablePaymentMethods = [ideal]
+        scope.paymentMethodScopeCache[ideal.type] = DefaultWebRedirectScope(
+            paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect
+        )
+        return scope
+    }
+
     /// Keeps the merchant's decision handler, because a dropped one ends the gate.
     private func waitAtTheLaunchGate(_ scope: DefaultCheckoutScope) async throws {
         scope.updateNavigationState(.loading)
@@ -126,6 +165,10 @@ final class SingleMethodCloseButtonTests: XCTestCase {
     /// Hosts the view in a visible, non-key window (as `SwiftUIRenderProbe` does) and looks for the close button
     /// in its accessibility tree. A unit test host does not run the button's action on activation.
     private func showsCloseButton(_ view: some View) async -> Bool {
+        await shownIdentifiers(view).contains(closeButton)
+    }
+
+    private func shownIdentifiers(_ view: some View) async -> [String] {
         let wasEnabled = AccessibilityRuntime.isEnabled
         AccessibilityRuntime.isEnabled = true
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -140,7 +183,7 @@ final class SingleMethodCloseButtonTests: XCTestCase {
         controller.view.layoutIfNeeded()
         try? await Task.sleep(nanoseconds: 300_000_000)
         controller.view.layoutIfNeeded()
-        return identifiers(in: controller.view).contains(closeButton)
+        return identifiers(in: controller.view)
     }
 
     private func identifiers(in element: NSObject) -> [String] {
@@ -152,6 +195,7 @@ final class SingleMethodCloseButtonTests: XCTestCase {
 
 private final class HeldDecision: @unchecked Sendable {
     var handler: ((PrimerPaymentCreationDecision) -> Void)?
+    var wasAsked = false
 }
 
 /// SwiftUI builds no accessibility tree while the accessibility runtime is off, as on a fresh simulator.
