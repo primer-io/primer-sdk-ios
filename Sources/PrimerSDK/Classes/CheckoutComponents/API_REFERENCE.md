@@ -197,7 +197,7 @@ Pre-built slot bodies and per-field building blocks for recomposition.
 }
 ```
 
-`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. A swipe before you call the decision handler drops the decision as it starts and closes the checkout. If the shopper drags the sheet back, the next pay tap asks you again. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
+`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. A swipe before you call the decision handler drops the decision as it starts and closes the checkout. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
 
 ### PrimerCheckoutPresenterDelegate
 
