@@ -250,10 +250,15 @@ struct InternalCheckout: View, LogReporter {
     .background(CheckoutCloseProbe { [checkoutScope, outcomeRelay, bridgeController, onCompletion, activeInitializer] in
       // The presenter's sheet disappears only when it closes, so `onDisappear` ends the checkout there.
       guard bridgeController == nil else { return }
-      // Closing while the merchant decides ends the checkout as Close does.
-      if checkoutScope?.cancelPendingLaunch() == true { outcomeRelay.deliver(.dismissed, to: onCompletion) }
-      // The close does not stop a payment under way, so its outcome still reaches the app.
-      if let checkoutScope, checkoutScope.outlivesClose { checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) } }
+      // Closing while the merchant decides or while the shopper pays in another app ends the checkout as Close does.
+      // Read before `end`, which stops the wait.
+      let isPayingElsewhere = checkoutScope?.isPayingElsewhere == true
+      if checkoutScope?.cancelPendingLaunch() == true || isPayingElsewhere {
+        outcomeRelay.deliver(.dismissed, to: onCompletion)
+      } else if let checkoutScope, checkoutScope.outlivesClose {
+        // The close does not stop a payment under way, so its outcome still reaches the app.
+        checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) }
+      }
       Self.end(checkoutScope, activeInitializer)
     })
     .onDisappear {

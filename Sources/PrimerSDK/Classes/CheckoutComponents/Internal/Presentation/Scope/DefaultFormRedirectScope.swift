@@ -122,9 +122,11 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     cancelPaymentProcessing()
   }
 
+  var isAwaitingExternalCompletion: Bool { internalState.status == .awaitingExternalCompletion }
+
   /// A swipe or a closed checkout ends the wait for the shopper's app, as in the Drop-in. True when one was running.
   func endExternalCompletionWait() -> Bool {
-    guard internalState.status == .awaitingExternalCompletion else { return false }
+    guard isAwaitingExternalCompletion else { return false }
     cancelPaymentProcessing()
     return true
   }
@@ -132,7 +134,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   /// A close starts with the swipe, but ends the wait only once it finished, so an approval in between waits for it:
   /// a finished close ends the wait without the resume, and a swipe the shopper drags back lets the payment go on.
   func holdExternalCompletionWait(_ isHeld: Bool) {
-    isWaitHeld = isHeld && internalState.status == .awaitingExternalCompletion
+    isWaitHeld = isHeld && isAwaitingExternalCompletion
     logger.debug(message: "Close of the \(paymentMethodType) wait \(isHeld ? "started" : "dragged back"), held: \(isWaitHeld)")
   }
 

@@ -878,6 +878,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     (processingScope as? DefaultFormRedirectScope)?.endExternalCompletionWait() ?? false
   }
 
+  /// The shopper pays in another app, which a closed checkout stops and reports as `.dismissed`, as the Drop-in does.
+  var isPayingElsewhere: Bool {
+    (processingScope as? DefaultFormRedirectScope)?.isAwaitingExternalCompletion == true
+  }
+
   func holdExternalCompletionWait(_ isHeld: Bool) {
     (processingScope as? DefaultFormRedirectScope)?.holdExternalCompletionWait(isHeld)
   }
