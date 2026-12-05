@@ -449,31 +449,33 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     announceScreenChange(for: newState)
 
     // Update navigation based on state (only if not syncing from navigator to avoid loops)
-    if syncToNavigator {
-      switch newState {
-      case .loading:
-        navigator.navigateToLoading()
-      case .paymentMethodSelection:
-        navigator.navigateToPaymentSelection()
-      case .vaultedPaymentMethods:
-        navigator.navigateToVaultedPaymentMethods()
-      case let .deleteVaultedPaymentMethodConfirmation(method):
-        navigator.navigateToDeleteVaultedPaymentMethodConfirmation(method)
-      case .cvvRecapture:
-        navigator.navigateToCvvRecapture()
-      case let .paymentMethod(paymentMethodType):
-        navigator.navigateToPaymentMethod(paymentMethodType, context: presentationContext)
-      case .processing:
-        navigator.navigateToProcessing()
-      case let .success(result):
-        // The view renders success from the scope; the route tells the UIKit presenter what a swipe ended.
-        navigator.navigateToSuccess(result)
-      case let .failure(error, checkoutData):
-        navigator.navigateToError(error, checkoutData: checkoutData)
-      case .dismissed:
-        // Dismissal is handled by the view layer through onCompletion callback
-        break
-      }
+    if syncToNavigator { syncNavigator(to: newState) }
+  }
+
+  private func syncNavigator(to state: CheckoutNavigationState) {
+    switch state {
+    case .loading:
+      navigator.navigateToLoading()
+    case .paymentMethodSelection:
+      navigator.navigateToPaymentSelection()
+    case .vaultedPaymentMethods:
+      navigator.navigateToVaultedPaymentMethods()
+    case let .deleteVaultedPaymentMethodConfirmation(method):
+      navigator.navigateToDeleteVaultedPaymentMethodConfirmation(method)
+    case .cvvRecapture:
+      navigator.navigateToCvvRecapture()
+    case let .paymentMethod(paymentMethodType):
+      navigator.navigateToPaymentMethod(paymentMethodType, context: presentationContext)
+    case .processing:
+      navigator.navigateToProcessing()
+    case let .success(result):
+      // The view renders success from the scope; the route tells the UIKit presenter what a swipe ended.
+      navigator.navigateToSuccess(result)
+    case let .failure(error, checkoutData):
+      navigator.navigateToError(error, checkoutData: checkoutData)
+    case .dismissed:
+      // Dismissal is handled by the view layer through onCompletion callback
+      break
     }
   }
 
