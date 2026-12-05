@@ -85,6 +85,8 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
     stopPayment()
   }
 
+  var isPaymentRunning: Bool { paymentTask != nil }
+
   // No-op: QR code payments auto-submit via start()
   func submit() {}
 

@@ -20,6 +20,8 @@ final class ModalCheckoutCloseTests: XCTestCase {
 
     private let repository = MockWebRedirectRepository()
     private let formRedirect = MockProcessFormRedirectPaymentInteractor()
+    private let qrCode = MockProcessQRCodePaymentInteractor()
+    private let qrCodePoll = AsyncStream<Void>.makeStream()
     private var window: UIWindow?
 
     override func setUp() async throws {
@@ -29,6 +31,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
 
     override func tearDown() async throws {
         formRedirect.release()
+        qrCodePoll.continuation.finish()
         window?.isHidden = true
         window?.rootViewController = nil
         window = nil
@@ -216,6 +219,60 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(dismissals, 0)
     }
 
+    func test_sheetStartingToClose_whileTheQRCodeShows_stopsItAndReportsDismissedOnce() async throws {
+        // Given
+        var dismissals = 0
+        let scope = try await makeQRCodePolling()
+        let sheet = ClosingSheet(content: UIHostingController(rootView: makeCheckout(scope) { if $0 == .dismissed { dismissals += 1 } }))
+        show(sheet)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When - the shopper pays the code after the close
+        sheet.close()
+        qrCodePoll.continuation.finish()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertEqual(qrCode.cancelPollingCallCount, 1)
+        XCTAssertEqual(dismissals, 1)
+    }
+
+    func test_checkoutViewGoingAway_whileTheQRCodeShows_stopsItAndReportsDismissedOnce() async throws {
+        // Given
+        var dismissals = 0
+        let scope = try await makeQRCodePolling()
+        show(UIHostingController(rootView: makeCheckout(scope) { if $0 == .dismissed { dismissals += 1 } }))
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        window?.isHidden = true
+        window?.rootViewController = nil
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertEqual(qrCode.cancelPollingCallCount, 1)
+        XCTAssertEqual(dismissals, 1)
+    }
+
+    func test_screenPushedOverTheCheckout_whileTheQRCodeShows_keepsItAndReportsNothing() async throws {
+        // Given
+        var dismissals = 0
+        let scope = try await makeQRCodePolling()
+        let navigation = UINavigationController(
+            rootViewController: UIHostingController(rootView: makeCheckout(scope) { if $0 == .dismissed { dismissals += 1 } })
+        )
+        show(navigation)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        navigation.pushViewController(UIViewController(), animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertEqual(qrCode.cancelPollingCallCount, 0)
+        XCTAssertEqual(dismissals, 0)
+    }
+
     // MARK: - Helpers
 
     private func show(_ root: UIViewController) {
@@ -275,6 +332,23 @@ final class ModalCheckoutCloseTests: XCTestCase {
         method.updateField(.otpCode, value: FormRedirectTestData.Constants.validBlikCode)
         method.submit()
         _ = try await awaitValue(method.state, matching: { $0.status == .awaitingExternalCompletion })
+        return scope
+    }
+
+    /// A QR code opened from its screen, polling until `qrCodePoll` finishes, after which the code is paid.
+    private func makeQRCodePolling() async throws -> DefaultCheckoutScope {
+        let scope = try await makeScope()
+        qrCode.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
+        qrCode.onPollAndComplete = { [stream = qrCodePoll.stream] in
+            for await _ in stream {}
+            return QRCodeTestData.successPaymentResult
+        }
+        let type = PrimerPaymentMethodType.xfersPayNow.rawValue
+        let method = DefaultQRCodeScope(checkoutScope: scope, interactor: qrCode, paymentMethodType: type)
+        scope.paymentMethodScopeCache[type] = method
+        scope.updateNavigationState(.paymentMethod(type))
+        method.start()
+        try await waitUntil { self.qrCode.pollAndCompleteCallCount == 1 }
         return scope
     }
 
