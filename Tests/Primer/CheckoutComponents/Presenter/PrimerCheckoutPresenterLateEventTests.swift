@@ -18,6 +18,8 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
     private var sut: PrimerCheckoutPresenter!
     private var delegate: MockPrimerCheckoutPresenterDelegate!
     private let settings = PrimerSettings()
+    /// The presenter holds its sheet weakly, so the test keeps it.
+    private let sheet = SpySheet()
     private let oldResult = PaymentResult(paymentId: "pay_old", status: .success)
     private let newResult = PaymentResult(paymentId: "pay_new", status: .success)
 
@@ -92,7 +94,131 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
         XCTAssertFalse(sut.hasDeliveredResult)
     }
 
+    // MARK: - dismiss() while a payment runs
+
+    func test_dismissWhileAPaymentRuns_reportsTheDismissThenThePaymentsSuccessOnce() {
+        // Given
+        let navigator = present(showing: .processing, in: sheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+        var callbacks: [String] = []
+        delegate.onDidDismiss = { callbacks.append("dismiss") }
+        delegate.onDidSucceed = { callbacks.append("success") }
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.success(oldResult))
+        completion(.success(oldResult))
+
+        // Then
+        XCTAssertEqual(callbacks, ["dismiss", "success"])
+        XCTAssertEqual(delegate.capturedSuccessResult?.paymentId, oldResult.paymentId)
+    }
+
+    func test_dismissWhileApplePayCompletes_reportsThePaymentsFailure() {
+        // Given
+        let navigator = present(showing: .paymentMethod("APPLE_PAY", .fromPaymentSelection), in: sheet)
+        navigator.checkoutCoordinator.isCompletingPayment = true
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.failure(makeError(), checkoutData: nil))
+
+        // Then
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+        XCTAssertEqual(delegate.didFailWithErrorCallCount, 1)
+    }
+
+    func test_dismissWhileAPaymentRuns_thenTheCloseStopsIt_reportsNothingMore() {
+        // Given - a redirect payment, which the close stops
+        let navigator = present(showing: .processing, in: sheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.dismissed)
+        completion(.success(oldResult))
+
+        // Then
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 0)
+    }
+
+    func test_dismissWhileAPaymentRuns_theCloseStoppingItBeforeTheSheetIsGone_stillReportsTheDismiss() {
+        // Given
+        let closingSheet = AnimatedSheet()
+        let navigator = present(showing: .processing, in: closingSheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+
+        // When - the stopped run reports while the sheet is still closing
+        PrimerCheckoutPresenter.dismiss()
+        completion(.dismissed)
+        closingSheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+    }
+
+    func test_dismissWhileAPaymentRuns_itsSuccessBeforeTheSheetIsGone_isTheOnlyReport() {
+        // Given
+        let closingSheet = AnimatedSheet()
+        let navigator = present(showing: .processing, in: closingSheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.success(oldResult))
+        closingSheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 1)
+        XCTAssertEqual(delegate.didDismissCallCount, 0)
+    }
+
+    func test_dismissWhileAPaymentRuns_presentingAgain_thenItsSuccess_keepsTheNewCheckout() throws {
+        // Given - the merchant presents again from didDismiss, while the first payment still runs
+        let oldNavigator = present(showing: .processing, in: sheet)
+        let oldCompletion = sut.onCompletion(for: oldNavigator, settings: settings)
+        let newSheet = SpySheet()
+        var newNavigator: CheckoutNavigator?
+        delegate.onDidDismiss = { [unowned self] in newNavigator = present(showing: .paymentMethodSelection, in: newSheet) }
+        PrimerCheckoutPresenter.dismiss()
+
+        // When
+        oldCompletion(.success(oldResult))
+
+        // Then - the first payment's success arrives and leaves the new checkout as it was
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 1)
+        XCTAssertEqual(delegate.capturedSuccessResult?.paymentId, oldResult.paymentId)
+        XCTAssertEqual(newSheet.dismissCount, 0)
+        XCTAssertTrue(sut.activeNavigator === newNavigator)
+        XCTAssertFalse(sut.hasDeliveredResult)
+
+        // And the new checkout still reports its own payment
+        try sut.onCompletion(for: XCTUnwrap(newNavigator), settings: settings)(.success(newResult))
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 2)
+        XCTAssertEqual(delegate.capturedSuccessResult?.paymentId, newResult.paymentId)
+    }
+
+    func test_dismissBeforeAPayment_thenALateSuccess_isIgnored() {
+        // Given
+        let navigator = present(showing: .paymentMethodSelection, in: sheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.success(oldResult))
+
+        // Then
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 0)
+    }
+
     // MARK: - Helpers
+
+    private func makeError() -> PrimerError {
+        PrimerError.invalidValue(key: TestData.ErrorKeys.test, value: nil, reason: nil, diagnosticsId: TestData.DiagnosticsIds.test)
+    }
 
     /// Installs a presentation as `presentCheckout` does.
     @discardableResult
@@ -114,5 +240,19 @@ private final class SpySheet: UIViewController {
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
         dismissCount += 1
         completion?()
+    }
+}
+
+/// A presented sheet whose close ends when the test says the animation finished.
+private final class AnimatedSheet: UIViewController {
+    private var dismissCompletion: (() -> Void)?
+
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        dismissCompletion = completion
+    }
+
+    func finishDismissal() {
+        dismissCompletion?()
+        dismissCompletion = nil
     }
 }

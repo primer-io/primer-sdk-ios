@@ -56,6 +56,9 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     /// Flag to prevent multiple simultaneous presentations
     private var isPresentingCheckout = false
 
+    /// Checkouts `dismiss()` closed during a payment. That payment's outcome still reaches the delegate.
+    private var owedOutcomes: [OwedOutcome] = []
+
     /// Receives `presentationControllerDidDismiss` for the active sheet without exposing the presenter
     /// itself as a `UIAdaptivePresentationControllerDelegate`.
     private var dismissalObserver: SheetDismissalObserver?
@@ -160,6 +163,9 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     }
 
     /// Dismiss the CheckoutComponents UI
+    ///
+    /// A payment already processing, such as a card payment or Apple Pay after authorization, does not stop, as in the
+    /// Drop-in: the delegate gets `primerCheckoutPresenterDidDismiss()`, and later that payment's success or failure.
     /// - Parameters:
     ///   - animated: Whether to animate the dismissal
     ///   - completion: Optional completion handler
@@ -353,8 +359,10 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     /// Routes the events of the checkout presented with `navigator`.
     func onCompletion(for navigator: CheckoutNavigator, settings: PrimerSettings) -> (PrimerCheckoutState) -> Void {
         { [weak self] state in
+            guard let self else { return }
+            if let owed = owedOutcomes.first(where: { $0.navigator === navigator }) { return deliverOwedOutcome(state, owed) }
             // A closed checkout, such as a swiped success screen ending its timer, must not end a newer one.
-            guard let self, navigator === activeNavigator else { return }
+            guard navigator === activeNavigator else { return }
             switch state {
             case let .success(paymentResult):
                 handlePaymentSuccess(paymentResult)
@@ -364,6 +372,28 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
                 closeWithDismiss()
             }
         }
+    }
+
+    /// Sent straight to the delegate, so it neither closes nor latches a checkout presented since.
+    private func deliverOwedOutcome(_ state: PrimerCheckoutState, _ owed: OwedOutcome) {
+        switch state {
+        case let .success(result):
+            owed.isReported = true
+            delegate?.primerCheckoutPresenterDidCompleteWithSuccess(result)
+        case let .failure(error, checkoutData):
+            owed.isReported = true
+            delegate?.primerCheckoutPresenterDidFailWithError(error, checkoutData: checkoutData)
+        // The close stopped the payment, so there is no outcome to report.
+        case .dismissed: break
+        case .initializing, .ready: return
+        }
+        owedOutcomes.removeAll { $0 === owed }
+    }
+
+    /// A payment under way, which `dismiss()` does not stop.
+    private func isPaying(_ navigator: CheckoutNavigator) -> Bool {
+        if case .processing = navigator.checkoutCoordinator.currentRoute { return true }
+        return navigator.checkoutCoordinator.isCompletingPayment
     }
 
     // MARK: - Direct Dismissal
@@ -398,10 +428,15 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
         isPresentingCheckout = false
         // Read now: closing the sheet clears the navigator.
-        let route = activeNavigator?.checkoutCoordinator.currentRoute
+        let navigator = activeNavigator
+        let route = navigator?.checkoutCoordinator.currentRoute
+        // As in the Drop-in, the close does not stop the payment, so its outcome still reaches the delegate.
+        let owed = navigator.flatMap { isPaying($0) ? OwedOutcome(navigator: $0) : nil }
+        owed.map { owedOutcomes.append($0) }
 
         dismissDirectly { [weak self] in
-            self?.reportClose(on: route)
+            // An outcome that arrived while the sheet closed already told the delegate how the checkout ended.
+            if owed?.isReported != true { self?.reportClose(on: route) }
             completion?()
         }
     }
@@ -511,6 +546,20 @@ extension PrimerCheckoutPresenter {
         }
 
         return viewController
+    }
+}
+
+// MARK: - Owed Outcome
+
+/// The payment of a checkout `dismiss()` closed. Its success or failure replaces `didDismiss` until the sheet is gone.
+@available(iOS 15.0, *)
+@MainActor
+private final class OwedOutcome {
+    let navigator: CheckoutNavigator
+    var isReported = false
+
+    init(navigator: CheckoutNavigator) {
+        self.navigator = navigator
     }
 }
 
