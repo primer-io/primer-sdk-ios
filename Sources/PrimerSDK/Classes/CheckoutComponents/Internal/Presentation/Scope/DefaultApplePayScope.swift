@@ -172,7 +172,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
         return
       }
 
-      try await clientSessionActionsFactory().selectPaymentMethodIfNeeded(PrimerPaymentMethodType.applePay.rawValue, cardNetwork: nil)
+      let clientSessionActions = clientSessionActionsFactory()
+      try await clientSessionActions.selectPaymentMethodIfNeeded(PrimerPaymentMethodType.applePay.rawValue, cardNetwork: nil)
 
       // Built per attempt: the option list, the commit and the gate must not survive a retry.
       let session = makeShippingSession()
