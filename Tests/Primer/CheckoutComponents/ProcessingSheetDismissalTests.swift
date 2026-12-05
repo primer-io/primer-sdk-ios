@@ -451,8 +451,7 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertFalse(isModal)
     }
 
-    // The lock follows the coordinator in each step it navigates, with no SwiftUI render in between, as when the
-    // outcome lands before SwiftUI renders the resume's lock.
+    // No SwiftUI render between the steps, as when the outcome lands before SwiftUI renders the resume's lock.
 
     func test_lock_followsTheProcessingScreenInEachStep() async throws {
         let coordinator = CheckoutCoordinator()
