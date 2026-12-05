@@ -25,6 +25,8 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
     /// When set, a successful run that polled suspends again after `onPollingCompleted`, as during the resume,
     /// until the next release().
     var shouldHoldResume = false
+    /// Runs right after `onPollingCompleted` returns, in its main-actor step, so before SwiftUI renders anything it changed.
+    var onPollingCompletedReturned: (@MainActor () -> Void)?
     private(set) var executeOnPollingStarted: (() -> Void)?
     /// Whether the paying task was cancelled when a held execution was released; nil until then.
     private(set) var executeWasCancelled: Bool?
@@ -56,7 +58,7 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
 
         // A run that polled and succeeds ended its polling first, as the real interactor does before the resume.
         if shouldCallOnPollingStarted, case .success = executeResult {
-            try await onPollingCompleted?()
+            try await completePolling(onPollingCompleted)
             if shouldHoldResume {
                 await withCheckedContinuation { heldExecutions.append($0) }
             }
@@ -68,6 +70,12 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
         case let .failure(error):
             throw error
         }
+    }
+
+    @MainActor
+    private func completePolling(_ onPollingCompleted: (@MainActor () async throws -> Void)?) async throws {
+        try await onPollingCompleted?()
+        onPollingCompletedReturned?()
     }
 
     var isHolding: Bool { !heldExecutions.isEmpty }
@@ -98,6 +106,7 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
         shouldHold = false
         shouldCallOnPollingStarted = false
         shouldHoldResume = false
+        onPollingCompletedReturned = nil
         executeOnPollingStarted = nil
         cancelPollingCallCount = 0
         cancelPollingPaymentMethodType = nil

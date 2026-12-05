@@ -180,7 +180,8 @@ struct PaymentSwipeLock: ViewModifier {
     content
       .background(ModalPresentationLock(
         isLocked: !dismissalMechanism.contains(.gestures) || (isProcessing && !isAwaitingExternalCompletion)
-          || (locksWhileCompleting && isCompletingPayment)
+          || (locksWhileCompleting && isCompletingPayment),
+        coordinator: scope?.checkoutNavigator.checkoutCoordinator
       ))
       .task(id: scope.map(ObjectIdentifier.init)) {
         guard let scope else { return }

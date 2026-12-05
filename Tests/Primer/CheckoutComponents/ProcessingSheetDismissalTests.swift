@@ -414,7 +414,57 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertTrue(isModal)
     }
 
+    // A swipe that starts as the poll completes must find the sheet locked, while SwiftUI renders the lock only a pass later.
+
+    func test_modal_pollCompletingAsTheSwipeStarts_isLockedInThatStep() async throws {
+        let scope = try await makeScope()
+
+        let isModal = try await isModalAsThePollCompletes(in: showModal(scope), scope: scope)
+
+        XCTAssertEqual(isModal, true)
+    }
+
+    func test_inlineSheet_pollCompletingAsTheSwipeStarts_isLockedInThatStep() async throws {
+        let scope = try await makeScope()
+
+        let isModal = try await isModalAsThePollCompletes(in: show(InlineFlowHost(scope: scope)), scope: scope)
+
+        XCTAssertEqual(isModal, true)
+    }
+
+    func test_modal_resumeFailingAtOnce_leavesTheErrorScreenSwipeable() async throws {
+        let scope = try await makeScope()
+        let host = showModal(scope)
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+        let sheet = try await presentedSheet(from: host)
+        interactor.onPollingCompletedReturned = { [interactor] in interactor?.executeResult = .failure(TestError.unknown) }
+
+        interactor.release()
+        _ = try await awaitValue(scope.navigationStateStream, matching: { if case .failure = $0 { true } else { false } })
+        let isModal = try await settledModality(of: sheet)
+
+        XCTAssertFalse(isModal)
+    }
+
     // What a closed modal stops and reports is covered with the whole checkout in `ModalCheckoutCloseTests`.
+
+    /// Reads the sheet's lock right after the poll completes, in that main-actor step, once the wait settled swipeable.
+    private func isModalAsThePollCompletes(in host: UIViewController, scope: DefaultCheckoutScope) async throws -> Bool? {
+        _ = try await startBlikWait(in: scope, interactor: interactor)
+        let sheet = try await presentedSheet(from: host)
+        // why: SwiftUI renders the swipeable wait a pass after it starts
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertFalse(sheet.isModalInPresentation, "The wait for the shopper's app should be swipeable")
+        var isModal: Bool?
+        interactor.onPollingCompletedReturned = { isModal = sheet.isModalInPresentation }
+
+        interactor.release()
+        let resumed = Date().addingTimeInterval(2)
+        while isModal == nil, Date() < resumed {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return isModal
+    }
 
     /// SwiftUI adds the observer's controller below the one that hosts the view once it renders.
     private func closeObserver(in host: UIViewController) async throws -> SheetCloseObserver.Controller {
