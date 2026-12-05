@@ -12,7 +12,7 @@ import SwiftUI
 @available(iOS 15.0, *)
 struct ModalPresentationLock: UIViewRepresentable {
   let isLocked: Bool
-  /// Also locks in the step its wait for the shopper's app ends into the payment's resume.
+  /// Also locks while its processing screen is not a wait for the shopper's app, from the step that sets the screen.
   var coordinator: CheckoutCoordinator?
 
   func makeUIView(context: Context) -> LockView {
@@ -28,32 +28,27 @@ struct ModalPresentationLock: UIViewRepresentable {
 
   final class LockView: UIView {
     var isLocked = false {
-      didSet {
-        // SwiftUI caught up with the resume, so from here its value decides.
-        if isLocked { isResuming = false }
-        update()
-      }
+      didSet { update() }
     }
 
-    /// SwiftUI renders `isLocked` a pass after a payment resumes, when a swipe may already start. Only ever set to true here.
-    private var isResuming = false {
+    /// SwiftUI renders `isLocked` a pass after a payment resumes, when a swipe may already start. This only adds to it.
+    private var isProcessing = false {
       didSet { update() }
     }
 
     private weak var lockedController: UIViewController?
     private weak var followedCoordinator: CheckoutCoordinator?
-    private var resume: AnyCancellable?
+    private var processing: AnyCancellable?
     private var wasModal = false
 
     func follow(_ coordinator: CheckoutCoordinator?) {
       guard coordinator !== followedCoordinator else { return }
       followedCoordinator = coordinator
-      // `@Published` sends within the setter's step, while a navigation that clears the wait has already set its route.
-      resume = coordinator?.$isAwaitingExternalCompletion
+      // `@Published` sends within the setter's step, and a navigation sets its route before it clears the wait.
+      processing = coordinator?.$isAwaitingExternalCompletion
+        .map { [weak coordinator] in !$0 && coordinator?.currentRoute == .processing }
         .removeDuplicates()
-        .dropFirst()
-        .filter { [weak coordinator] in !$0 && coordinator?.currentRoute == .processing }
-        .sink { [weak self] _ in self?.isResuming = true }
+        .sink { [weak self] in self?.isProcessing = $0 }
     }
 
     private var presentedController: UIViewController? {
@@ -69,7 +64,7 @@ struct ModalPresentationLock: UIViewRepresentable {
 
     /// Hands back the controller's own setting on release, such as the presenter's `dismissalMechanism`.
     private func update() {
-      let controller = (isLocked || isResuming) && window != nil ? presentedController : nil
+      let controller = (isLocked || isProcessing) && window != nil ? presentedController : nil
       guard controller !== lockedController else { return }
       lockedController?.isModalInPresentation = wasModal
       wasModal = controller?.isModalInPresentation ?? false

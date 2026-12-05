@@ -432,18 +432,64 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertEqual(isModal, true)
     }
 
-    func test_modal_resumeFailingAtOnce_leavesTheErrorScreenSwipeable() async throws {
+    func test_modal_resumeFailingAfterTheLock_leavesTheErrorScreenSwipeable() async throws {
+        interactor.shouldHoldResume = true
         let scope = try await makeScope()
         let host = showModal(scope)
-        _ = try await startBlikWait(in: scope, interactor: interactor)
+        let methodScope = try await startBlikWait(in: scope, interactor: interactor)
         let sheet = try await presentedSheet(from: host)
-        interactor.onPollingCompletedReturned = { [interactor] in interactor?.executeResult = .failure(TestError.unknown) }
+        interactor.release()
+        _ = try await awaitValue(methodScope.state, matching: { $0.status == .submitting })
+        let isModalWhileResuming = try await settledModality(of: sheet)
+        interactor.executeResult = .failure(TestError.unknown)
 
         interactor.release()
         _ = try await awaitValue(scope.navigationStateStream, matching: { if case .failure = $0 { true } else { false } })
         let isModal = try await settledModality(of: sheet)
 
+        XCTAssertTrue(isModalWhileResuming)
         XCTAssertFalse(isModal)
+    }
+
+    // The lock follows the coordinator in each step it navigates, with no SwiftUI render in between, as when the
+    // outcome lands before SwiftUI renders the resume's lock.
+
+    func test_lock_followsTheProcessingScreenInEachStep() async throws {
+        let coordinator = CheckoutCoordinator()
+        let (_, sheet) = try await showLock(following: coordinator)
+        var modality: [Bool] = []
+
+        coordinator.navigate(to: .processing)
+        modality.append(sheet.isModalInPresentation)
+        coordinator.showExternalCompletionWait()
+        modality.append(sheet.isModalInPresentation)
+        coordinator.showExternalCompletionWait(false)
+        modality.append(sheet.isModalInPresentation)
+        coordinator.handlePaymentFailure(PrimerError.invalidValue(key: "test", value: nil, reason: nil))
+        modality.append(sheet.isModalInPresentation)
+
+        XCTAssertEqual(modality, [true, false, true, false])
+    }
+
+    func test_lock_leavingTheProcessingScreen_keepsTheLockSwiftUIHolds() async throws {
+        let coordinator = CheckoutCoordinator()
+        let (lock, sheet) = try await showLock(following: coordinator)
+        coordinator.navigate(to: .processing)
+        lock.isLocked = true
+
+        coordinator.handlePaymentFailure(PrimerError.invalidValue(key: "test", value: nil, reason: nil))
+
+        XCTAssertTrue(sheet.isModalInPresentation)
+    }
+
+    func test_lock_leavingTheProcessingScreen_keepsASheetThatWasAlreadyModal() async throws {
+        let coordinator = CheckoutCoordinator()
+        let (_, sheet) = try await showLock(following: coordinator, alreadyModal: true)
+        coordinator.navigate(to: .processing)
+
+        coordinator.handlePaymentFailure(PrimerError.invalidValue(key: "test", value: nil, reason: nil))
+
+        XCTAssertTrue(sheet.isModalInPresentation)
     }
 
     // What a closed modal stops and reports is covered with the whole checkout in `ModalCheckoutCloseTests`.
@@ -464,6 +510,18 @@ final class ProcessingSheetDismissalTests: XCTestCase {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         return isModal
+    }
+
+    /// A lock alone on its sheet, so no SwiftUI lock sets the sheet too.
+    private func showLock(
+        following coordinator: CheckoutCoordinator,
+        alreadyModal: Bool = false
+    ) async throws -> (ModalPresentationLock.LockView, UIViewController) {
+        let sheet = try await presentedSheet(from: show(Color.clear.sheet(isPresented: .constant(true)) { Color.clear }), alreadyModal: alreadyModal)
+        let lock = ModalPresentationLock.LockView()
+        sheet.view.addSubview(lock)
+        lock.follow(coordinator)
+        return (lock, sheet)
     }
 
     /// SwiftUI adds the observer's controller below the one that hosts the view once it renders.
