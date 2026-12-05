@@ -14,6 +14,8 @@ public final class BackendDrivenCheckoutOrchestrator {
     private static let suspendedPollFloorMilliseconds = 30000
     private static let maxDeadlineRestarts = 2
 
+    public var onSetupStarted: ((String) -> Void)?
+
     public var onURLOpened: (() -> Void)? {
         get { stepOrchestrator.onURLOpen }
         set { stepOrchestrator.onURLOpen = newValue }
@@ -23,7 +25,12 @@ public final class BackendDrivenCheckoutOrchestrator {
         get { stepOrchestrator.onFlowFinished }
         set { stepOrchestrator.onFlowFinished = newValue }
     }
-    
+
+    public var onUIRendered: (() -> Void)? {
+        get { stepOrchestrator.onUIRendered }
+        set { stepOrchestrator.onUIRendered = newValue }
+    }
+
     private let stepOrchestrator: any StepOrchestrating
 
     public init(engine: any BDCEngineProtocol, context: SDKContext) {
@@ -111,6 +118,7 @@ public final class BackendDrivenCheckoutOrchestrator {
         instructionProvider: ClientInstructionProvider
     ) async throws -> String {
         let flow = try await abandoningOnCancel { try await instructionProvider.fetchSetupFlow() }
+        onSetupStarted?(flow.setupId)
         let sdk = SDKUrls(pciUrl: pciUrl, coreUrl: coreUrl)
         let object = InitialState(params: flow.parameters, sdk: sdk, currentAttempt: nil)
         let initialState = try object.casted(to: CodableValue.self)

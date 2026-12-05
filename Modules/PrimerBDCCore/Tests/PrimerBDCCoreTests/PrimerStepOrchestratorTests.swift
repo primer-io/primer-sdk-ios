@@ -86,6 +86,40 @@ final class PrimerStepOrchestratorTests: XCTestCase {
         XCTAssertEqual(resolver.resolvedData, [.object(["type": .string("Column")])])
     }
 
+    func testADrawnScreenIsReported() async throws {
+        let engine = MockBDCEngine()
+        let registry = PrimerStepResolverRegistry()
+        registry.register(MockStepResolver(), for: "ui.render")
+        engine.startResult = [
+            "kind": "awaitInput",
+            "state": [:],
+            "layers": [["stepId": "top", "processedUI": ["type": "Text"]]]
+        ]
+        let sut = PrimerStepOrchestrator(engine: engine, context: stubContext, registry: registry)
+        var rendered = 0
+        sut.onUIRendered = { rendered += 1 }
+
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+
+        XCTAssertEqual(rendered, 1)
+    }
+
+    func testAScreenWithoutARendererIsNotReported() async throws {
+        let engine = MockBDCEngine()
+        engine.startResult = [
+            "kind": "awaitInput",
+            "state": [:],
+            "layers": [["stepId": "top", "processedUI": ["type": "Text"]]]
+        ]
+        let sut = PrimerStepOrchestrator(engine: engine, context: stubContext, registry: PrimerStepResolverRegistry())
+        var rendered = 0
+        sut.onUIRendered = { rendered += 1 }
+
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+
+        XCTAssertEqual(rendered, 0)
+    }
+
     func testRenderStackWithoutARendererDoesNotFailTheStep() async throws {
         let engine = MockBDCEngine()
         engine.startResult = [
