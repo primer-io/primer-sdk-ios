@@ -176,6 +176,24 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(dismissals, 1)
     }
 
+    // The presenter reports its own dismissal to its delegate.
+    func test_presenterSheetGoingAway_whileTheShopperApprovesInTheirApp_endsTheWaitAndReportsNothing() async throws {
+        // Given
+        var dismissals = 0
+        let scope = try await makeBlikWait()
+        show(PrimerSwiftUIBridgeViewController(swiftUIView: makeCheckout(scope) { if $0 == .dismissed { dismissals += 1 } }))
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        window?.isHidden = true
+        window?.rootViewController = nil
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertEqual(formRedirect.cancelPollingCallCount, 1)
+        XCTAssertEqual(dismissals, 0)
+    }
+
     // A swipe starts the close well before the view goes away.
     func test_approvalDuringTheClose_resumesNothingAndReportsDismissedOnce() async throws {
         // Given
