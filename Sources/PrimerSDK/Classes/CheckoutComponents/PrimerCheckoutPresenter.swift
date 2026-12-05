@@ -316,11 +316,10 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
         isPresentingCheckout = true
         hasDeliveredResult = false
+        let navigator = CheckoutNavigator()
+        activeNavigator = navigator
 
         Task { @MainActor in
-            let navigator = CheckoutNavigator()
-            activeNavigator = navigator
-
             // SDK initialization is now handled automatically by PrimerCheckout
             let bridgeController = PrimerSwiftUIBridgeViewController.createForCheckoutComponents(
                 clientToken: clientToken,
@@ -329,17 +328,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
                 navigator: navigator,
                 presentationContext: .direct,
                 integrationType: .uiKit,
-                onCompletion: { [weak self] state in
-                    switch state {
-                    case let .success(paymentResult):
-                        self?.handlePaymentSuccess(paymentResult)
-                    case let .failure(error, checkoutData):
-                        self?.handlePaymentFailure(
-                            error, checkoutData: checkoutData, closesCheckout: !primerSettings.uiOptions.isErrorScreenEnabled)
-                    default:
-                        self?.closeWithDismiss()
-                    }
-                },
+                onCompletion: onCompletion(for: navigator, settings: primerSettings),
                 handlers: handlers
             )
 
@@ -357,6 +346,22 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
             viewController.present(bridgeController, animated: true) { [weak self] in
                 self?.isPresentingCheckout = false
                 completion?()
+            }
+        }
+    }
+
+    /// Routes the events of the checkout presented with `navigator`.
+    func onCompletion(for navigator: CheckoutNavigator, settings: PrimerSettings) -> (PrimerCheckoutState) -> Void {
+        { [weak self] state in
+            // A closed checkout, such as a swiped success screen ending its timer, must not end a newer one.
+            guard let self, navigator === activeNavigator else { return }
+            switch state {
+            case let .success(paymentResult):
+                handlePaymentSuccess(paymentResult)
+            case let .failure(error, checkoutData):
+                handlePaymentFailure(error, checkoutData: checkoutData, closesCheckout: !settings.uiOptions.isErrorScreenEnabled)
+            default:
+                closeWithDismiss()
             }
         }
     }
