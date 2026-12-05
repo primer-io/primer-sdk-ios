@@ -112,15 +112,9 @@ final class BankSelectorFunnelConformanceTests: XCTestCase {
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
             analyticsInteractor: funnel
         )
-        let interactor = ProcessWebRedirectPaymentInteractorImpl(
-            repository: repository,
-            clientSessionActionsFactory: { MockClientSessionActionsModule() },
-            deeplinkAbilityProvider: MockDeeplinkAbilityProvider(),
-            analytics: funnel
-        )
-        _ = try await container.register(ProcessWebRedirectPaymentInteractor.self)
+        _ = try await container.register(WebRedirectRepository.self)
             .asSingleton()
-            .with { _ in interactor }
+            .with { [repository] _ in repository }
         _ = try await container.register(BankSelectorRepository.self)
             .asSingleton()
             .with { [banks] _ in banks }

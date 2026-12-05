@@ -14,8 +14,8 @@ import XCTest
 @MainActor
 final class BankSelectorRegistrationTests: XCTestCase {
 
-    private let interactor = MockProcessWebRedirectPaymentInteractor()
     private let repository = MockBankSelectorRepository()
+    private let webRedirectRepository = MockWebRedirectRepository()
     private let dotPay = PrimerPaymentMethod(
         id: "dotpay-config-id",
         implementationType: .nativeSdk,
@@ -58,7 +58,16 @@ final class BankSelectorRegistrationTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .paymentMethod(dotPay.type))
         XCTAssertEqual(repository.fetchBanksCallCount, 1)
         XCTAssertEqual(repository.lastPaymentMethodType, dotPay.type)
-        XCTAssertEqual(interactor.executeCallCount, 0)
+        XCTAssertEqual(webRedirectRepository.tokenizeCallCount, 0)
+    }
+
+    func test_checkoutClose_closesTheBankPageThroughThePaymentsRepository() async throws {
+        sut = try await makeSettledScope(paymentMethods: [dotPay])
+        await waitUntil { self.repository.fetchBanksCallCount > 0 }
+
+        sut.checkoutDidClose()
+
+        XCTAssertEqual(webRedirectRepository.cancelPollingCallCount, 1)
     }
 
     private func makeSettledScope(paymentMethods: [PrimerPaymentMethod]) async throws -> DefaultCheckoutScope {
@@ -66,12 +75,9 @@ final class BankSelectorRegistrationTests: XCTestCase {
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration
         )
-        _ = try await container.register(ProcessWebRedirectPaymentInteractor.self)
-            .asSingleton()
-            .with { [interactor] _ in interactor }
         _ = try await container.register(WebRedirectRepository.self)
             .asSingleton()
-            .with { _ in MockWebRedirectRepository() }
+            .with { [webRedirectRepository] _ in webRedirectRepository }
         _ = try await container.register(BankSelectorRepository.self)
             .asSingleton()
             .with { [repository] _ in repository }

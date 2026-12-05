@@ -18,13 +18,17 @@ struct BankSelectorPaymentMethod: PaymentMethodProtocol {
     diContainer: any ContainerProtocol
   ) async throws -> any PrimerPaymentMethodScope {
     let (defaultCheckoutScope, paymentMethodContext) = try DefaultCheckoutScope.validated(from: checkoutScope)
+    let analyticsInteractor = try? await diContainer.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
+    // One instance for the payment and the scope, so a close reaches the bank page and the polling.
+    let redirectRepository = try await diContainer.resolve(WebRedirectRepository.self)
 
     return DefaultBankSelectorScope(
       checkoutScope: defaultCheckoutScope,
       presentationContext: paymentMethodContext,
-      interactor: try await diContainer.resolve(ProcessWebRedirectPaymentInteractor.self),
+      interactor: ProcessWebRedirectPaymentInteractorImpl(repository: redirectRepository, analytics: analyticsInteractor),
       repository: try await diContainer.resolve(BankSelectorRepository.self),
-      analyticsInteractor: try? await diContainer.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
+      redirectRepository: redirectRepository,
+      analyticsInteractor: analyticsInteractor
     )
   }
 

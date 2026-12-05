@@ -38,6 +38,7 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
     private weak var checkoutScope: DefaultCheckoutScope?
     private let interactor: ProcessWebRedirectPaymentInteractor
     private let repository: BankSelectorRepository
+    private let redirectRepository: PollingCancelling?
     private let analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
 
     @Published private var internalState = PrimerBankSelectorState()
@@ -51,6 +52,7 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
         presentationContext: PresentationContext = .fromPaymentSelection,
         interactor: ProcessWebRedirectPaymentInteractor,
         repository: BankSelectorRepository,
+        redirectRepository: PollingCancelling? = nil,
         analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil
     ) {
         self.paymentMethodType = paymentMethodType
@@ -58,6 +60,7 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
         self.presentationContext = presentationContext
         self.interactor = interactor
         self.repository = repository
+        self.redirectRepository = redirectRepository
         self.analyticsInteractor = analyticsInteractor
     }
 
@@ -92,8 +95,15 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
     }
 
     func cancel() {
+        checkoutDidClose()
         internalState.status = .idle
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
+    }
+
+    func checkoutDidClose() {
+        // The run stops before its next step; the repository closes the bank page, which a cancelled task cannot.
+        paymentTask?.cancel()
+        redirectRepository?.cancelPolling(paymentMethodType: paymentMethodType)
     }
 
     func onBack() {
