@@ -110,7 +110,9 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// which only fires after the payment-method scope cache is populated.
   public func start() async {
     // A host shown again after a tab switch or a push reports what the running session does from now on.
-    if let checkoutScope { return await observeCheckoutState(checkoutScope) }
+    if let checkoutScope, !hasCompleted { return await observeCheckoutState(checkoutScope) }
+    // A failed initialization ended the session, so a new start builds a new one.
+    if hasCompleted, phase == .initializing { cancel() }
     guard case .initializing = phase else { return }
 
     await LoggingSessionContext.shared.initialize(clientToken: clientToken, integrationType: .swiftUI)

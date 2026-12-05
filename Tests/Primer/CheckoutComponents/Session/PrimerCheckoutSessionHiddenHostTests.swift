@@ -85,6 +85,25 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     XCTAssertEqual(completions.count, 1)
   }
 
+  func test_start_afterAFailedInitialization_triesAgain() async throws {
+    // Without a container the scope's own setup ends in `.failure` before `.ready`.
+    let failed = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: CheckoutNavigator())
+    let sut = PrimerCheckoutSession(clientToken: token)
+    sut.setCompletionHandler { [unowned self] in completions.append($0) }
+    await sut.observeCheckoutState(failed)
+    XCTAssertEqual(completions.count, 1)
+
+    var isFinished = false
+    Task { await sut.start(); isFinished = true }
+    let deadline = Date().addingTimeInterval(3)
+    while !isFinished, Date() < deadline {
+      try await Task.sleep(nanoseconds: 20_000_000)
+    }
+
+    XCTAssertTrue(isFinished, "start() kept waiting on the scope that failed")
+    XCTAssertEqual(completions.count, 2, "The new attempt reported no outcome")
+  }
+
   func test_screenPushedOverTheInlineHost_keepsTheSession() async throws {
     let (sut, observing) = try await driveToReady()
     defer { observing.cancel() }
