@@ -24,6 +24,10 @@ final class MockAdyenKlarnaRepository: AdyenKlarnaRepository {
     var completedAtCreation: PaymentResult?
     var openWebAuthResult: Result<URL, Error> = .success(URL(string: "testapp://callback")!)
     var pollResult: Result<String, Error> = .success("resume-token-123")
+    /// Run while the payment is created, while the page is open and while a poll is in flight.
+    var onTokenize: (() async -> Void)?
+    var onOpenWebAuthentication: (() async -> Void)?
+    var onPollForCompletion: (() async -> Void)?
     var resumePaymentResult: Result<PaymentResult, Error> = .success(
         PaymentResult(paymentId: "pay-123", status: .success, amount: 1000, currencyCode: "EUR", paymentMethodType: "ADYEN_KLARNA")
     )
@@ -49,17 +53,20 @@ final class MockAdyenKlarnaRepository: AdyenKlarnaRepository {
     func tokenize(paymentMethodType: String, sessionInfo: AdyenKlarnaSessionInfo) async throws -> CreatedPayment<RedirectPayment> {
         tokenizeCallCount += 1
         lastTokenizeSessionInfo = sessionInfo
+        await onTokenize?()
         if let completedAtCreation { return .completed(completedAtCreation) }
         return try .requiresAction(tokenizeResult.get())
     }
 
     func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL {
         openWebAuthCallCount += 1
+        await onOpenWebAuthentication?()
         return try openWebAuthResult.get()
     }
 
     func pollForCompletion(statusUrl: URL) async throws -> String {
         pollCallCount += 1
+        await onPollForCompletion?()
         return try pollResult.get()
     }
 

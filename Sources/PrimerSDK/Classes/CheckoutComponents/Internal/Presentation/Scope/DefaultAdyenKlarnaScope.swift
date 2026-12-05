@@ -120,6 +120,12 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
     }
 
+    func checkoutDidClose() {
+        // The run checks this before each step, so it creates no payment, opens no page and does not resume.
+        paymentTask?.cancel()
+        repository?.cancelPolling(paymentMethodType: paymentMethodType)
+    }
+
     func onBack() {
         if presentationContext.shouldShowBackButton {
             checkoutScope?.checkoutNavigator.navigateBack()

@@ -56,6 +56,8 @@ final class ProcessAdyenKlarnaPaymentInteractorImpl: ProcessAdyenKlarnaPaymentIn
     do {
       logger.debug(message: "[AdyenKlarna] Starting payment with option: \(selectedOption.name)")
 
+      // A checkout closed before the payment exists gets none.
+      try stopIfCancelled(paymentMethodType)
       let clientSessionActions = clientSessionActionsFactory()
       try await clientSessionActions.selectPaymentMethodIfNeeded(paymentMethodType, cardNetwork: nil)
 
@@ -66,6 +68,7 @@ final class ProcessAdyenKlarnaPaymentInteractorImpl: ProcessAdyenKlarnaPaymentIn
         paymentMethodType: selectedOption.name
       )
 
+      try stopIfCancelled(paymentMethodType)
       let payment: RedirectPayment
       switch try await repository.tokenize(paymentMethodType: paymentMethodType, sessionInfo: sessionInfo) {
       case let .requiresAction(redirect):
@@ -75,6 +78,7 @@ final class ProcessAdyenKlarnaPaymentInteractorImpl: ProcessAdyenKlarnaPaymentIn
       }
 
       let result = try await PaymentFailure.attaching(payment.checkoutData) {
+        try stopIfCancelled(paymentMethodType)
         await analytics?.trackRedirectToThirdParty(paymentMethodType, destination: payment.redirectUrl, paymentId: payment.paymentId)
         _ = try await repository.openWebAuthentication(
           paymentMethodType: paymentMethodType,
@@ -84,7 +88,10 @@ final class ProcessAdyenKlarnaPaymentInteractorImpl: ProcessAdyenKlarnaPaymentIn
         let opensApp = !payment.redirectUrl.hasWebBasedScheme
         if !opensApp { await analytics?.trackReturned(paymentMethodType, paymentId: payment.paymentId) }
 
+        try stopIfCancelled(paymentMethodType)
         let resumeToken = try await repository.pollForCompletion(statusUrl: payment.statusUrl)
+        // A poll sent before the checkout closed does not resume the payment.
+        try stopIfCancelled(paymentMethodType)
         if opensApp { await analytics?.trackReturned(paymentMethodType, paymentId: payment.paymentId) }
 
         return try await repository.resumePayment(
@@ -99,6 +106,10 @@ final class ProcessAdyenKlarnaPaymentInteractorImpl: ProcessAdyenKlarnaPaymentIn
       logger.error(message: "[AdyenKlarna] Payment failed: \(error)", error: error)
       throw error
     }
+  }
+
+  private func stopIfCancelled(_ paymentMethodType: String) throws {
+    if Task.isCancelled { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
   }
 
   private func handlePrimerWillCreatePaymentEvent(paymentMethodType: String) async throws {
