@@ -64,6 +64,15 @@ final class CheckoutComponentsSettingsTests: XCTestCase {
         XCTAssertEqual(options.networkSelectorPosition, .start)
     }
 
+    func test_cardFormUIOptions_networkSelector_decodesLeftAndRight() throws {
+        for position in [CardNetworkSelectorPosition.left, .right] {
+            let json = #"{"networkSelectorPosition":"\#(position.rawValue)"}"#
+            let options = try JSONDecoder().decode(PrimerCardFormUIOptions.self, from: Data(json.utf8))
+
+            XCTAssertEqual(options.networkSelectorPosition, position)
+        }
+    }
+
     func test_clientSessionCaching_defaultsToFalse() {
         // Given
         let settings = PrimerSettings()

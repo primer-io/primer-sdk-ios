@@ -36,6 +36,16 @@ final class CardNetworkMenuLayoutTests: XCTestCase {
         XCTAssertEqual(frame, CGRect(x: 109, y: 148, width: 250, height: 89))
     }
 
+    func test_frame_leftAndRightPositions_keepTheirEdgeInBothDirections() {
+        for isRightToLeft in [false, true] {
+            let left = makeLayout(isRightToLeft: isRightToLeft, position: .left).frame(below: field, size: menuSize, in: screen)
+            let right = makeLayout(isRightToLeft: isRightToLeft, position: .right).frame(below: field, size: menuSize, in: screen)
+
+            XCTAssertEqual(left.minX, field.minX)
+            XCTAssertEqual(right.maxX, field.maxX)
+        }
+    }
+
     func test_frame_narrowFieldAtTheLeftEdge_staysInsideTheScreen() {
         let narrowField = CGRect(x: 16, y: 100, width: 200, height: 44)
 

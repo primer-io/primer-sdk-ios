@@ -7,6 +7,8 @@
 public enum CardNetworkSelectorPosition: String, Codable {
     case start
     case end
+    case left
+    case right
 }
 
 public struct PrimerCardFormUIOptions: Codable {

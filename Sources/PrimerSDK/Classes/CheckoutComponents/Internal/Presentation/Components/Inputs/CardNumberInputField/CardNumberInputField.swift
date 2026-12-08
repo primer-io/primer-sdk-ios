@@ -29,6 +29,7 @@ struct CardNumberInputField: View, LogReporter {
   @State private var fieldAnchor = WeakBox<UIView>()
   @Environment(\.diContainer) private var container
   @Environment(\.designTokens) private var tokens
+  @Environment(\.layoutDirection) private var layoutDirection
 
   // MARK: - Initialization
 
@@ -58,7 +59,7 @@ struct CardNumberInputField: View, LogReporter {
   }
 
   private var isNetworkSelectorAtStart: Bool {
-    cardFormUIOptions.networkSelectorPosition == .start
+    cardFormUIOptions.networkSelectorPosition.isAtStart(isRightToLeft: layoutDirection == .rightToLeft)
   }
 
   // MARK: - Body
