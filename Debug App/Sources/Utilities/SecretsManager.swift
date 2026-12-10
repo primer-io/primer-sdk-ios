@@ -12,6 +12,7 @@ class SecretsManager {
 
     enum Keys: String {
         case stripePublishableKey = "STRIPE_PUBLISHABLE_KEY"
+        case primerApiKey = "PRIMER_API_KEY"
     }
 
     private let logger = PrimerLogging.shared.logger
