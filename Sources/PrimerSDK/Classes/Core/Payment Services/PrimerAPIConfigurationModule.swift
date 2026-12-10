@@ -157,7 +157,7 @@ final class PrimerAPIConfigurationModule: PrimerAPIConfigurationModuleProtocol, 
         _ clientToken: String,
         requestRemoteClientTokenValidation: Bool
     ) async throws {
-        _ = try validateClientTokenInternally(clientToken)
+        try validateClientTokenInternally(clientToken)
 
         let isAutoPaymentHandling = PrimerSettings.current.paymentHandling == .auto
         if !requestRemoteClientTokenValidation || isAutoPaymentHandling {
@@ -167,61 +167,23 @@ final class PrimerAPIConfigurationModule: PrimerAPIConfigurationModuleProtocol, 
         }
     }
 
-    private func validateClientTokenInternally(_ tokenToValidate: JWTToken) throws -> JWTToken {
-        guard var currentDecodedToken = tokenToValidate.decodedJWTToken,
-              let expDate = currentDecodedToken.expDate,
+    private func validateClientTokenInternally(_ tokenToValidate: JWTToken) throws {
+        guard let decodedToken = tokenToValidate.decodedJWTToken,
+              let expDate = decodedToken.expDate,
               expDate > Date() else {
             throw handled(primerError: .invalidClientToken())
         }
 
         let tokenUrls = [
-            currentDecodedToken.configurationUrl,
-            currentDecodedToken.coreUrl,
-            currentDecodedToken.pciUrl,
-            currentDecodedToken.analyticsUrl,
-            currentDecodedToken.analyticsUrlV2
+            decodedToken.configurationUrl,
+            decodedToken.coreUrl,
+            decodedToken.pciUrl,
+            decodedToken.analyticsUrl,
+            decodedToken.analyticsUrlV2
         ].compactMap { $0 }.filter { !$0.isEmpty }
         guard tokenUrls.allSatisfy(\.isPrimerURL) else {
             throw handled(primerError: .invalidClientToken(reason: "The client token contains a URL that is not on primer.io"))
         }
-
-        let previousDecodedToken = PrimerAPIConfigurationModule.decodedJWTToken
-
-        if currentDecodedToken.env == nil {
-            currentDecodedToken.env = previousDecodedToken?.env
-        }
-
-        if currentDecodedToken.analyticsUrl == nil {
-            currentDecodedToken.analyticsUrl = previousDecodedToken?.analyticsUrl
-        }
-
-        if currentDecodedToken.configurationUrl == nil {
-            currentDecodedToken.configurationUrl = previousDecodedToken?.configurationUrl
-        }
-
-        if currentDecodedToken.coreUrl == nil {
-            currentDecodedToken.coreUrl = previousDecodedToken?.coreUrl
-        }
-
-        if currentDecodedToken.pciUrl == nil {
-            currentDecodedToken.pciUrl = previousDecodedToken?.pciUrl
-        }
-
-        var segments: [String] = tokenToValidate.split(separator: ".").compactMap({ String($0) })
-
-        var tmpSecondSegment: String?
-        if let data = try? JSONEncoder().encode(currentDecodedToken),
-           let dataStr = String(data: data.base64EncodedData(), encoding: .utf8) {
-            tmpSecondSegment = dataStr
-        }
-
-        if segments.count > 1, let tmpSecondSegment = tmpSecondSegment {
-            segments[1] = tmpSecondSegment
-        } else if segments.count == 1, let tmpSecondSegment = tmpSecondSegment {
-            segments.append(tmpSecondSegment)
-        }
-
-        return segments.joined(separator: ".").base64RFC4648Format
     }
 
     private func validateClientTokenRemotely(_ clientToken: JWTToken) async throws {
