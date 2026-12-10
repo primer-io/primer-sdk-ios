@@ -12,6 +12,7 @@ import SwiftUI
 struct DropdownCardNetworkSelector: View {
   let availableNetworks: [CardNetwork]
   @Binding var selectedNetwork: CardNetwork
+  let position: CardNetworkSelectorPosition
   let onNetworkSelected: ((CardNetwork) -> Void)?
 
   @State private var triggerAnchor = WeakBox<UIView>()
@@ -55,7 +56,8 @@ struct DropdownCardNetworkSelector: View {
         layoutDirection: layoutDirection,
         onSelect: select
       ),
-      fieldView: fieldView
+      fieldView: fieldView,
+      position: position
     )
     menuController.instance = controller
     controller.show()
@@ -85,6 +87,7 @@ struct DropdownCardNetworkSelector: View {
       DropdownCardNetworkSelector(
         availableNetworks: networks,
         selectedNetwork: $selected,
+        position: .end,
         onNetworkSelected: { network in
           print("Selected: \(network.displayName)")
         }

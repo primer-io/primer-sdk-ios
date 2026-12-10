@@ -26,10 +26,10 @@ struct CardNumberInputField: View, LogReporter {
   @State private var errorMessage: String?
   @State private var isFocused: Bool = false
   @State private var localSelectedNetwork: CardNetwork = .unknown
-  @State private var networkSelectorStyle: CardNetworkSelectorStyle = .dropdown
   @State private var fieldAnchor = WeakBox<UIView>()
   @Environment(\.diContainer) private var container
   @Environment(\.designTokens) private var tokens
+  @Environment(\.layoutDirection) private var layoutDirection
 
   // MARK: - Initialization
 
@@ -54,6 +54,14 @@ struct CardNumberInputField: View, LogReporter {
     selectedNetwork ?? cardNetwork
   }
 
+  private var cardFormUIOptions: PrimerCardFormUIOptions {
+    scope.cardFormUIOptions ?? PrimerCardFormUIOptions()
+  }
+
+  private var isNetworkSelectorAtStart: Bool {
+    cardFormUIOptions.networkSelectorPosition.isAtStart(isRightToLeft: layoutDirection == .rightToLeft)
+  }
+
   // MARK: - Body
 
   var body: some View {
@@ -64,6 +72,9 @@ struct CardNumberInputField: View, LogReporter {
       errorMessage: $errorMessage,
       isFocused: $isFocused,
       textFieldBuilder: {
+        if isNetworkSelectorAtStart {
+          makeNetworkContent()
+        }
         if let validationService {
           CardNumberTextField(
             cardNumber: $cardNumber,
@@ -83,44 +94,8 @@ struct CardNumberInputField: View, LogReporter {
         }
       },
       rightComponent: {
-        HStack(spacing: PrimerSpacing.xsmall(tokens: tokens)) {
-          if let surchargeAmount {
-            Text(surchargeAmount)
-              .primerTypography(.caption, tokens: tokens)
-              .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
-              .padding(.horizontal, PrimerSpacing.xsmall(tokens: tokens))
-              .padding(.vertical, 2)
-              .background(CheckoutColors.backgroundSecondary(tokens: tokens))
-              .cornerRadius(PrimerRadius.xsmall(tokens: tokens))
-              .frame(minHeight: PrimerSize.small(tokens: tokens))
-          }
-
-          if availableNetworks.count > 1 {
-            if availableNetworks.contains(where: { !$0.allowsUserSelection }) {
-              DualBadgeDisplay(networks: availableNetworks)
-            } else {
-              switch networkSelectorStyle {
-              case .dropdown:
-                DropdownCardNetworkSelector(
-                  availableNetworks: availableNetworks,
-                  selectedNetwork: $localSelectedNetwork,
-                  onNetworkSelected: { network in
-                    scope.updateSelectedCardNetwork(network.rawValue)
-                  }
-                )
-              case .inline:
-                InlineCardNetworkSelector(
-                  availableNetworks: availableNetworks,
-                  selectedNetwork: $localSelectedNetwork,
-                  onNetworkSelected: { network in
-                    scope.updateSelectedCardNetwork(network.rawValue)
-                  }
-                )
-              }
-            }
-          } else {
-            CardNetworkBadge(network: displayNetwork)
-          }
+        if !isNetworkSelectorAtStart {
+          makeNetworkContent()
         }
       }
     )
@@ -143,6 +118,42 @@ struct CardNumberInputField: View, LogReporter {
 
   // MARK: - Private Methods
 
+  private func makeNetworkContent() -> some View {
+    HStack(spacing: PrimerSpacing.xsmall(tokens: tokens)) {
+      if !isNetworkSelectorAtStart {
+        surchargeAmount.map(makeSurchargeBadge)
+      }
+
+      if availableNetworks.count > 1 {
+        CardNetworkSelector(
+          availableNetworks: availableNetworks,
+          selectedNetwork: $localSelectedNetwork,
+          options: cardFormUIOptions,
+          onNetworkSelected: { network in
+            scope.updateSelectedCardNetwork(network.rawValue)
+          }
+        )
+      } else {
+        CardNetworkBadge(network: displayNetwork)
+      }
+
+      if isNetworkSelectorAtStart {
+        surchargeAmount.map(makeSurchargeBadge)
+      }
+    }
+  }
+
+  private func makeSurchargeBadge(_ amount: String) -> some View {
+    Text(amount)
+      .primerTypography(.caption, tokens: tokens)
+      .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
+      .padding(.horizontal, PrimerSpacing.xsmall(tokens: tokens))
+      .padding(.vertical, 2)
+      .background(CheckoutColors.backgroundSecondary(tokens: tokens))
+      .cornerRadius(PrimerRadius.xsmall(tokens: tokens))
+      .frame(minHeight: PrimerSize.small(tokens: tokens))
+  }
+
   private var accessibilityConfig: AccessibilityConfiguration {
     AccessibilityConfiguration(
       identifier: AccessibilityIdentifiers.CardForm.cardNumberField,
@@ -161,14 +172,6 @@ struct CardNumberInputField: View, LogReporter {
       validationService = try container.resolveSync(ValidationService.self)
     } catch {
       logger.error(message: "Failed to resolve ValidationService: \(error)")
-    }
-
-    // Load network selector style from settings
-    do {
-      let settings = try container.resolveSync(PrimerSettings.self)
-      networkSelectorStyle = settings.paymentMethodOptions.cardPaymentOptions.networkSelectorStyle
-    } catch {
-      logger.debug(message: "[A11Y] Using default network selector style: dropdown")
     }
   }
 }
