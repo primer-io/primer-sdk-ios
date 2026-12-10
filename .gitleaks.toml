@@ -1,0 +1,18 @@
+# Gitleaks config for the PR secret scan: the default rules plus Primer API keys.
+[extend]
+useDefault = true
+
+# Primer API keys are UUIDs, which no default rule matches, so a UUID only counts on a line that names an API key.
+[[rules]]
+id = "primer-api-key"
+description = "Primer API key"
+regex = '''(?i)(?:x-api-key|api[_-]?key)[^\n]{0,80}?\b([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\b'''
+secretGroup = 1
+keywords = ["api-key", "api_key", "apikey"]
+
+[[rules]]
+id = "primer-api-key-before-name"
+description = "Primer API key written before the header or field name"
+regex = '''(?i)\b([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\b[^\n]{0,80}?(?:x-api-key|api[_-]?key)'''
+secretGroup = 1
+keywords = ["api-key", "api_key", "apikey"]
