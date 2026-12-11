@@ -94,6 +94,22 @@ final class ProcessAdyenKlarnaPaymentInteractorTests: XCTestCase {
         XCTAssertEqual(mockRepository.resumePaymentCallCount, 1)
     }
 
+    func test_execute_paymentFinishedAtCreation_returnsItWithoutRedirecting() async throws {
+        // Given - a decline at creation under "Checkout complete" carries no redirect
+        SDKSessionHelper.setUp(withPaymentMethods: [makeAdyenKlarnaPaymentMethod()])
+        let declined = PaymentResult(paymentId: "pay-declined", status: .failed, paymentMethodType: "ADYEN_KLARNA")
+        mockRepository.completedAtCreation = declined
+
+        // When
+        let result = try await sut.execute(selectedOption: AdyenKlarnaPaymentOption(id: "pay_later", name: "ADYEN_KLARNA_PAY_LATER"))
+
+        // Then
+        XCTAssertEqual(result, declined)
+        XCTAssertEqual(mockRepository.openWebAuthCallCount, 0)
+        XCTAssertEqual(mockRepository.pollCallCount, 0)
+        XCTAssertEqual(mockRepository.resumePaymentCallCount, 0)
+    }
+
     func test_execute_tokenizeFailure_throwsError() async {
         // Given
         let option = AdyenKlarnaPaymentOption(id: "pay_later", name: "ADYEN_KLARNA_PAY_LATER")

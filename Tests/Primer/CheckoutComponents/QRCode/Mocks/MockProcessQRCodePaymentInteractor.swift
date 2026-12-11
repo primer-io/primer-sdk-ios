@@ -15,6 +15,8 @@ final class MockProcessQRCodePaymentInteractor: ProcessQRCodePaymentInteractor {
     // MARK: - Configurable Return Values
 
     var startPaymentResult: Result<QRCodePaymentData, Error>?
+    /// Set to finish the payment at creation instead of returning `startPaymentResult`.
+    var completedAtCreation: PaymentResult?
     var pollAndCompleteResult: Result<PaymentResult, Error>?
 
     // MARK: - Closures for Custom Behavior
@@ -34,10 +36,11 @@ final class MockProcessQRCodePaymentInteractor: ProcessQRCodePaymentInteractor {
 
     // MARK: - ProcessQRCodePaymentInteractor Protocol
 
-    func startPayment() async throws -> QRCodePaymentData {
+    func startPayment() async throws -> CreatedPayment<QRCodePaymentData> {
         startPaymentCallCount += 1
+        if let completedAtCreation { return .completed(completedAtCreation) }
         guard let result = startPaymentResult else { throw TestError.unknown }
-        return try result.get()
+        return try .requiresAction(result.get())
     }
 
     func pollAndComplete(statusUrl: URL, paymentId: String) async throws -> PaymentResult {

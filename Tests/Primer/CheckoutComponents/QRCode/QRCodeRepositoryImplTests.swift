@@ -622,11 +622,12 @@ final class QRCodeRepositoryImplTests: XCTestCase {
         )
 
         // When
-        let result = try await sut.startPayment(
+        let payment = try await sut.startPayment(
             paymentMethodType: QRCodeTestData.Constants.paymentMethodType
         )
 
         // Then
+        guard case let .requiresAction(result) = payment else { return XCTFail("Expected a QR code, got \(payment)") }
         XCTAssertEqual(result.paymentId, "pay_qr_happy")
         XCTAssertEqual(result.statusUrl.absoluteString, "https://localhost/status")
         XCTAssertFalse(result.qrCodeImageData.isEmpty)
@@ -691,64 +692,31 @@ final class QRCodeRepositoryImplTests: XCTestCase {
         }
     }
 
-    // MARK: - startPayment — createPayment Returns Nil Required Action
+    // MARK: - startPayment — Finished At Creation
 
-    func test_startPayment_nilRequiredAction_throwsInvalidValueError() async {
-        // Given
-        let paymentMethod = PrimerPaymentMethod(
-            id: "qr-config-id",
-            implementationType: .nativeSdk,
-            type: QRCodeTestData.Constants.paymentMethodType,
-            name: "PromptPay",
-            processorConfigId: "processor-1",
-            surcharge: nil,
-            options: nil,
-            displayMetadata: nil
-        )
-        SDKSessionHelper.setUp(withPaymentMethods: [paymentMethod])
+    func test_startPayment_declinedUnderCheckoutComplete_completesWithFailedStatus() async throws {
+        // Given - the workflow completes the checkout for a payment declined at creation, so there is no QR code
+        let payment = try await startPaymentWithoutRequiredAction(status: .failed, checkoutOutcome: .complete)
 
-        let tokenData = createMockQRTokenData(token: "mock_token")
-        mockTokenizationService.onTokenize = { _ in .success(tokenData) }
+        // Then - finished as Drop-in does
+        guard case let .completed(result) = payment else { return XCTFail("Expected a finished payment, got \(payment)") }
+        XCTAssertEqual(result, PaymentResult(
+            paymentId: "pay_no_action",
+            status: .failed,
+            amount: 1000,
+            currencyCode: "THB",
+            paymentMethodType: QRCodeTestData.Constants.paymentMethodType
+        ))
+    }
 
-        let mockPaymentService = MockCreateResumePaymentService()
-        mockPaymentService.onCreatePayment = { _ in
-            Response.Body.Payment(
-                id: "pay_no_action",
-                paymentId: "pay_no_action",
-                amount: 1000,
-                currencyCode: "THB",
-                customer: nil,
-                customerId: nil,
-                dateStr: nil,
-                order: nil,
-                orderId: nil,
-                requiredAction: nil,
-                status: .pending,
-                paymentFailureReason: nil
-            )
-        }
+    func test_startPayment_withoutRequiredAction_completesWithTheCreatedStatus() async throws {
+        // Given / When
+        let payment = try await startPaymentWithoutRequiredAction(status: .pending, checkoutOutcome: nil)
 
-        sut = QRCodeRepositoryImpl(
-            tokenizationService: mockTokenizationService,
-            createPaymentServiceFactory: { _ in mockPaymentService }
-        )
-
-        // When/Then
-        do {
-            _ = try await sut.startPayment(
-                paymentMethodType: QRCodeTestData.Constants.paymentMethodType
-            )
-            XCTFail("Expected error to be thrown")
-        } catch let error as PrimerError {
-            if case .invalidValue(key: let key, value: _, reason: let reason, diagnosticsId: _) = error {
-                XCTAssertEqual(key, "requiredAction")
-                XCTAssertTrue(reason?.contains("required action") ?? false)
-            } else {
-                XCTFail("Expected invalidValue error, got: \(error)")
-            }
-        } catch {
-            XCTFail("Unexpected error type: \(error)")
-        }
+        // Then
+        guard case let .completed(result) = payment else { return XCTFail("Expected a finished payment, got \(payment)") }
+        XCTAssertEqual(result.paymentId, "pay_no_action")
+        XCTAssertEqual(result.status, .pending)
     }
 
     // MARK: - resumePayment — Happy Path (Injected Mock)
@@ -937,6 +905,47 @@ final class QRCodeRepositoryImplTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func startPaymentWithoutRequiredAction(
+        status: Response.Body.Payment.Status,
+        checkoutOutcome: Response.Body.Payment.CheckoutOutcome?
+    ) async throws -> CreatedPayment<QRCodePaymentData> {
+        SDKSessionHelper.setUp(withPaymentMethods: [PrimerPaymentMethod(
+            id: "qr-config-id",
+            implementationType: .nativeSdk,
+            type: QRCodeTestData.Constants.paymentMethodType,
+            name: "PromptPay",
+            processorConfigId: "processor-1",
+            surcharge: nil,
+            options: nil,
+            displayMetadata: nil
+        )])
+        let tokenData = createMockQRTokenData(token: "mock_token")
+        mockTokenizationService.onTokenize = { _ in .success(tokenData) }
+        let mockPaymentService = MockCreateResumePaymentService()
+        mockPaymentService.onCreatePayment = { _ in
+            Response.Body.Payment(
+                id: "pay_no_action",
+                paymentId: "pay_no_action",
+                amount: 1000,
+                currencyCode: "THB",
+                customer: nil,
+                customerId: nil,
+                dateStr: nil,
+                order: nil,
+                orderId: nil,
+                requiredAction: nil,
+                status: status,
+                paymentFailureReason: nil,
+                checkoutOutcome: checkoutOutcome
+            )
+        }
+        sut = QRCodeRepositoryImpl(
+            tokenizationService: mockTokenizationService,
+            createPaymentServiceFactory: { _ in mockPaymentService }
+        )
+        return try await sut.startPayment(paymentMethodType: QRCodeTestData.Constants.paymentMethodType)
+    }
 
     private func createMockQRTokenData(token: String?) -> PrimerPaymentMethodTokenData {
         Response.Body.Tokenization(

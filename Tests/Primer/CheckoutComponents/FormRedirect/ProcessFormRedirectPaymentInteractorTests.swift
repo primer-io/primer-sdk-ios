@@ -262,30 +262,21 @@ final class ProcessFormRedirectPaymentInteractorTests: XCTestCase {
         }
     }
 
-    func test_execute_paymentStatusFailed_throwsPaymentFailedError() async {
+    func test_execute_paymentStatusFailed_returnsFailedResult() async throws {
         // Given
-        let sessionInfo = FormRedirectTestData.blikSessionInfo
         mockRepository.createPaymentResult = .success(FormRedirectTestData.failedPaymentResponse)
 
-        // When / Then
-        do {
-            _ = try await sut.execute(
-                paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
-                sessionInfo: sessionInfo
-            )
-            XCTFail("Expected error to be thrown")
-        } catch let error as PrimerError {
-            switch error {
-            case let .paymentFailed(paymentMethodType, paymentId, _, status, _):
-                XCTAssertEqual(paymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
-                XCTAssertEqual(paymentId, FormRedirectTestData.Constants.paymentId)
-                XCTAssertEqual(status, "FAILED")
-            default:
-                XCTFail("Expected paymentFailed error, got \(error)")
-            }
-        } catch {
-            XCTFail("Expected PrimerError, got \(error)")
-        }
+        // When
+        let result = try await sut.execute(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            sessionInfo: FormRedirectTestData.blikSessionInfo
+        )
+
+        // Then
+        XCTAssertEqual(result.status, .failed)
+        XCTAssertEqual(result.paymentId, FormRedirectTestData.Constants.paymentId)
+        XCTAssertEqual(result.paymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
+        XCTAssertEqual(mockRepository.pollForCompletionCallCount, 0)
     }
 
     func test_execute_pollingFails_throwsError() async {
@@ -307,57 +298,55 @@ final class ProcessFormRedirectPaymentInteractorTests: XCTestCase {
         }
     }
 
-    func test_execute_resumePaymentFailed_throwsPaymentFailedError() async {
+    func test_execute_resumePaymentFailed_returnsFailedResult() async throws {
         // Given
-        let sessionInfo = FormRedirectTestData.blikSessionInfo
         mockRepository.createPaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
         mockRepository.resumePaymentResult = .success(FormRedirectTestData.failedPaymentResponse)
 
-        // When / Then
-        do {
-            _ = try await sut.execute(
-                paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
-                sessionInfo: sessionInfo
-            )
-            XCTFail("Expected error to be thrown")
-        } catch let error as PrimerError {
-            switch error {
-            case let .paymentFailed(paymentMethodType, _, _, status, _):
-                XCTAssertEqual(paymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
-                XCTAssertEqual(status, "FAILED")
-            default:
-                XCTFail("Expected paymentFailed error, got \(error)")
-            }
-        } catch {
-            XCTFail("Expected PrimerError, got \(error)")
-        }
+        // When
+        let result = try await sut.execute(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            sessionInfo: FormRedirectTestData.blikSessionInfo
+        )
+
+        // Then
+        XCTAssertEqual(result.status, .failed)
+        XCTAssertEqual(result.paymentId, FormRedirectTestData.Constants.paymentId)
+        XCTAssertEqual(result.paymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
     }
 
-    func test_execute_resumePaymentStillPending_throwsPaymentFailedError() async {
+    func test_execute_resumePaymentStillPending_returnsPendingResult() async throws {
         // Given
-        let sessionInfo = FormRedirectTestData.blikSessionInfo
         mockRepository.createPaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
         mockRepository.resumePaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
 
-        // When / Then
-        do {
-            _ = try await sut.execute(
-                paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
-                sessionInfo: sessionInfo
-            )
-            XCTFail("Expected error to be thrown for still-pending resumed payment")
-        } catch let error as PrimerError {
-            switch error {
-            case let .paymentFailed(paymentMethodType, paymentId, _, status, _):
-                XCTAssertEqual(paymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
-                XCTAssertEqual(paymentId, FormRedirectTestData.Constants.paymentId)
-                XCTAssertEqual(status, "PENDING")
-            default:
-                XCTFail("Expected paymentFailed error, got \(error)")
-            }
-        } catch {
-            XCTFail("Expected PrimerError, got \(error)")
-        }
+        // When
+        let result = try await sut.execute(
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
+            sessionInfo: FormRedirectTestData.blikSessionInfo
+        )
+
+        // Then
+        XCTAssertEqual(result.status, .pending)
+        XCTAssertEqual(result.paymentId, FormRedirectTestData.Constants.paymentId)
+        XCTAssertEqual(result.paymentMethodType, FormRedirectTestData.Constants.blikPaymentMethodType)
+    }
+
+    func test_execute_mbwayResumePaymentStillPending_returnsPendingResult() async throws {
+        // Given
+        mockRepository.createPaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
+        mockRepository.resumePaymentResult = .success(FormRedirectTestData.pendingPaymentResponse)
+
+        // When
+        let result = try await sut.execute(
+            paymentMethodType: FormRedirectTestData.Constants.mbwayPaymentMethodType,
+            sessionInfo: FormRedirectTestData.mbwaySessionInfo
+        )
+
+        // Then
+        XCTAssertEqual(result.status, .pending)
+        XCTAssertEqual(result.paymentId, FormRedirectTestData.Constants.paymentId)
+        XCTAssertEqual(result.paymentMethodType, FormRedirectTestData.Constants.mbwayPaymentMethodType)
     }
 
     // MARK: - Tokenization Nil Token Tests

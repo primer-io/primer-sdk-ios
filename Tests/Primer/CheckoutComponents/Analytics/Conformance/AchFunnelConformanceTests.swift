@@ -106,6 +106,29 @@ final class AchFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    // Like a failure at creation, it ends before the mandate, so nothing is submitted.
+    func test_paymentFinishedAtCreation_isASuccessWithoutTheMandate() async throws {
+        interactor.completedAtCreation = PaymentResult(
+            paymentId: AchTestData.Constants.paymentId,
+            status: .failed,
+            paymentMethodType: ach
+        )
+        sut = try await makeSettledScope(paymentMethods: [achMethod])
+        let scope = try achScope()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        scope.submitUserDetails()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentSuccess, ach, attempt: 1)
+        ])
+    }
+
     func test_retryAfterADeclinedPayment_isASecondAttempt() async throws {
         interactor.completePaymentError = declined()
         sut = try await makeSettledScope(paymentMethods: [achMethod])

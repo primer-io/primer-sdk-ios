@@ -28,6 +28,8 @@ struct AchStripeData {
   let sdkCompleteUrl: URL
   let paymentId: String
   let decodedJWTToken: DecodedJWTToken
+  /// The complete call returns no payment, so the created payment's status is the result.
+  let paymentStatus: PaymentStatus
 }
 
 @available(iOS 15.0, *)
@@ -45,7 +47,7 @@ protocol AchRepository {
   func loadUserDetails() async throws -> AchUserDetailsResult
   func patchUserDetails(firstName: String, lastName: String, emailAddress: String) async throws
   func validate() async throws
-  func startPaymentAndGetStripeData() async throws -> AchStripeData
+  func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData>
   func createBankCollector(
     firstName: String,
     lastName: String,

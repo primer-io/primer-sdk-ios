@@ -67,7 +67,8 @@ enum AchTestData {
             stripeClientSecret: Constants.stripeClientSecret,
             sdkCompleteUrl: Constants.sdkCompleteUrl,
             paymentId: Constants.paymentId,
-            decodedJWTToken: mockDecodedJWTToken
+            decodedJWTToken: mockDecodedJWTToken,
+            paymentStatus: .success
         )
     }
 

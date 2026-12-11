@@ -93,7 +93,7 @@ final class MockAchRepository: AchRepository {
         }
     }
 
-    func startPaymentAndGetStripeData() async throws -> AchStripeData {
+    func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData> {
         startPaymentAndGetStripeDataCallCount += 1
 
         if let startPaymentAndGetStripeDataError {
@@ -103,7 +103,7 @@ final class MockAchRepository: AchRepository {
         guard let result = stripeDataToReturn else {
             throw TestError.unknown
         }
-        return result
+        return .requiresAction(result)
     }
 
     func createBankCollector(

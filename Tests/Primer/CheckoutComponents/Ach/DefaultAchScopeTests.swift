@@ -321,6 +321,34 @@ final class DefaultAchScopeTests: XCTestCase {
     }
 
     @MainActor
+    func test_submitUserDetails_paymentFinishedAtCreation_completesWithoutBankCollector() async throws {
+        // Given - a decline at creation under "Checkout complete" carries no Stripe data
+        let declined = PaymentResult(
+            paymentId: AchTestData.Constants.paymentId,
+            status: .failed,
+            paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
+        )
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.completedAtCreation = declined
+        let scope = createScopeRetainingCheckout()
+        let checkout = try XCTUnwrap(retainedCheckoutScope)
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        // When
+        scope.submitUserDetails()
+
+        // Then
+        let state = try await awaitValue(checkout.state, matching: {
+            if case .success = $0 { true } else { false }
+        })
+        guard case let .success(result) = state else { return XCTFail("Expected success, got \(state)") }
+        XCTAssertEqual(result, declined)
+        XCTAssertEqual(mockInteractor.createBankCollectorCallCount, 0)
+        XCTAssertEqual(mockInteractor.completePaymentCallCount, 0)
+    }
+
+    @MainActor
     func test_submitUserDetails_transitionsToBankAccountCollection() async throws {
         // Given
         mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
