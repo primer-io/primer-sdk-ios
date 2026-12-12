@@ -46,6 +46,19 @@ final class BackendDrivenCheckoutFlow {
     private var flowStarted = false
     private var flowEnded = false
     private var isLeaving = false
+    private var runStartedAt = ProcessInfo.processInfo.systemUptime
+    private var firstScreenAt: TimeInterval?
+    private var setupId: String?
+    private var paymentId: String?
+
+    private var summary: BDCFlowSummary {
+        BDCFlowSummary(
+            durationMilliseconds: millisecondsSinceStart(at: ProcessInfo.processInfo.systemUptime),
+            timeToFirstScreenMilliseconds: firstScreenAt.map(millisecondsSinceStart),
+            setupId: setupId,
+            paymentId: paymentId
+        )
+    }
 
     nonisolated init(
         config: PrimerPaymentMethod,
@@ -72,6 +85,7 @@ final class BackendDrivenCheckoutFlow {
     }
 
     func run(paymentInstrumentTokenId: String? = nil, host: Host) async -> Outcome {
+        runStartedAt = ProcessInfo.processInfo.systemUptime
         do {
             let session = try await start(host: host)
             let result = try await pay(paymentInstrumentTokenId: paymentInstrumentTokenId, in: session, host: host)
@@ -89,6 +103,8 @@ final class BackendDrivenCheckoutFlow {
         self.orchestrator = orchestrator
         orchestrator.onURLOpened = host.onURLOpened
         orchestrator.onFlowFinished = { [weak self] in await self?.hideUI(host: host) }
+        orchestrator.onUIRendered = { [weak self] in self?.noteScreenRendered() }
+        orchestrator.onSetupStarted = { [weak self] in self?.setupId = $0 }
         await logStarted()
         presenter = SDUIPresentingResolver(present: host.presentUI)
         PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(), for: .httpRequest)
@@ -145,9 +161,11 @@ final class BackendDrivenCheckoutFlow {
     private func outcome(of result: CheckoutResult) async -> Outcome {
         switch result {
         case let .success(payment):
+            paymentId = payment?.id
             await logEnded(outcome: BDCRemoteLog.Outcome.success)
             return .paid(payment)
         case let .failure(payment):
+            paymentId = payment?.id
             return .failed(await fail(paymentFailure(payment)))
         }
     }
@@ -188,6 +206,15 @@ final class BackendDrivenCheckoutFlow {
         return primerError
     }
 
+    private func noteScreenRendered() {
+        guard firstScreenAt == nil else { return }
+        firstScreenAt = ProcessInfo.processInfo.systemUptime
+    }
+
+    private func millisecondsSinceStart(at time: TimeInterval) -> Int {
+        Int(((time - runStartedAt) * 1000).rounded())
+    }
+
     private func logStarted() async {
         flowStarted = true
         let fingerprints = ManifestValidator.trustedPublicKeys.compactMap(\.fingerprint)
@@ -208,7 +235,7 @@ final class BackendDrivenCheckoutFlow {
     private func logEnded(outcome: String, error: PrimerErrorProtocol? = nil) async {
         guard flowStarted, !flowEnded else { return }
         flowEnded = true
-        await remoteLog.flowEnded(config, outcome: outcome, error: error)
+        await remoteLog.flowEnded(config, outcome: outcome, error: error, summary: summary)
         var context: [String: Any] = ["paymentMethodType": config.type, "entry": config.entry.rawValue, "outcome": outcome]
         if let error { context["errorId"] = error.errorId }
         let event = Analytics.Event.message(

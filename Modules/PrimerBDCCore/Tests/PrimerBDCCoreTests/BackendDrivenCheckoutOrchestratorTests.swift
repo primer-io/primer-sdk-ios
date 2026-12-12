@@ -148,6 +148,21 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
         XCTAssertEqual(mock.pollWaits, [30000, 1000])
     }
 
+    func testAStartedSetupReportsItsId() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupStates = [SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval)]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 1
+        let sut = BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+        var reported: [String] = []
+        sut.onSetupStarted = { reported.append($0) }
+
+        try await sut.runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(reported, ["setup-1"])
+    }
+
     func testSetupPollsUnderIntervalUntilComplete() async throws {
         let provider = MockInstructionProvider([])
         provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
