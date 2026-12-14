@@ -5,6 +5,37 @@ All notable changes to `primer-sdk-ios` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.0.0-beta.10 (2026-12-14)
+
+### Feat
+
+- **components**: let merchants set the card network selector style and position (ORC-8698) (#2079)
+- send BDC flow events to Datadog (#2050)
+- Send BDC flow events to Datadog
+- Identify BDC components from schema ids (#2078)
+- Pay after BDC setup under manual handling (#2073)
+- Ask the BDC flow to cancel when the shopper leaves (#2071)
+- BDC payment methods in Checkout Components (#2060)
+
+### Fix
+
+- Stop copying URL fields from the previous client token (ORC-7318) (#2087)
+- **components**: Report declined payments as .success with status .failed (ORC-9351) (#2090)
+- Handle any setup start and reuse its key (#2080)
+- End a cancelled BDC flow without waiting for its request (#2077)
+- Draw BDC UI requested after setup has finished (#2076)
+- Drop a BDC tap repeated before the first is handled (#2072)
+- Reject client tokens with URLs outside primer.io (ORC-6829) (#2061)
+- Name the right pod and SPM version in wrapper warnings (ORC-7739) (#2012)
+- Name the right pod and SPM version in wrapper warnings
+- Name the right pod and SPM version in wrapper warnings (ORC-7739) (#2011)
+- Name the right pod and SPM version in wrapper warnings
+
+### Refactor
+
+- Pass design tokens to BDC views (#2064)
+- Move the BDC flow out of the Drop-in view model (#2058)
+
 ## 3.0.0-beta.9 (2026-11-23)
 
 ### Feat
