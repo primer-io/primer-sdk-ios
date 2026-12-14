@@ -9,7 +9,7 @@ import UIKit
 
 var environment: Environment = .sandbox
 var apiVersion: PrimerApiVersion = .V2_4
-var customDefinedApiKey: String?
+var customDefinedApiKey = SecretsManager.shared.value(forKey: .primerApiKey)
 var performPaymentAfterVaulting: Bool = false
 var paymentSessionType: MerchantMockDataManager.SessionType = .generic
 

@@ -148,3 +148,14 @@ Once cloned, please ensure you run `make hook` in the root of the repo to format
 ## Using the Debug App
 
 The Debug App provides you with tools to test your Primer configuration and interact with different payment methods and Universal Checkout features
+
+### API keys
+
+Never commit an API key. The Debug App reads keys from `Debug App/secrets.defaults.properties`, which git ignores. Create the file and add your own sandbox API key:
+
+```properties
+PRIMER_API_KEY=<your sandbox API key>
+STRIPE_PUBLISHABLE_KEY=<optional, for Stripe ACH>
+```
+
+The key fills the API Key field on the settings screen, where you can still change it. CI writes this file from repository secrets.
