@@ -44,6 +44,31 @@ final class DefaultQRCodeScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.lastPollPaymentId, QRCodeTestData.Constants.paymentId)
     }
 
+    func test_start_paymentFinishedAtCreation_succeedsWithoutShowingTheQRCode() async throws {
+        // Given - a decline at creation under "Checkout complete" carries no QR code
+        let declined = PaymentResult(paymentId: QRCodeTestData.Constants.paymentId, status: .failed, paymentMethodType: "XENDIT_OVO")
+        mockInteractor.completedAtCreation = declined
+        let checkout = DefaultCheckoutScope(
+            clientToken: QRCodeTestData.Constants.mockToken,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator()
+        )
+        let sut = createScope(checkoutScope: checkout)
+
+        // When
+        sut.start()
+
+        // Then
+        let state = try await awaitValue(checkout.state, matching: {
+            if case .success = $0 { true } else { false }
+        })
+        guard case let .success(result) = state else { return XCTFail("Expected success, got \(state)") }
+        XCTAssertEqual(result, declined)
+        let qrState = try await awaitValue(sut.state, matching: { $0.status == .success })
+        XCTAssertNil(qrState.qrCodeImageData)
+        XCTAssertEqual(mockInteractor.pollAndCompleteCallCount, 0)
+    }
+
     // MARK: - Displaying State
 
     func test_start_afterStartPayment_transitionsToDisplayingWithQRImage() async throws {
@@ -201,10 +226,12 @@ final class DefaultQRCodeScopeTests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// The QR code scope holds `checkoutScope` weakly, so pass one the test keeps to observe the checkout.
     private func createScope(
-        presentationContext: PresentationContext = .fromPaymentSelection
+        presentationContext: PresentationContext = .fromPaymentSelection,
+        checkoutScope: DefaultCheckoutScope? = nil
     ) -> DefaultQRCodeScope {
-        let checkoutScope = DefaultCheckoutScope(
+        let checkoutScope = checkoutScope ?? DefaultCheckoutScope(
             clientToken: QRCodeTestData.Constants.mockToken,
             settings: PrimerSettings(),
             navigator: CheckoutNavigator()

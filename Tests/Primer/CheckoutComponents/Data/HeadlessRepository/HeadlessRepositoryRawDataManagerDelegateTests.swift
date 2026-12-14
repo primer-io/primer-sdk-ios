@@ -155,3 +155,34 @@ final class PaymentCompletionHandlerDecisionTests: XCTestCase {
         XCTAssertEqual(key, "merchant-key")
     }
 }
+
+// MARK: - Payment Status
+
+@available(iOS 15.0, *)
+@MainActor
+final class PaymentCompletionHandlerStatusTests: XCTestCase {
+
+    private func completedStatus(forPaymentStatus status: String) -> PaymentStatus? {
+        var result: PaymentResult?
+        let sut = PaymentCompletionHandler { result = try? $0.get() }
+        sut.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(
+            PrimerCheckoutData(
+                payment: PrimerCheckoutDataPayment(id: "pay_1", orderId: nil, paymentFailureReason: nil, status: status)
+            )
+        )
+        return result?.status
+    }
+
+    func test_didComplete_declinedPaymentUnderCheckoutComplete_reportsFailed() {
+        XCTAssertEqual(completedStatus(forPaymentStatus: "FAILED"), .failed)
+        XCTAssertEqual(completedStatus(forPaymentStatus: "DECLINED"), .failed)
+    }
+
+    func test_didComplete_pendingPayment_reportsPending() {
+        XCTAssertEqual(completedStatus(forPaymentStatus: "PENDING"), .pending)
+    }
+
+    func test_didComplete_successfulPayment_reportsSuccess() {
+        XCTAssertEqual(completedStatus(forPaymentStatus: "SUCCESS"), .success)
+    }
+}

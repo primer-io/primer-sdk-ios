@@ -353,7 +353,7 @@ private final class StubProcessAchPaymentInteractorForTests: ProcessAchPaymentIn
     func patchUserDetails(firstName: String, lastName: String, emailAddress: String) async throws {}
     func validate() async throws {}
 
-    func startPaymentAndGetStripeData() async throws -> AchStripeData {
+    func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData> {
         fatalError("Not called in these tests")
     }
 

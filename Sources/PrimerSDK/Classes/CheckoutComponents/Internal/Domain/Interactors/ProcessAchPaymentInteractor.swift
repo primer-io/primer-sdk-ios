@@ -13,7 +13,7 @@ protocol ProcessAchPaymentInteractor {
   func loadUserDetails() async throws -> AchUserDetailsResult
   func patchUserDetails(firstName: String, lastName: String, emailAddress: String) async throws
   func validate() async throws
-  func startPaymentAndGetStripeData() async throws -> AchStripeData
+  func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData>
   func createBankCollector(
     firstName: String,
     lastName: String,
@@ -67,7 +67,7 @@ final class ProcessAchPaymentInteractorImpl: ProcessAchPaymentInteractor, LogRep
     }
   }
 
-  func startPaymentAndGetStripeData() async throws -> AchStripeData {
+  func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData> {
     do {
       return try await repository.startPaymentAndGetStripeData()
     } catch {

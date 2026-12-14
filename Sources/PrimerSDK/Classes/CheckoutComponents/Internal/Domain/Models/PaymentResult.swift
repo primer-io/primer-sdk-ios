@@ -52,4 +52,18 @@ public enum PaymentStatus: Sendable {
     case .failed: self = .failed
     }
   }
+
+  init(checkoutDataStatus status: String?) {
+    switch status {
+    case "PENDING": self = .pending
+    case "FAILED", "DECLINED": self = .failed
+    default: self = .success
+    }
+  }
+}
+
+/// The backend can finish a payment at creation, for example a decline under "Checkout complete".
+enum CreatedPayment<Action> {
+  case requiresAction(Action)
+  case completed(PaymentResult)
 }

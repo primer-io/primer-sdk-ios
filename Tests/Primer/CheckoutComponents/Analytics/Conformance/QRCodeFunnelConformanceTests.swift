@@ -65,6 +65,22 @@ final class QRCodeFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    func test_paymentFinishedAtCreation_isASuccessWithoutTheQRCode() async throws {
+        repository.completedAtCreation = PaymentResult(paymentId: QRCodeTestData.Constants.paymentId, status: .failed, paymentMethodType: payNow)
+        sut = try await makeSettledScope(paymentMethods: [payNowMethod])
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, payNow, attempt: 1),
+            Sent(.paymentProcessingStarted, payNow, attempt: 1),
+            Sent(.paymentSuccess, payNow, attempt: 1)
+        ])
+        XCTAssertEqual(repository.pollForCompletionCallCount, 0)
+    }
+
     func test_closingTheShownQRCode_sendsUnselectedShopperCancel() async throws {
         // A second method gives the QR code screen a list to return to, so closing it keeps the checkout open.
         sut = try await makeSettledScope(
@@ -175,8 +191,8 @@ private final class ShownQRCodeRepository: QRCodeRepository {
     private var poll: CheckedContinuation<String, Error>?
     private var cancellation: PrimerError?
 
-    func startPayment(paymentMethodType: String) async throws -> QRCodePaymentData {
-        QRCodeTestData.defaultPaymentData
+    func startPayment(paymentMethodType: String) async throws -> CreatedPayment<QRCodePaymentData> {
+        .requiresAction(QRCodeTestData.defaultPaymentData)
     }
 
     // The shopper can close the screen before the poll starts, so a cancel that came first ends it at once.

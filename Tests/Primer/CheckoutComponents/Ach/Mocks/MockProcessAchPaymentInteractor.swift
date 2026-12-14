@@ -16,6 +16,8 @@ final class MockProcessAchPaymentInteractor: ProcessAchPaymentInteractor {
 
     var userDetailsResultToReturn: AchUserDetailsResult?
     var stripeDataToReturn: AchStripeData?
+    /// Set to finish the payment at creation instead of returning `stripeDataToReturn`.
+    var completedAtCreation: PaymentResult?
     var bankCollectorViewControllerToReturn: UIViewController?
     var mandateResultToReturn: AchMandateResult?
     var tokenDataToReturn: PrimerPaymentMethodTokenData?
@@ -118,21 +120,25 @@ final class MockProcessAchPaymentInteractor: ProcessAchPaymentInteractor {
         }
     }
 
-    func startPaymentAndGetStripeData() async throws -> AchStripeData {
+    func startPaymentAndGetStripeData() async throws -> CreatedPayment<AchStripeData> {
         startPaymentAndGetStripeDataCallCount += 1
 
         if let onStartPaymentAndGetStripeData {
-            return try await onStartPaymentAndGetStripeData()
+            return .requiresAction(try await onStartPaymentAndGetStripeData())
         }
 
         if let startPaymentAndGetStripeDataError {
             throw startPaymentAndGetStripeDataError
         }
 
+        if let completedAtCreation {
+            return .completed(completedAtCreation)
+        }
+
         guard let result = stripeDataToReturn else {
             throw TestError.unknown
         }
-        return result
+        return .requiresAction(result)
     }
 
     func createBankCollector(

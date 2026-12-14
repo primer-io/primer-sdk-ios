@@ -229,12 +229,12 @@ final class QRCodePaymentMethodTests: XCTestCase {
 
 @available(iOS 15.0, *)
 private final class StubQRCodeRepository: QRCodeRepository {
-    func startPayment(paymentMethodType: String) async throws -> QRCodePaymentData {
-        QRCodePaymentData(
+    func startPayment(paymentMethodType: String) async throws -> CreatedPayment<QRCodePaymentData> {
+        .requiresAction(QRCodePaymentData(
             qrCodeImageData: Data(),
             statusUrl: URL(string: "https://example.com/status")!,
             paymentId: TestData.PaymentIds.success
-        )
+        ))
     }
 
     func pollForCompletion(statusUrl: URL) async throws -> String {

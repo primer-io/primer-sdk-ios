@@ -153,26 +153,47 @@ final class AdyenKlarnaRepositoryTests: XCTestCase {
         }
     }
 
-    func test_tokenize_noRequiredAction_throwsError() async {
+    func test_tokenize_declinedUnderCheckoutComplete_completesWithFailedStatus() async throws {
+        // Given - the workflow completes the checkout for a payment declined at creation, so there is no redirect
+        SDKSessionHelper.setUp(withPaymentMethods: [makeAdyenKlarnaPaymentMethod()])
+        mockTokenizationService.onTokenize = { _ in .success(self.makeTokenData(token: "test-token")) }
+        mockCreatePaymentService.onCreatePayment = { _ in
+            self.makePaymentResponse(requiredAction: nil, status: .failed, checkoutOutcome: .complete)
+        }
+
+        // When
+        let payment = try await sut.tokenize(
+            paymentMethodType: "ADYEN_KLARNA",
+            sessionInfo: AdyenKlarnaSessionInfo(locale: "en", paymentMethodType: "PAY_LATER")
+        )
+
+        // Then
+        guard case let .completed(result) = payment else { return XCTFail("Expected a finished payment, got \(payment)") }
+        XCTAssertEqual(result, PaymentResult(
+            paymentId: "pay-123",
+            status: .failed,
+            amount: 1000,
+            currencyCode: "EUR",
+            paymentMethodType: "ADYEN_KLARNA"
+        ))
+    }
+
+    func test_tokenize_withoutRequiredAction_completesWithTheCreatedStatus() async throws {
         // Given
         SDKSessionHelper.setUp(withPaymentMethods: [makeAdyenKlarnaPaymentMethod()])
         mockTokenizationService.onTokenize = { _ in .success(self.makeTokenData(token: "test-token")) }
         mockCreatePaymentService.onCreatePayment = { _ in self.makePaymentResponse(requiredAction: nil) }
-        let sessionInfo = AdyenKlarnaSessionInfo(locale: "en", paymentMethodType: "PAY_LATER")
 
-        // When/Then
-        do {
-            _ = try await sut.tokenize(paymentMethodType: "ADYEN_KLARNA", sessionInfo: sessionInfo)
-            XCTFail("Expected error")
-        } catch let error as PrimerError {
-            if case let .invalidValue(key, _, _, _) = error {
-                XCTAssertEqual(key, "paymentResponse.requiredAction")
-            } else {
-                XCTFail("Expected invalidValue, got: \(error)")
-            }
-        } catch {
-            XCTFail("Unexpected error: \(error)")
-        }
+        // When
+        let payment = try await sut.tokenize(
+            paymentMethodType: "ADYEN_KLARNA",
+            sessionInfo: AdyenKlarnaSessionInfo(locale: "en", paymentMethodType: "PAY_LATER")
+        )
+
+        // Then
+        guard case let .completed(result) = payment else { return XCTFail("Expected a finished payment, got \(payment)") }
+        XCTAssertEqual(result.paymentId, "pay-123")
+        XCTAssertEqual(result.status, .pending)
     }
 
     func test_tokenize_fullSuccess_returnsUrls() async throws {
@@ -189,9 +210,10 @@ final class AdyenKlarnaRepositoryTests: XCTestCase {
         let sessionInfo = AdyenKlarnaSessionInfo(locale: "en", paymentMethodType: "PAY_LATER")
 
         // When
-        let result = try await sut.tokenize(paymentMethodType: "ADYEN_KLARNA", sessionInfo: sessionInfo)
+        let payment = try await sut.tokenize(paymentMethodType: "ADYEN_KLARNA", sessionInfo: sessionInfo)
 
         // Then
+        guard case let .requiresAction(result) = payment else { return XCTFail("Expected a redirect, got \(payment)") }
         XCTAssertEqual(result.redirectUrl.absoluteString, "https://localhost/redirect")
         XCTAssertEqual(result.statusUrl.absoluteString, "https://localhost/status")
     }
@@ -288,10 +310,15 @@ final class AdyenKlarnaRepositoryTests: XCTestCase {
         )
     }
 
-    private func makePaymentResponse(requiredAction: Response.Body.Payment.RequiredAction?) -> Response.Body.Payment {
+    private func makePaymentResponse(
+        requiredAction: Response.Body.Payment.RequiredAction?,
+        status: Response.Body.Payment.Status = .pending,
+        checkoutOutcome: Response.Body.Payment.CheckoutOutcome? = nil
+    ) -> Response.Body.Payment {
         Response.Body.Payment(
             id: "pay-123", paymentId: "pay-123", amount: 1000, currencyCode: "EUR",
-            customerId: nil, orderId: nil, requiredAction: requiredAction, status: .pending
+            customerId: nil, orderId: nil, requiredAction: requiredAction, status: status,
+            checkoutOutcome: checkoutOutcome
         )
     }
 }

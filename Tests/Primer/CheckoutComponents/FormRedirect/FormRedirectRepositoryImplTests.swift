@@ -424,7 +424,79 @@ final class FormRedirectRepositoryImplTests: XCTestCase {
         pollingTask.cancel()
     }
 
+    // MARK: - Payment Service Gate
+
+    func test_createPayment_realService_failedWithoutCheckoutComplete_throwsPaymentFailed() async {
+        useRealPaymentService(create: FormRedirectTestData.apiPayment(status: .failed))
+
+        do {
+            _ = try await sut.createPayment(token: "test_token", paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType)
+            XCTFail("Expected paymentFailed")
+        } catch let PrimerError.paymentFailed(_, _, _, status, _) {
+            XCTAssertEqual(status, "FAILED")
+        } catch {
+            XCTFail("Expected paymentFailed, got \(error)")
+        }
+    }
+
+    func test_createPayment_realService_failedWithCheckoutComplete_returnsFailed() async throws {
+        useRealPaymentService(create: FormRedirectTestData.apiPayment(status: .failed, checkoutOutcome: .complete))
+
+        let response = try await sut.createPayment(token: "test_token", paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType)
+
+        XCTAssertEqual(response.status, .failed)
+    }
+
+    func test_resumePayment_realService_withoutOptIn_throwsPaymentFailed() async {
+        for status in [Response.Body.Payment.Status.pending, .failed] {
+            useRealPaymentService(resume: FormRedirectTestData.apiPayment(status: status))
+
+            do {
+                _ = try await resumeBlikPayment()
+                XCTFail("Expected paymentFailed for \(status)")
+            } catch let PrimerError.paymentFailed(_, _, _, failedStatus, _) {
+                XCTAssertEqual(failedStatus, status.rawValue)
+            } catch {
+                XCTFail("Expected paymentFailed, got \(error)")
+            }
+        }
+    }
+
+    func test_resumePayment_realService_withOptIn_returnsStatus() async throws {
+        let payments = [
+            FormRedirectTestData.apiPayment(status: .pending, showSuccessCheckoutOnPendingPayment: true),
+            FormRedirectTestData.apiPayment(status: .pending, checkoutOutcome: .complete),
+            FormRedirectTestData.apiPayment(status: .failed, checkoutOutcome: .complete)
+        ]
+
+        for payment in payments {
+            useRealPaymentService(resume: payment)
+
+            let response = try await resumeBlikPayment()
+
+            XCTAssertEqual(response.status, payment.status)
+        }
+    }
+
     // MARK: - Helper Methods
+
+    private func useRealPaymentService(create: Response.Body.Payment? = nil, resume: Response.Body.Payment? = nil) {
+        AppState.current.clientToken = MockAppState.mockClientToken
+        let apiClient = MockCreateResumeAPIClient(resumeResponse: resume.map { .success($0) }, createResponse: create.map { .success($0) })
+        sut = FormRedirectRepositoryImpl(
+            tokenizationService: mockTokenizationService,
+            paymentServiceFactory: { CreateResumePaymentService(paymentMethodType: $0, apiClient: apiClient) },
+            apiConfigurationModule: mockApiConfigurationModule
+        )
+    }
+
+    private func resumeBlikPayment() async throws -> FormRedirectPaymentResponse {
+        try await sut.resumePayment(
+            paymentId: FormRedirectTestData.Constants.paymentId,
+            resumeToken: FormRedirectTestData.Constants.resumeToken,
+            paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType
+        )
+    }
 
     private func setupMockAPIConfiguration() {
         let blikConfig = PrimerPaymentMethod(

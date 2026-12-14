@@ -20,6 +20,8 @@ final class MockAdyenKlarnaRepository: AdyenKlarnaRepository {
         statusUrl: URL(string: "https://api.primer.io/status")!,
         paymentId: "pay-123"
     ))
+    /// Set to finish the payment at creation instead of returning `tokenizeResult`.
+    var completedAtCreation: PaymentResult?
     var openWebAuthResult: Result<URL, Error> = .success(URL(string: "testapp://callback")!)
     var pollResult: Result<String, Error> = .success("resume-token-123")
     var resumePaymentResult: Result<PaymentResult, Error> = .success(
@@ -44,10 +46,11 @@ final class MockAdyenKlarnaRepository: AdyenKlarnaRepository {
         return try fetchPaymentOptionsResult.get()
     }
 
-    func tokenize(paymentMethodType: String, sessionInfo: AdyenKlarnaSessionInfo) async throws -> RedirectPayment {
+    func tokenize(paymentMethodType: String, sessionInfo: AdyenKlarnaSessionInfo) async throws -> CreatedPayment<RedirectPayment> {
         tokenizeCallCount += 1
         lastTokenizeSessionInfo = sessionInfo
-        return try tokenizeResult.get()
+        if let completedAtCreation { return .completed(completedAtCreation) }
+        return try .requiresAction(tokenizeResult.get())
     }
 
     func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL {

@@ -86,7 +86,7 @@ final class FormRedirectFunnelConformanceTests: XCTestCase {
     }
 
     func test_codeDeclinedInTheBankApp_sendsFailure() async throws {
-        repository.resumePaymentResult = .success(FormRedirectTestData.failedPaymentResponse)
+        repository.resumePaymentResult = .failure(FormRedirectTestData.declinedPaymentError)
         sut = try await makeSettledScope()
 
         try await selectBlikAndEnterCode().submit()
@@ -105,7 +105,7 @@ final class FormRedirectFunnelConformanceTests: XCTestCase {
     }
 
     func test_retryAfterADecline_paysInASecondAttempt() async throws {
-        repository.resumePaymentResult = .success(FormRedirectTestData.failedPaymentResponse)
+        repository.resumePaymentResult = .failure(FormRedirectTestData.declinedPaymentError)
         sut = try await makeSettledScope()
         try await selectBlikAndEnterCode().submit()
         try await funnel.waitFor(.paymentFailure)

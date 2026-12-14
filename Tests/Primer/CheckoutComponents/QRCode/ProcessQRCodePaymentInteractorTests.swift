@@ -40,10 +40,11 @@ final class ProcessQRCodePaymentInteractorTests: XCTestCase {
     func test_startPayment_delegatesToRepositoryWithCorrectType() async throws {
         mockRepository.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
 
-        let result = try await sut.startPayment()
+        let payment = try await sut.startPayment()
 
         XCTAssertEqual(mockRepository.startPaymentCallCount, 1)
         XCTAssertEqual(mockRepository.lastStartPaymentMethodType, QRCodeTestData.Constants.paymentMethodType)
+        guard case let .requiresAction(result) = payment else { return XCTFail("Expected a QR code, got \(payment)") }
         XCTAssertEqual(result.paymentId, QRCodeTestData.Constants.paymentId)
         XCTAssertEqual(result.statusUrl, QRCodeTestData.Constants.statusUrl)
     }

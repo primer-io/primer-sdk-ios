@@ -64,17 +64,8 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
 
     logger.debug(message: "Payment created with status: \(paymentResponse.status.rawValue)")
 
+    // CreateResumePaymentService has already thrown for every status the backend did not allow.
     switch paymentResponse.status {
-    case .failed:
-      let error = PrimerError.paymentFailed(
-        paymentMethodType: paymentMethodType,
-        paymentId: paymentResponse.paymentId,
-        orderId: nil,
-        status: paymentResponse.status.rawValue
-      )
-      ErrorHandler.handle(error: error)
-      throw error
-
     case .pending:
       if let statusUrl = paymentResponse.statusUrl {
         onPollingStarted?()
@@ -90,27 +81,13 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
         )
 
         logger.debug(message: "Payment resumed with status: \(paymentResponse.status.rawValue)")
-
-        switch paymentResponse.status {
-        case .success:
-          break
-        case .failed, .pending:
-          let error = PrimerError.paymentFailed(
-            paymentMethodType: paymentMethodType,
-            paymentId: paymentResponse.paymentId,
-            orderId: nil,
-            status: paymentResponse.status.rawValue
-          )
-          ErrorHandler.handle(error: error)
-          throw error
-        }
       } else {
         let error = PrimerError.invalidValue(key: "statusUrl", reason: "Missing status URL for pending payment - cannot start polling")
         ErrorHandler.handle(error: error)
         throw error
       }
 
-    case .success:
+    case .success, .failed:
       break
     }
 

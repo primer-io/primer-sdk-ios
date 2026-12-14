@@ -275,7 +275,14 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         emailAddress: currentEmailAddress
       )
 
-      let stripeData = try await processAchInteractor.startPaymentAndGetStripeData()
+      let stripeData: AchStripeData
+      switch try await processAchInteractor.startPaymentAndGetStripeData() {
+      case let .requiresAction(action):
+        stripeData = action
+      case let .completed(result):
+        checkoutScope?.handlePaymentSuccess(result)
+        return
+      }
       self.stripeData = stripeData
 
       let collectorVC = try await processAchInteractor.createBankCollector(

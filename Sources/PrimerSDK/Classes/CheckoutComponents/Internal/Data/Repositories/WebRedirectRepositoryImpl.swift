@@ -60,7 +60,7 @@ final class WebRedirectRepositoryImpl: WebRedirectRepository, LogReporter {
   func tokenize(
     paymentMethodType: String,
     sessionInfo: WebRedirectSessionInfo
-  ) async throws -> RedirectPayment {
+  ) async throws -> CreatedPayment<RedirectPayment> {
     guard let paymentMethodConfig = PrimerAPIConfiguration.current?.paymentMethods?
       .first(where: { $0.type == paymentMethodType }),
       let configId = paymentMethodConfig.id
@@ -96,14 +96,15 @@ final class WebRedirectRepositoryImpl: WebRedirectRepository, LogReporter {
 
     resumePaymentId = paymentResponse.id
 
+    // Without a required action the backend has finished the payment, so there is no redirect, as in Drop-in.
     guard let requiredAction = paymentResponse.requiredAction else {
-      let error = PrimerError.invalidValue(
-        key: "paymentResponse.requiredAction",
-        value: nil,
-        reason: "Web redirect payment requires a redirect action"
-      )
-      ErrorHandler.handle(error: error)
-      throw error
+      return .completed(PaymentResult(
+        paymentId: paymentResponse.id ?? "",
+        status: PaymentStatus(from: paymentResponse.status),
+        amount: paymentResponse.amount,
+        currencyCode: paymentResponse.currencyCode,
+        paymentMethodType: paymentMethodType
+      ))
     }
 
     try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
@@ -128,7 +129,7 @@ final class WebRedirectRepositoryImpl: WebRedirectRepository, LogReporter {
       throw error
     }
 
-    return RedirectPayment(redirectUrl: redirectUrl, statusUrl: statusUrl, paymentId: paymentResponse.id)
+    return .requiresAction(RedirectPayment(redirectUrl: redirectUrl, statusUrl: statusUrl, paymentId: paymentResponse.id))
   }
 
   func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL {

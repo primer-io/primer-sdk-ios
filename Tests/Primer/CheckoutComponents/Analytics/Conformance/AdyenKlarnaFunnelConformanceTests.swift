@@ -70,6 +70,22 @@ final class AdyenKlarnaFunnelConformanceTests: XCTestCase {
         XCTAssertEqual(redirect?.metadata?.paymentId, "pay-123")
     }
 
+    // Like a failure at creation, it ends before the redirect, so nothing is submitted.
+    func test_paymentFinishedAtCreation_isASuccessWithoutTheRedirect() async throws {
+        repository.completedAtCreation = PaymentResult(paymentId: "pay-123", status: .failed, paymentMethodType: klarna)
+        sut = try await makeSettledScope(paymentMethods: [klarnaMethod])
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, klarna, attempt: 1),
+            Sent(.paymentProcessingStarted, klarna, attempt: 1),
+            Sent(.paymentSuccess, klarna, attempt: 1)
+        ])
+    }
+
     // A second method gives the shopper a list to go back to, so closing Klarna keeps the checkout open.
     func test_closingTheKlarnaPage_isAShopperCancelAndNoFailure() async throws {
         repository.openWebAuthResult = .failure(PrimerError.cancelled(paymentMethodType: klarna))

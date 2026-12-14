@@ -15,6 +15,8 @@ final class MockQRCodeRepository: QRCodeRepository {
     // MARK: - Configurable Return Values
 
     var startPaymentResult: Result<QRCodePaymentData, Error>?
+    /// Set to finish the payment at creation instead of returning `startPaymentResult`.
+    var completedAtCreation: PaymentResult?
     var pollResult: Result<String, Error>?
     var resumePaymentResult: Result<PaymentResult, Error>?
 
@@ -36,11 +38,12 @@ final class MockQRCodeRepository: QRCodeRepository {
 
     // MARK: - QRCodeRepository Protocol
 
-    func startPayment(paymentMethodType: String) async throws -> QRCodePaymentData {
+    func startPayment(paymentMethodType: String) async throws -> CreatedPayment<QRCodePaymentData> {
         startPaymentCallCount += 1
         lastStartPaymentMethodType = paymentMethodType
+        if let completedAtCreation { return .completed(completedAtCreation) }
         guard let result = startPaymentResult else { throw TestError.unknown }
-        return try result.get()
+        return try .requiresAction(result.get())
     }
 
     func pollForCompletion(statusUrl: URL) async throws -> String {

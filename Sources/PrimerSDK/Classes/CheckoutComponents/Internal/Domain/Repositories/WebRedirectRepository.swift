@@ -19,7 +19,7 @@ struct RedirectPayment: Equatable {
 protocol WebRedirectRepository {
     func tokenize(
         paymentMethodType: String, sessionInfo: WebRedirectSessionInfo
-    ) async throws -> RedirectPayment
+    ) async throws -> CreatedPayment<RedirectPayment>
     func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL
     func pollForCompletion(statusUrl: URL) async throws -> String
     func resumePayment(

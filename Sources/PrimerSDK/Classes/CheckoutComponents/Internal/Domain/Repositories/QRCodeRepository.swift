@@ -17,7 +17,7 @@ struct QRCodePaymentData {
 
 @available(iOS 15.0, *)
 protocol QRCodeRepository {
-  func startPayment(paymentMethodType: String) async throws -> QRCodePaymentData
+  func startPayment(paymentMethodType: String) async throws -> CreatedPayment<QRCodePaymentData>
   func pollForCompletion(statusUrl: URL) async throws -> String
   func resumePayment(
     paymentId: String, resumeToken: String, paymentMethodType: String

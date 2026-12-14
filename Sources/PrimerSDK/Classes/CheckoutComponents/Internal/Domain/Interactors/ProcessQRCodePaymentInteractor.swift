@@ -10,7 +10,7 @@ import Foundation
 
 @available(iOS 15.0, *)
 protocol ProcessQRCodePaymentInteractor {
-  func startPayment() async throws -> QRCodePaymentData
+  func startPayment() async throws -> CreatedPayment<QRCodePaymentData>
   func pollAndComplete(statusUrl: URL, paymentId: String) async throws -> PaymentResult
   func cancelPolling()
 }
@@ -32,7 +32,7 @@ final class ProcessQRCodePaymentInteractorImpl: ProcessQRCodePaymentInteractor, 
     self.clientSessionActionsFactory = clientSessionActionsFactory
   }
 
-  func startPayment() async throws -> QRCodePaymentData {
+  func startPayment() async throws -> CreatedPayment<QRCodePaymentData> {
     do {
       try await clientSessionActionsFactory().selectPaymentMethodIfNeeded(paymentMethodType, cardNetwork: nil)
       return try await repository.startPayment(paymentMethodType: paymentMethodType)

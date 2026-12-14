@@ -72,6 +72,23 @@ final class ProcessWebRedirectPaymentInteractorTests: XCTestCase {
         XCTAssertEqual(result.paymentMethodType, "ADYEN_SOFORT")
     }
 
+    func test_execute_paymentFinishedAtCreation_returnsItWithoutRedirecting() async throws {
+        // Given - a decline at creation under "Checkout complete" carries no redirect
+        let declined = PaymentResult(paymentId: "pay_declined", status: .failed, paymentMethodType: "ADYEN_SOFORT")
+        mockRepository.completedAtCreation = declined
+
+        // When
+        let result = try await sut.execute(paymentMethodType: "ADYEN_SOFORT")
+
+        // Then
+        XCTAssertEqual(result, declined)
+        XCTAssertEqual(mockRepository.openWebAuthCallCount, 0)
+        XCTAssertEqual(mockRepository.pollCallCount, 0)
+        XCTAssertEqual(mockRepository.resumePaymentCallCount, 0)
+        let events = await mockAnalytics.trackedEvents
+        XCTAssertEqual(events.map(\.eventType), [])
+    }
+
     // MARK: - Error Tests
 
     func test_execute_tokenizeFailure_stopsBeforeWebAuth() async {

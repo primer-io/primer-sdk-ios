@@ -63,11 +63,11 @@ final class ProcessApplePayPaymentInteractorImpl: ProcessApplePayPaymentInteract
         )
       }
 
-      // A non-success terminal/pending status must not be consumed as success by the scope. The
-      // backend may opt into success-on-pending via showSuccessCheckoutOnPendingPayment; honour it,
-      // otherwise treat anything other than SUCCESS as a payment failure.
-      let allowsSuccessOnPending = paymentResponse.showSuccessCheckoutOnPendingPayment == true
-      guard paymentResponse.status == .success || allowsSuccessOnPending else {
+      // Without SUCCESS only a backend opt-in completes the checkout, and the merchant reads the status.
+      guard paymentResponse.status == .success
+        || paymentResponse.showSuccessCheckoutOnPendingPayment == true
+        || paymentResponse.checkoutOutcome == .complete
+      else {
         throw PrimerError.paymentFailed(
           paymentMethodType: PrimerPaymentMethodType.applePay.rawValue,
           paymentId: paymentResponse.id ?? "",
