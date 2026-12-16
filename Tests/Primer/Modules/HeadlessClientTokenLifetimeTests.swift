@@ -32,10 +32,13 @@ final class HeadlessClientTokenLifetimeTests: XCTestCase {
     }
 
     @MainActor
-    func test_completedPayment_clearsTheClientToken() async {
+    func test_completedPayment_clearsOnlyTheClientToken() async {
+        AppState.current.apiConfiguration = Mocks.createMockAPIConfiguration(clientSession: nil, paymentMethods: [])
+
         await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(PrimerCheckoutData(payment: nil))
 
         XCTAssertNil(AppState.current.clientToken)
+        XCTAssertNotNil(AppState.current.apiConfiguration)
     }
 
     @MainActor
