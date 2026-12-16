@@ -16,6 +16,7 @@ protocol StepOrchestrating: AnyObject {
     func start(rawSchema: String, initialState: CodableValue) async throws
     func applyEvent(_ value: CodableValue) async throws
     func leave() async -> Bool
+    func holdShopper()
     func waitToPoll(milliseconds: Int) async throws
 }
 
@@ -37,6 +38,7 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     private var state: CodableState = [:]
     private let pollWaker = SetupPollWaker()
     private var runningActions = 0
+    private var holdsShopper = false
 
     init(
         engine: any BDCEngineProtocol,
@@ -84,9 +86,16 @@ final class PrimerStepOrchestrator: StepOrchestrating {
         case let .awaitInput(newState, layers, _):
             state = newState
             try await render(layers)
-            if layers.isEmpty { logger.info("Step settled without an action or terminal — waiting on the instruction loop.") }
+            if layers.isEmpty {
+                logger.info("Step settled without an action or terminal — waiting on the instruction loop.")
+            } else {
+                holdsShopper = false
+            }
         case let .finished(outcome, _):
-            if outcome == .success { await onFlowFinished?() }
+            if outcome == .success {
+                holdsShopper = true
+                await onFlowFinished?()
+            }
             try handleOutcome(outcome)
         case let .failed(error, _):
             throw error
@@ -104,8 +113,12 @@ final class PrimerStepOrchestrator: StepOrchestrating {
         try await decodeStep(result, rawSchema: rawSchema)
     }
 
+    func holdShopper() {
+        holdsShopper = true
+    }
+
     func leave() async -> Bool {
-        guard runningActions == 0 else { return false }
+        guard runningActions == 0, !holdsShopper else { return false }
         if rawSchema != nil {
             try? await applyEvent(.object(["type": .string("globalCancel")]))
         }

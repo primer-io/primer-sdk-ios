@@ -344,6 +344,8 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
 
     func leave() async -> Bool { true }
 
+    func holdShopper() {}
+
     func waitToPoll(milliseconds: Int) async throws {
         onWaitToPoll?()
         guard pollsReturn else { throw CancellationError() }
