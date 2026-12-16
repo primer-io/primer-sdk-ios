@@ -110,6 +110,7 @@ What CI runs on a pull request, and what each check does when it finds a problem
 | SwiftFormat `--lint` on changed Swift files, config `BuildTools/.swiftformat` | `.github/workflows/code-quality.yml` | fails |
 | Unit tests, both schemes, when a Swift file changed | `.github/workflows/build-test-upload.yml` | fails |
 | Translations: every key the pull request adds or changes is in every locale file of its catalog, non-empty, with the English placeholders | `.github/workflows/check-translations.yml`, `Scripts/check_translations.py` | fails |
+| AI files: every path and glob in `CLAUDE.md`, the rule files and `Docs/Conventions/` exists, rule IDs are unique, shared files match `master` | `.github/workflows/check-ai-files.yml`, `Scripts/check_ai_files.py` | fails |
 | SonarCloud analysis | `.github/workflows/build-test-upload.yml` | reports on the pull request |
 
 Which of these checks GitHub requires before a merge is a branch setting, not a file in this repo.
@@ -123,7 +124,11 @@ swiftformat --lint --config BuildTools/.swiftformat <changed .swift files>
 swiftlint lint --config "Debug App/.swiftlint.yml" <changed .swift files>
 python3 Scripts/check_translations.py --base "$(git merge-base origin/bn/feature/checkout-components HEAD)" \
   --exclude 'Debug App/**'
+python3 Scripts/check_ai_files.py
 ```
+
+The files in `.claude/shared-files.txt` are the same on `master` and on this branch. Change them on
+`master` first; the regular merge brings them here.
 
 ## Conventions & guardrails
 
