@@ -204,7 +204,8 @@ final class PrimerDelegateProxy: LogReporter {
     static func primerDidCompleteCheckoutWithData(_ data: PrimerCheckoutData) {
         DispatchQueue.main.async {
             if PrimerInternal.shared.sdkIntegrationType == .headless {
-                endHeadlessSession()
+                // The paid session is over, so its client token goes. A failed payment keeps it for a retry.
+                PrimerAPIConfigurationModule.resetSession()
                 PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
 
                 if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
@@ -228,7 +229,7 @@ final class PrimerDelegateProxy: LogReporter {
     @MainActor
     static func primerDidCompleteCheckoutWithData(_ data: PrimerCheckoutData) async {
         if PrimerInternal.shared.sdkIntegrationType == .headless {
-            endHeadlessSession()
+            PrimerAPIConfigurationModule.resetSession()
             PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
 
             if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
@@ -245,15 +246,6 @@ final class PrimerDelegateProxy: LogReporter {
 
         } else if PrimerInternal.shared.sdkIntegrationType == .dropIn {
             Primer.shared.delegate?.primerDidCompleteCheckoutWithData(data)
-        }
-    }
-
-    /// Sends the queued analytics, then drops the paid session's client token. A failed payment keeps it for a retry.
-    private static func endHeadlessSession() {
-        let clientToken = AppState.current.clientToken
-        Task {
-            try? await Analytics.Service.flush()
-            PrimerAPIConfigurationModule.resetSession(ifClientToken: clientToken)
         }
     }
 

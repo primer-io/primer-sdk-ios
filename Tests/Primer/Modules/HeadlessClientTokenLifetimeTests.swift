@@ -35,25 +35,22 @@ final class HeadlessClientTokenLifetimeTests: XCTestCase {
     func test_completedPayment_clearsTheClientToken() async {
         await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(PrimerCheckoutData(payment: nil))
 
-        await waitUntil { AppState.current.clientToken == nil }
         XCTAssertNil(AppState.current.clientToken)
     }
 
     @MainActor
-    func test_failedPayment_keepsTheClientTokenForARetry() async throws {
+    func test_failedPayment_keepsTheClientTokenForARetry() async {
         _ = await PrimerDelegateProxy.primerDidFailWithError(PrimerError.unknown(), data: nil)
-        try await Task.sleep(nanoseconds: 300_000_000)
 
         XCTAssertEqual(AppState.current.clientToken, MockAppState.mockClientToken)
     }
 
     @MainActor
-    func test_sessionStartedInTheCompletionCallback_keepsItsToken() async throws {
+    func test_sessionStartedInTheCompletionCallback_keepsItsToken() async {
         let newToken = MockAppState.mockClientTokenWithRedirect
         delegate.onComplete = { AppState.current.clientToken = newToken }
 
         await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(PrimerCheckoutData(payment: nil))
-        try await Task.sleep(nanoseconds: 300_000_000)
 
         XCTAssertEqual(AppState.current.clientToken, newToken)
     }
@@ -62,12 +59,6 @@ final class HeadlessClientTokenLifetimeTests: XCTestCase {
         PrimerHeadlessUniversalCheckout.current.cleanUp()
 
         XCTAssertNil(AppState.current.clientToken)
-    }
-
-    private func waitUntil(_ condition: @escaping () -> Bool) async {
-        for _ in 0..<50 where !condition() {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
     }
 }
 
