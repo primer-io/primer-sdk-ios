@@ -1,6 +1,6 @@
 # CheckoutComponents API Reference
 
-Complete public API reference for the CheckoutComponents framework (iOS 15+).
+Public API reference for the CheckoutComponents framework (iOS 15+). Covers the merchant entry points; declarations in the Swift source win where this file disagrees.
 
 ---
 
@@ -12,6 +12,7 @@ Renders the SDK's default screens. To customize the UI, embed the composable vie
 
 ```swift
 @available(iOS 15.0, *)
+@MainActor
 public struct PrimerCheckout: View {
   public init(
     clientToken: String,
@@ -67,8 +68,13 @@ public final class PrimerCheckoutSession: ObservableObject {
   public func formatAmount(_ amountInMinorUnits: Int) -> String?
 }
 
+@available(iOS 15.0, *)
+public typealias BeforePaymentCreateHandler = @Sendable (_ data: PrimerCheckoutPaymentMethodData,
+                                                        _ decisionHandler: @escaping (PrimerPaymentCreationDecision) -> Void) -> Void
+
 // Wire into view hierarchy:
-extension View {
+@available(iOS 15.0, *)
+public extension View {
   func primerCheckoutSession(
     _ session: PrimerCheckoutSession,
     theme: PrimerCheckoutTheme? = nil,
@@ -91,9 +97,23 @@ ScrollView {
 .primerCheckoutSession(session) { state in handle(state) }
 ```
 
+The modifier puts the sessions in the SwiftUI environment. Read them in your own views with
+`@Environment(\.primerCheckoutSession)`, `@Environment(\.primerCardFormSession)` or
+`@Environment(\.primerSelectionSession)`.
+
+```swift
+@available(iOS 15.0, *)
+public extension EnvironmentValues {
+  var primerCheckoutSession: PrimerCheckoutSession? { get set }
+  var primerCardFormSession: PrimerCardFormSession? { get set }    // non-nil once the session is ready
+  var primerSelectionSession: PrimerSelectionSession? { get set }
+}
+```
+
 ### Composable Views
 
 Composable views resolve their session from the environment and expose `@ViewBuilder` slots.
+Without a session in the environment, each view renders its namespace's `unavailable()` content.
 
 #### PrimerCardForm
 
@@ -135,7 +155,7 @@ public struct PrimerPaymentMethods<Header: View, Method: View, Empty: View>: Vie
 
 Three `AnyView`-erased slots: `header`, `item (method, isSelected, onSelect)`, `submitButton (isLoading, isEnabled, onSubmit)`. Defaults: `VaultedPaymentMethodsDefaults.header/item/submitButton`.
 
-Renders the **selected** method only (the first saved one until the customer picks another), not the whole vault, and renders nothing when there are no saved methods. The default header's "Show all" opens the SDK's saved-methods screen — the only place a customer can delete a method. For a full inline list, iterate `PrimerSelectionSession.vaultedPaymentMethods` yourself.
+Renders the **selected** method only (the first saved one until the customer picks another), not the whole vault, and renders nothing when there are no saved methods. The default header's "Show all" opens the SDK's saved-methods screen — the only built-in place a customer can delete a method. For a full inline list, iterate `PrimerSelectionSession.vaultedPaymentMethods` yourself, and call `PrimerSelectionSession.delete(_:)` to remove one.
 
 The item slot marks; the submit slot pays. A card whose client session asks for CVV recapture
 raises the SDK's own CVV screen on submit, so no slot has to make room for that field.
@@ -143,6 +163,8 @@ raises the SDK's own CVV screen on submit, so no slot has to make room for that 
 ```swift
 @available(iOS 15.0, *)
 public struct PrimerVaultedPaymentMethods: View {
+  public typealias VaultedMethod = PrimerHeadlessUniversalCheckout.VaultedPaymentMethod
+
   public init(
     header: @escaping (PrimerSelectionSession) -> AnyView
       = { AnyView(VaultedPaymentMethodsDefaults.header($0)) },
@@ -158,19 +180,59 @@ public struct PrimerVaultedPaymentMethods: View {
 
 Pre-built slot bodies and per-field building blocks for recomposition.
 
-- **`CardFormDefaults`**: `cardDetails`, `billingAddress`, `submitButton` + 13 field building blocks: `cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`. Each field building block self-hides unless its field is in `CardFormConfiguration.cardFields`/`billingFields`.
-- **`PaymentMethodsDefaults`**: `header`, `method`, `emptyState`.
-- **`VaultedPaymentMethodsDefaults`**: `header` (section title + "Show all"), `item`, `submitButton`.
+- **`CardFormDefaults`**: `cardDetails`, `billingAddress`, `submitButton`, `unavailable()` + 13 field building blocks: `cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`. Each field building block except `cardNetwork` renders nothing unless its field is in `CardFormConfiguration.cardFields`/`billingFields`. `cardNetwork` renders only when more than one network is available.
+- **`PaymentMethodsDefaults`**: `header`, `method`, `emptyState`, `unavailable()`.
+- **`VaultedPaymentMethodsDefaults`**: `header` (section title + "Show all"), `item`, `submitButton`, `unavailable()`.
+
+`unavailable()` is what the composable views render when no session is in the environment.
+
+The `CardFormDefaults` and `PaymentMethodsDefaults` functions return public view types, so a slot
+can return them as they are. These types have no public initializer; get them from the functions.
+The `VaultedPaymentMethodsDefaults` functions and every `unavailable()` return `some View`.
+
+```swift
+@available(iOS 15.0, *)
+public enum CardFormDefaults {
+  public static func cardDetails(_ session: PrimerCardFormSession) -> CardDetailsContent
+  public static func billingAddress(_ session: PrimerCardFormSession) -> BillingAddressContent
+  public static func submitButton(_ session: PrimerCardFormSession) -> CardSubmitButton
+  public static func unavailable() -> some View
+  public static func cardNetwork(_ session: PrimerCardFormSession) -> CardNetworkFieldContent
+  // The other 12 field building blocks have this shape:
+  public static func cardNumber(_ session: PrimerCardFormSession) -> CardFieldContent
+}
+
+@available(iOS 15.0, *)
+public enum PaymentMethodsDefaults {
+  public static func header(_ session: PrimerSelectionSession) -> PaymentMethodsHeaderContent
+  public static func method(_ method: CheckoutPaymentMethod, onSelect: @escaping () -> Void) -> PaymentMethodRowContent
+  public static func emptyState(_ session: PrimerSelectionSession) -> PaymentMethodsEmptyContent
+  public static func unavailable() -> some View
+}
+
+@available(iOS 15.0, *)
+public enum VaultedPaymentMethodsDefaults {
+  public static func header(_ session: PrimerSelectionSession) -> some View
+  public static func item(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod, isSelected: Bool, onSelect: @escaping () -> Void) -> some View
+  public static func submitButton(isLoading: Bool, isEnabled: Bool, onSubmit: @escaping () -> Void) -> some View
+  public static func unavailable() -> some View
+}
+
+// Return types, all `@available(iOS 15.0, *) public struct ...: View`:
+// CardDetailsContent, BillingAddressContent, CardFieldContent, CardNetworkFieldContent, CardSubmitButton,
+// PaymentMethodsHeaderContent, PaymentMethodRowContent, PaymentMethodsEmptyContent
+```
 
 ### PrimerCheckoutPresenter (UIKit)
 
 ```swift
 @available(iOS 15.0, *)
+@MainActor
 @objc public final class PrimerCheckoutPresenter: NSObject {
-  public static let shared: PrimerCheckoutPresenter
+  @objc public static let shared: PrimerCheckoutPresenter
   public weak var delegate: PrimerCheckoutPresenterDelegate?
-  public static var isAvailable: Bool
-  public static var isPresenting: Bool
+  @objc public static var isAvailable: Bool { get }
+  @objc public static var isPresenting: Bool { get }
 
   // Present checkout
   public static func presentCheckout(
@@ -184,14 +246,19 @@ Pre-built slot bodies and per-field building blocks for recomposition.
   )
 
   // Convenience overloads
-  public static func presentCheckout(clientToken: String, from: UIViewController, completion: (() -> Void)? = nil)
-  public static func presentCheckout(clientToken: String, from: UIViewController, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil)
+  @objc public static func presentCheckout(clientToken: String, completion: (() -> Void)? = nil)
+  @objc public static func presentCheckout(clientToken: String, from viewController: UIViewController, completion: (() -> Void)? = nil)
+  public static func presentCheckout(clientToken: String, from viewController: UIViewController, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil)
   public static func presentCheckout(clientToken: String, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil)
 
   // Dismiss
-  public static func dismiss(animated: Bool = true, completion: (() -> Void)? = nil)
+  @objc public static func dismiss(animated: Bool = true, completion: (() -> Void)? = nil)
 }
 ```
+
+The overloads without `from:` find the top view controller themselves. When there is none, they call
+`primerCheckoutPresenterDidFailWithError` and present nothing. The overloads without `primerSettings`
+use `PrimerSettings.current`.
 
 ### PrimerCheckoutPresenterDelegate
 
@@ -204,7 +271,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 }
 ```
 
-`primerCheckoutPresenterDidFailWithError` fires once per failed attempt, including a failed initialization. The sheet stays open while the SDK error screen offers a retry, and closes on the failure only when `isErrorScreenEnabled` is false. Then `primerCheckoutPresenterDidCompleteWithSuccess` or `primerCheckoutPresenterDidDismiss` fires exactly once.
+`primerCheckoutPresenterDidFailWithError` fires once per failed attempt, including a failed initialization. The sheet stays open while the SDK error screen offers a retry, and closes on the failure only when `PrimerSettings.uiOptions.isErrorScreenEnabled` is false. Then `primerCheckoutPresenterDidCompleteWithSuccess` or `primerCheckoutPresenterDidDismiss` fires exactly once.
 
 ---
 
@@ -242,7 +309,7 @@ public final class PrimerCardFormSession: ObservableObject {
 }
 ```
 
-`setVaultOnSuccess(_:)` updates the client session, so a shopper-facing "save card" control decides whether a successful payment saves the card. The client session needs a customer id. It matches Android's `PrimerCardFormController.setVaultOnSuccess`.
+`setVaultOnSuccess(_:)` updates the client session, so a shopper-facing "save card" control decides whether a successful payment saves the card. The client session needs a customer id.
 
 ### PrimerSelectionSession
 
@@ -269,7 +336,7 @@ public final class PrimerSelectionSession: ObservableObject {
 }
 ```
 
-`selectVaulted(_:)` is the pay verb, matching Android's `PrimerVaultedPaymentMethodsController.select(method)`.
+`selectVaulted(_:)` is the pay verb.
 It returns at once and the payment runs on. The outcome arrives through the modifier's
 `onCompletion`. Keep which row looks selected in your own view state. A card that needs CVV
 recapture raises the SDK's CVV screen first, and that screen finishes the payment.
@@ -281,14 +348,19 @@ recapture raises the SDK's CVV screen first, and that screen finishes the paymen
 ### PrimerCheckoutState
 
 ```
-initializing -> ready -> success | failure -> dismissed
+onCompletion: failure* -> (success | dismissed)
 ```
 
-`.ready` carries a snapshot taken when the checkout initializes, and again after `refresh()`. A
-client-session update triggered mid-checkout (surcharge, billing address) does not re-emit it.
+`onCompletion` receives `.failure` once per failed attempt, then `.success` or `.dismissed` exactly
+once. Under the `.primerCheckoutSession(_:theme:onCompletion:)` modifier, a failed initialization
+ends the session, so nothing follows it. `onCompletion` never receives `.initializing` or `.ready`.
+For the client session, read `PrimerCheckoutSession.clientSession` and `PrimerCheckoutSession.phase`.
+`clientSession` is set when the checkout initializes, and again after `refresh()`. A client-session
+update triggered mid-checkout (surcharge, billing address) does not refresh it.
 When switching on this enum, include a `default` case so future additions do not break the build.
 
 ```swift
+@available(iOS 15.0, *)
 public enum PrimerCheckoutState: Equatable {
   case initializing
   case ready(clientSession: PrimerClientSession)
@@ -301,38 +373,66 @@ public enum PrimerCheckoutState: Equatable {
 ### PrimerPaymentMethodSelectionState
 
 ```swift
+@available(iOS 15.0, *)
 public struct PrimerPaymentMethodSelectionState: Equatable {
-  var paymentMethods: [CheckoutPaymentMethod]
-  var isLoading: Bool
-  var selectedPaymentMethod: CheckoutPaymentMethod?
-  var searchQuery: String
-  var filteredPaymentMethods: [CheckoutPaymentMethod]
-  var error: String?
-  var selectedVaultedPaymentMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?
-  var isVaultPaymentLoading: Bool
-  var isPaymentMethodsExpanded: Bool
+  public internal(set) var paymentMethods: [CheckoutPaymentMethod]
+  public internal(set) var isLoading: Bool
+  public internal(set) var selectedPaymentMethod: CheckoutPaymentMethod?
+  public internal(set) var searchQuery: String
+  public internal(set) var filteredPaymentMethods: [CheckoutPaymentMethod]
+  public internal(set) var error: String?
+  public internal(set) var selectedVaultedPaymentMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?
+  public internal(set) var isVaultPaymentLoading: Bool
+  public internal(set) var isPaymentMethodsExpanded: Bool
+
+  public init(
+    paymentMethods: [CheckoutPaymentMethod] = [],
+    isLoading: Bool = false,
+    selectedPaymentMethod: CheckoutPaymentMethod? = nil,
+    searchQuery: String = "",
+    filteredPaymentMethods: [CheckoutPaymentMethod] = [],
+    error: String? = nil,
+    selectedVaultedPaymentMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod? = nil,
+    isVaultPaymentLoading: Bool = false,
+    isPaymentMethodsExpanded: Bool = true
+  )
 }
 ```
 
 ### PrimerCardFormState
 
 ```swift
+@available(iOS 15.0, *)
 public struct PrimerCardFormState: Equatable {
-  var configuration: CardFormConfiguration
-  var data: FormData
-  var fieldErrors: [FieldError]
-  var isLoading: Bool
-  var isValid: Bool
-  var selectedCountry: PrimerCountry?
-  var selectedNetwork: PrimerCardNetwork?
-  var availableNetworks: [PrimerCardNetwork]
-  var surchargeAmountRaw: Int?
-  var surchargeAmount: String?
+  public internal(set) var configuration: CardFormConfiguration
+  public internal(set) var data: FormData
+  public internal(set) var fieldErrors: [FieldError]
+  public internal(set) var isLoading: Bool
+  public internal(set) var isValid: Bool
+  public internal(set) var selectedCountry: PrimerCountry?
+  public internal(set) var selectedNetwork: PrimerCardNetwork?
+  public internal(set) var availableNetworks: [PrimerCardNetwork]
+  public internal(set) var surchargeAmountRaw: Int?
+  public internal(set) var surchargeAmount: String?
   public internal(set) var binData: PrimerBinData?
-  var displayFields: [PrimerInputElementType]
+  public var displayFields: [PrimerInputElementType] { get }
 
-  func hasError(for fieldType: PrimerInputElementType) -> Bool
-  func errorMessage(for fieldType: PrimerInputElementType) -> String?
+  public init(
+    configuration: CardFormConfiguration = .default,
+    data: FormData = FormData(),
+    fieldErrors: [FieldError] = [],
+    isLoading: Bool = false,
+    isValid: Bool = false,
+    selectedCountry: PrimerCountry? = nil,
+    selectedNetwork: PrimerCardNetwork? = nil,
+    availableNetworks: [PrimerCardNetwork] = [],
+    surchargeAmountRaw: Int? = nil,
+    surchargeAmount: String? = nil,
+    binData: PrimerBinData? = nil
+  )
+
+  public func hasError(for fieldType: PrimerInputElementType) -> Bool
+  public func errorMessage(for fieldType: PrimerInputElementType) -> String?
 }
 ```
 
@@ -345,6 +445,7 @@ public struct PrimerCardFormState: Equatable {
 Design token overrides for the entire checkout UI.
 
 ```swift
+@available(iOS 15.0, *)
 public struct PrimerCheckoutTheme: Equatable {
   public init(
     colors: ColorOverrides? = nil,
@@ -358,7 +459,7 @@ public struct PrimerCheckoutTheme: Equatable {
 }
 ```
 
-**Override types**: `ColorOverrides`, `RadiusOverrides`, `SpacingOverrides`, `SizeOverrides`, `TypographyOverrides`, `WidthOverrides`. See `Scope/PrimerCheckoutTheme.swift` for all token names.
+**Override types**: `ColorOverrides`, `RadiusOverrides`, `SpacingOverrides`, `SizeOverrides`, `TypographyOverrides`, `WidthOverrides`. See `Scope/PrimerCheckoutTheme.swift` for all token names. `TypographyOverrides` takes one `TypographyOverrides.TypographyStyle` per text style, built with `public init(font: String? = nil, letterSpacing: CGFloat? = nil, weight: Font.Weight? = nil, size: CGFloat? = nil, lineHeight: CGFloat? = nil)`.
 
 **Light and dark colours**: `colors` applies in light mode only. Dark mode reads `darkColors` alone, and each value left nil there takes Primer's dark default, not the matching `colors` value: a colour picked against white is a guess on a dark background. To keep a colour in dark mode, name it in `darkColors` too. `radius`, `spacing`, `sizes`, `typography` and `width` are colour-scheme independent and have no dark counterpart.
 
@@ -376,63 +477,99 @@ PrimerCheckoutTheme(
 ### CheckoutPaymentMethod
 
 ```swift
+@available(iOS 15.0, *)
 public struct CheckoutPaymentMethod: Equatable, Identifiable {
-  let id: String
-  let type: String                  // e.g., "PAYMENT_CARD", "PAYPAL"
-  let name: String                  // Display name
-  let icon: UIImage?
-  let surcharge: Int?               // Minor units
-  let hasUnknownSurcharge: Bool
-  let formattedSurcharge: String?
-  let backgroundColor: UIColor?
-  let buttonText: String?           // Custom button text (e.g., "Pay with Klarna")
-  let textColor: UIColor?
-  let borderColor: UIColor?
-  let borderWidth: CGFloat?
-  let cornerRadius: CGFloat?
+  public let id: String
+  public let type: String                  // e.g., "PAYMENT_CARD", "PAYPAL"
+  public let name: String                  // Display name
+  public let icon: UIImage?
+  public let surcharge: Int?               // Minor units
+  public let hasUnknownSurcharge: Bool
+  public let formattedSurcharge: String?
+  public let backgroundColor: UIColor?
+  public let buttonText: String?           // Custom button text (e.g., "Pay with Klarna")
+  public let textColor: UIColor?
+  public let borderColor: UIColor?
+  public let borderWidth: CGFloat?
+  public let cornerRadius: CGFloat?
+
+  public init(
+    id: String,
+    type: String,
+    name: String,
+    icon: UIImage? = nil,
+    surcharge: Int? = nil,
+    hasUnknownSurcharge: Bool = false,
+    formattedSurcharge: String? = nil,
+    backgroundColor: UIColor? = nil,
+    buttonText: String? = nil,
+    textColor: UIColor? = nil,
+    borderColor: UIColor? = nil,
+    borderWidth: CGFloat? = nil,
+    cornerRadius: CGFloat? = nil
+  )
 }
 ```
 
 ### PrimerCountry
 
 ```swift
+@available(iOS 15.0, *)
 public struct PrimerCountry: Equatable, Identifiable {
   public var id: String { code }
-  let code: String      // ISO 3166-1 alpha-2 (e.g., "US")
-  let name: String      // Localized name
-  let flag: String?     // Flag emoji
-  let dialCode: String? // Dialing code
+  public let code: String      // ISO 3166-1 alpha-2 (e.g., "US")
+  public let name: String      // Localized name
+  public let flag: String?     // Flag emoji
+  public let dialCode: String? // Dialing code
+
+  public init(code: String, name: String, flag: String? = nil, dialCode: String? = nil)
 }
 ```
 
 ### FieldError
 
 ```swift
+@available(iOS 15.0, *)
 public struct FieldError: Equatable, Identifiable {
   public var id: PrimerInputElementType { fieldType }
-  let fieldType: PrimerInputElementType
-  let message: String
-  let errorCode: String?
+  public let fieldType: PrimerInputElementType
+  public let message: String
+  public let errorCode: String?
+
+  public init(fieldType: PrimerInputElementType, message: String, errorCode: String? = nil)
 }
 ```
 
 ### CardFormConfiguration
 
 ```swift
+@available(iOS 15.0, *)
 public struct CardFormConfiguration: Equatable {
-  let cardFields: [PrimerInputElementType]
-  let billingFields: [PrimerInputElementType]
-  let requiresBillingAddress: Bool
-  var allFields: [PrimerInputElementType]
+  public let cardFields: [PrimerInputElementType]
+  public let billingFields: [PrimerInputElementType]
+  public let requiresBillingAddress: Bool
+  public var allFields: [PrimerInputElementType] { get }   // cardFields + billingFields
+
+  /// Card number, expiry date, CVV and cardholder name; no billing fields.
+  public static let `default`: CardFormConfiguration
+
+  public init(
+    cardFields: [PrimerInputElementType],
+    billingFields: [PrimerInputElementType] = [],
+    requiresBillingAddress: Bool = false
+  )
 }
 ```
 
 ### FormData
 
 ```swift
+@available(iOS 15.0, *)
 public struct FormData: Equatable {
-  subscript(fieldType: PrimerInputElementType) -> String { get set }
-  var dictionary: [PrimerInputElementType: String]
+  public init()
+  public init(_ data: [PrimerInputElementType: String])
+  public subscript(fieldType: PrimerInputElementType) -> String { get set }  // "" when unset
+  public var dictionary: [PrimerInputElementType: String] { get }
 }
 ```
 
@@ -462,6 +599,17 @@ public struct PaymentResult: Sendable, Equatable {
   public let amount: Int?
   public let currencyCode: String?
   public let paymentMethodType: String?
+
+  public init(
+    paymentId: String,
+    status: PaymentStatus,
+    token: String? = nil,
+    redirectUrl: String? = nil,
+    errorMessage: String? = nil,
+    amount: Int? = nil,
+    currencyCode: String? = nil,
+    paymentMethodType: String? = nil
+  )
 }
 
 public enum PaymentStatus: Sendable {
@@ -477,8 +625,7 @@ public enum PaymentStatus: Sendable {
 ## Express Checkout Shipping (Apple Pay)
 
 Supply shipping options for the shopper's address while the Apple Pay sheet is open, and commit the
-selection so Primer recomputes the authoritative total. Same handler names and payload shapes as
-Android's `PrimerCheckoutController.onShippingAddressChange` / `onShippingOptionChange`.
+selection so Primer recomputes the authoritative total.
 
 ```swift
 @available(iOS 15.0, *)
@@ -493,12 +640,16 @@ public typealias ShippingOptionChangeHandler =
 public struct PrimerShippingAddressChange: Sendable {
   public let paymentMethodType: String
   public let shippingAddress: PrimerAddress
+
+  public init(paymentMethodType: String, shippingAddress: PrimerAddress)
 }
 
 @available(iOS 15.0, *)
 public struct PrimerShippingOptionChange: Sendable {
   public let paymentMethodType: String
   public let selectedShippingOption: PrimerShippingOption
+
+  public init(paymentMethodType: String, selectedShippingOption: PrimerShippingOption)
 }
 
 @available(iOS 15.0, *)
