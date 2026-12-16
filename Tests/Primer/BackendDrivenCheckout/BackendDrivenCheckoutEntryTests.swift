@@ -113,7 +113,7 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
         XCTAssertNotNil(BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1").headers?["X-Idempotency-Key"])
         XCTAssertNotNil(BackendDrivenCheckoutEndpoint.payWithToken(paymentInstrumentTokenId: "t").headers?["X-Idempotency-Key"])
-        XCTAssertNil(BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1").headers?["X-Idempotency-Key"])
+        XCTAssertNil(BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1", fingerprint: nil).headers?["X-Idempotency-Key"])
         XCTAssertNil(BackendDrivenCheckoutEndpoint.expandClientSession.headers?["X-Idempotency-Key"])
     }
 
@@ -128,10 +128,21 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
     func testPollTargetsTheSetupCreatedByTheCollection() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
         let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
-        let poll = BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1")
+        let poll = BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1", fingerprint: nil)
 
         XCTAssertEqual(poll.path, setup.path + "/setup-1")
         XCTAssertEqual(poll.method, .get)
+    }
+
+    func testPollSendsTheFingerprintAsAQueryParameter() {
+        let poll = BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1", fingerprint: "fp-1")
+
+        XCTAssertEqual(poll.queryParameters, ["fingerprint": "fp-1"])
+        XCTAssertTrue(poll.path.hasSuffix("/payment-method-setups/setup-1"), "The fingerprint stays out of the path, got \(poll.path)")
+    }
+
+    func testPollWithoutAFingerprintSendsNoQueryParameters() {
+        XCTAssertNil(BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1", fingerprint: nil).queryParameters)
     }
 }
 

@@ -17,9 +17,10 @@ final class MockInstructionProvider: ClientInstructionProvider {
         self.instructions = instructions
     }
 
-    var setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
+    var setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend, fingerprint: nil)
 
     private(set) var paidPaymentInstrumentTokenIds: [String] = []
+    private(set) var polledFingerprints: [String?] = []
 
     func fetchPayInstruction() async throws -> ClientInstruction { try next() }
 
@@ -37,8 +38,9 @@ final class MockInstructionProvider: ClientInstructionProvider {
     var setupStateDelayNanoseconds: UInt64 = 0
     private var setupStateIndex = 0
 
-    func fetchSetupState(setupId: String) async throws -> SetupState {
+    func fetchSetupState(setupId: String, fingerprint: String?) async throws -> SetupState {
         fetchCount += 1
+        polledFingerprints.append(fingerprint)
         if setupStateDelayNanoseconds > 0 { try? await Task.sleep(nanoseconds: setupStateDelayNanoseconds) }
         if let error { throw error }
         guard setupStateIndex < setupStates.count else {

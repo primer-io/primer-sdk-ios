@@ -9,6 +9,6 @@ public protocol ClientInstructionProvider {
     func fetchPayInstruction() async throws -> ClientInstruction
     func fetchPayInstruction(paymentInstrumentTokenId: String) async throws -> ClientInstruction
     func fetchSetupFlow() async throws -> SetupFlow
-    func fetchSetupState(setupId: String) async throws -> SetupState
+    func fetchSetupState(setupId: String, fingerprint: String?) async throws -> SetupState
     func fetchNextInstruction() async throws -> ClientInstruction
 }

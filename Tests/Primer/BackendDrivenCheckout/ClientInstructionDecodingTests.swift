@@ -52,6 +52,16 @@ final class SetupStartDecodingTests: XCTestCase {
         XCTAssertEqual(screen, .object(["steps": .array([])]))
     }
 
+    func testAnExecuteStartCarriesItsFingerprint() throws {
+        let json = #"{"id": "setup-1", "instruction": {"type": "EXECUTE", "nextPoll": "INTERVAL", "payload": {"schema": {}, "parameters": {}, "fingerprint": "fp-1"} } }"#
+        XCTAssertEqual(try decode(json).fingerprint, "fp-1")
+    }
+
+    func testAStartWithoutAFingerprintHasNone() throws {
+        let json = #"{"id": "setup-1", "instruction": {"type": "EXECUTE", "nextPoll": "INTERVAL", "payload": {"schema": {}, "parameters": {} } } }"#
+        XCTAssertNil(try decode(json).fingerprint)
+    }
+
     func testACompletedStartCarriesItsToken() throws {
         let flow = try decode(#"{"id": "setup-1", "instruction": {"type": "SETUP_COMPLETE", "payload": {"paymentInstrumentToken": "tok_123"} } }"#)
         guard case let .setupComplete(token) = flow.instruction else { return XCTFail("Expected a completed start") }
@@ -94,6 +104,11 @@ final class ClientInstructionSetupStateResponseDecodingTests: XCTestCase {
         let result = try decode(#"{"id": "setup-1", "instruction": {"type": "EXECUTE", "nextPoll": "SUSPEND", "payload": {"schema": { "steps": [] }, "parameters": {} } } }"#)
         XCTAssertEqual(result.instruction.type, .execute)
         XCTAssertEqual(result.instruction.payload?.schema, .object(["steps": .array([])]))
+    }
+
+    func testDecodesTheFingerprintInAPayload() throws {
+        let result = try decode(#"{"id": "setup-1", "instruction": {"type": "EXECUTE", "nextPoll": "SUSPEND", "payload": {"schema": {}, "parameters": {}, "fingerprint": "fp-1"} } }"#)
+        XCTAssertEqual(result.instruction.payload?.fingerprint, "fp-1")
     }
 
     func testDecodesSetupCompleteWithoutNextPoll() throws {
@@ -164,7 +179,7 @@ private extension SetupStartDecodingTests {
         guard case let .started(started) = try JSONDecoder().decode(SetupStartResponse.self, from: Data(json.utf8)) else {
             throw NotStarted()
         }
-        return try started.toSetupFlow(defaultPollDelayMilliseconds: 0)
+        return try started.toSetupFlow(defaultPollDelayMilliseconds: 0, fingerprint: started.instruction.payload?.fingerprint)
     }
 }
 
