@@ -1,6 +1,8 @@
 # Conventions
 
-The rules for this repository are in `.claude/rules/`. Each rule is one short line with an ID, written so that a reviewer can check it in a diff. This folder holds what does not belong in a rule line: the reason for each rule, examples, and guidance that is a preference and not a rule.
+The rules for this repository are in `.claude/rules/`. Each rule is one short line with an ID, written so that a reviewer can check it in a diff. This folder holds what does not belong in a rule line: the reason for each rule, and examples.
+
+A rule file can end with a Preferences section. It holds conventions from code review that need judgment. Follow them when you write or change code. A reviewer may ask for them. They have no ID, and no automated gate depends on them.
 
 Rules apply to code that a change adds or edits. Code that a change does not touch stays as it is.
 
@@ -18,7 +20,9 @@ Rules apply to code that a change adds or edits. Code that a change does not tou
 | AX | `.claude/rules/accessibility.md` | CheckoutComponents sources |
 | W | `.claude/rules/rule-authoring.md` | the rule files, these pages and `CLAUDE.md` |
 
-An ID is the prefix plus a number, for example `S7`. A number that is missing from a file was never used. An ID is never given to a second rule.
+Each rule file has a page with the same file name in this folder, for example `Docs/Conventions/swift.md`. The page gives the reason for each rule under a heading that starts with the rule's ID.
+
+An ID is the prefix plus a number, for example `S7`. An ID is never given to a second rule.
 
 ## Tooling-owned conventions
 
