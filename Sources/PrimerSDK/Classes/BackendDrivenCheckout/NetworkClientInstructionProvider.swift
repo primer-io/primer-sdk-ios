@@ -55,6 +55,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
                 instruction: try response.toSetupInstruction(),
                 nextPoll: response.instruction.nextPoll ?? .suspend,
                 pollDelayMilliseconds: response.instruction.pollDelayMilliseconds ?? Self.defaultPollDelayMilliseconds,
+                parameters: response.instruction.payload?.parameters,
                 fingerprint: response.instruction.payload?.fingerprint
             )
         }

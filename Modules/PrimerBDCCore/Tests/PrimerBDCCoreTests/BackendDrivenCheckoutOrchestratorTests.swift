@@ -413,6 +413,74 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
         XCTAssertEqual(mock.startCallCount, 2)
     }
 
+    func testAScreenFromAPollStartsWithItsOwnParameters() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(
+            instruction: .execute(screen: .object(["id": .string("a")])),
+            parameters: .object(["step": .string("first")]),
+            setupId: "setup-1",
+            nextPoll: .interval,
+            fingerprint: nil
+        )
+        provider.setupStates = [
+            SetupState(
+                instruction: .execute(screen: .object(["id": .string("b")])),
+                nextPoll: .interval,
+                parameters: .object(["step": .string("second")])
+            ),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 2
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(mock.startedInitialStates.map(step), ["first", "second"])
+    }
+
+    func testTheSameScreenWithNewParametersStartsAgain() async throws {
+        let screen: CodableValue = .object(["id": .string("a")])
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(
+            instruction: .execute(screen: screen),
+            parameters: .object(["step": .string("first")]),
+            setupId: "setup-1",
+            nextPoll: .interval,
+            fingerprint: nil
+        )
+        provider.setupStates = [
+            SetupState(instruction: .execute(screen: screen), nextPoll: .interval, parameters: .object(["step": .string("second")])),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 2
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(mock.startedInitialStates.map(step), ["first", "second"])
+    }
+
+    func testTheSameScreenWithTheSameParametersIsNotStartedAgain() async throws {
+        let screen: CodableValue = .object(["id": .string("a")])
+        let parameters: CodableValue = .object(["step": .string("first")])
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: screen), parameters: parameters, setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
+        provider.setupStates = [
+            SetupState(instruction: .execute(screen: screen), nextPoll: .interval, parameters: parameters),
+            SetupState(instruction: .execute(screen: screen), nextPoll: .interval),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 3
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(mock.startCallCount, 1)
+    }
+
     func testPayingHoldsTheShopper() async throws {
         let mock = MockStepOrchestrator()
 
@@ -527,4 +595,9 @@ private extension BackendDrivenCheckoutOrchestratorTests {
     enum Error: Swift.Error {
         case failed
     }
+}
+
+private func step(_ initialState: CodableValue) -> String? {
+    guard case let .object(state) = initialState, case let .string(step)? = state["step"] else { return nil }
+    return step
 }
