@@ -93,6 +93,12 @@ final class PrimerAPIConfigurationModule: PrimerAPIConfigurationModuleProtocol, 
         Task { @MainActor in BDCEngineProvider.shared.reset() }
     }
 
+    /// Resets only while `clientToken` is still in use, so a session started since survives.
+    static func resetSession(ifClientToken clientToken: String?) {
+        guard let clientToken, AppState.current.clientToken == clientToken else { return }
+        resetSession()
+    }
+
     func setupSession(
         forClientToken clientToken: String,
         requestDisplayMetadata: Bool = true,
