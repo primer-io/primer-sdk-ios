@@ -23,26 +23,23 @@ final class CheckoutClientTokenLifetimeTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_cleanup_clearsTheCheckoutsClientToken() async {
+    func test_cleanup_clearsTheCheckoutsClientToken() {
         makeInitializer().cleanup()
 
-        await waitUntil { AppState.current.clientToken == nil }
         XCTAssertNil(AppState.current.clientToken)
     }
 
-    func test_cleanup_duringAPayment_keepsTheClientToken() async throws {
+    func test_cleanup_duringAPayment_keepsTheClientToken() {
         makeInitializer().cleanup(keepingClientToken: true)
-        try await Task.sleep(nanoseconds: 300_000_000)
 
         XCTAssertEqual(AppState.current.clientToken, clientToken)
     }
 
-    func test_cleanup_keepsAClientTokenAnotherCheckoutSet() async throws {
+    func test_cleanup_keepsAClientTokenAnotherCheckoutSet() {
         let otherToken = MockAppState.mockClientTokenWithRedirect
         AppState.current.clientToken = otherToken
 
         makeInitializer().cleanup()
-        try await Task.sleep(nanoseconds: 300_000_000)
 
         XCTAssertEqual(AppState.current.clientToken, otherToken)
     }
@@ -54,11 +51,5 @@ final class CheckoutClientTokenLifetimeTests: XCTestCase {
             navigator: CheckoutNavigator(),
             presentationContext: .fromPaymentSelection
         )
-    }
-
-    private func waitUntil(_ condition: @escaping () -> Bool) async {
-        for _ in 0..<50 where !condition() {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
     }
 }
