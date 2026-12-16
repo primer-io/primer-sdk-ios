@@ -94,9 +94,14 @@ final class CheckoutSDKInitializer {
     try await initializeAPIConfiguration()
   }
 
-  func cleanup() {
+  /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it.
+  func cleanup(keepingClientToken: Bool = false) {
+    let clientToken = clientToken
     Task {
       await DIContainer.clearContainer()
+      guard !keepingClientToken else { return }
+      try? await Analytics.Service.flush()
+      PrimerAPIConfigurationModule.resetSession(ifClientToken: clientToken)
     }
   }
 
