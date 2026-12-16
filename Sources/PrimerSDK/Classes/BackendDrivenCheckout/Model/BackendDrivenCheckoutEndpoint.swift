@@ -14,7 +14,7 @@ enum BackendDrivenCheckoutEndpoint {
     case pay(paymentMethod: PrimerPaymentMethod)
     case payWithToken(paymentInstrumentTokenId: String)
     case setup(paymentMethod: PrimerPaymentMethod, idempotencyKey: String)
-    case pollSetup(setupId: String)
+    case pollSetup(setupId: String, fingerprint: String?)
     case expandClientSession
 }
 
@@ -31,7 +31,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
         case let .manifest(environment):"state-processor/v0/manifests/\(environment.rawValue.lowercased()).json"
         case .pay, .payWithToken: "client-session/\(PrimerAPIConfigurationModule.clientSessionId):pay"
         case .setup: "/payment-method-setups"
-        case let .pollSetup(setupId): "/payment-method-setups/\(setupId)"
+        case let .pollSetup(setupId, _): "/payment-method-setups/\(setupId)"
         case .expandClientSession: "client-session/\(PrimerAPIConfigurationModule.clientSessionId)"
         }
     }
@@ -53,7 +53,8 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     
     var queryParameters: [String : String]? {
         switch self {
-        case .manifest, .pay, .payWithToken, .setup, .pollSetup: nil
+        case .manifest, .pay, .payWithToken, .setup: nil
+        case let .pollSetup(_, fingerprint): fingerprint.map { ["fingerprint": $0] }
         case .expandClientSession: ["expand" : "clientInstruction"]
         }
     }

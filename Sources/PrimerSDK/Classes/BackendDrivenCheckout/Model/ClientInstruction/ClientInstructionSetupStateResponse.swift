@@ -27,6 +27,7 @@ struct ClientInstructionSetupStateResponse: Decodable {
         let schema: CodableValue?
         let parameters: CodableValue?
         let paymentInstrumentToken: PaymentInstrumentToken?
+        let fingerprint: String?
     }
 
     struct PaymentInstrumentToken: Decodable {

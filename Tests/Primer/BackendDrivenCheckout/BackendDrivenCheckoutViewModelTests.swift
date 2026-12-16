@@ -369,13 +369,13 @@ final class MockBDCInstructionProvider: ClientInstructionProvider {
         return try next()
     }
 
-    func fetchSetupState(setupId: String) async throws -> SetupState {
+    func fetchSetupState(setupId: String, fingerprint: String?) async throws -> SetupState {
         SetupState(instruction: setupCompleteToken.map { .setupComplete(token: $0) } ?? .wait, nextPoll: .suspend)
     }
 
     func fetchSetupFlow() async throws -> SetupFlow {
         setupFlowFetches += 1
-        return SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
+        return SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend, fingerprint: nil)
     }
     func fetchNextInstruction() async throws -> ClientInstruction { try next() }
     

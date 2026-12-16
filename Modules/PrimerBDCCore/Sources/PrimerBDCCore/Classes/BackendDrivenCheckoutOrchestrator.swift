@@ -116,6 +116,7 @@ public final class BackendDrivenCheckoutOrchestrator {
         let initialState = try object.casted(to: CodableValue.self)
 
         var screen: CodableValue?
+        var fingerprint = flow.fingerprint
         var state = SetupState(instruction: flow.instruction, nextPoll: flow.nextPoll, pollDelayMilliseconds: flow.pollDelayMilliseconds)
         while true {
             switch state.instruction {
@@ -131,7 +132,11 @@ public final class BackendDrivenCheckoutOrchestrator {
             }
             try Task.checkCancellation()
             try await stepOrchestrator.waitToPoll(milliseconds: pollWait(state.nextPoll, delay: state.pollDelayMilliseconds))
-            state = try await abandoningOnCancel { try await instructionProvider.fetchSetupState(setupId: flow.setupId) }
+            let sentFingerprint = fingerprint
+            state = try await abandoningOnCancel {
+                try await instructionProvider.fetchSetupState(setupId: flow.setupId, fingerprint: sentFingerprint)
+            }
+            fingerprint = state.fingerprint ?? fingerprint
         }
     }
 

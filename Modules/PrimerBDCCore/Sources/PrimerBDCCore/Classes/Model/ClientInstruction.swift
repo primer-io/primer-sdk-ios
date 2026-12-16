@@ -54,11 +54,13 @@ public struct SetupState {
     public let instruction: SetupInstruction
     public let nextPoll: NextPoll
     public let pollDelayMilliseconds: Int
+    public let fingerprint: String?
 
-    public init(instruction: SetupInstruction, nextPoll: NextPoll, pollDelayMilliseconds: Int = 0) {
+    public init(instruction: SetupInstruction, nextPoll: NextPoll, pollDelayMilliseconds: Int = 0, fingerprint: String? = nil) {
         self.instruction = instruction
         self.nextPoll = nextPoll
         self.pollDelayMilliseconds = pollDelayMilliseconds
+        self.fingerprint = fingerprint
     }
 }
 
@@ -75,19 +77,22 @@ public struct SetupFlow {
     public let setupId: String
     public let nextPoll: NextPoll
     public let pollDelayMilliseconds: Int
+    public let fingerprint: String?
 
     public init(
         instruction: SetupInstruction,
         parameters: CodableValue,
         setupId: String,
         nextPoll: NextPoll,
-        pollDelayMilliseconds: Int = 0
+        pollDelayMilliseconds: Int = 0,
+        fingerprint: String?
     ) {
         self.instruction = instruction
         self.parameters = parameters
         self.setupId = setupId
         self.nextPoll = nextPoll
         self.pollDelayMilliseconds = pollDelayMilliseconds
+        self.fingerprint = fingerprint
     }
 }
 

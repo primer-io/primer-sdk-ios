@@ -35,12 +35,12 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
         case let .ended(ended):
             throw SetupEnded(reason: ended.reason)
         case let .started(response):
-            return try response.toSetupFlow(defaultPollDelayMilliseconds: Self.defaultPollDelayMilliseconds)
+            return try response.toSetupFlow(defaultPollDelayMilliseconds: Self.defaultPollDelayMilliseconds, fingerprint: response.instruction.payload?.fingerprint)
         }
     }
 
-    func fetchSetupState(setupId: String) async throws -> SetupState {
-        let endpoint: BackendDrivenCheckoutEndpoint = .pollSetup(setupId: setupId)
+    func fetchSetupState(setupId: String, fingerprint: String?) async throws -> SetupState {
+        let endpoint: BackendDrivenCheckoutEndpoint = .pollSetup(setupId: setupId, fingerprint: fingerprint)
         let response: SetupStateResponse
         do {
             response = try await request(endpoint, attempts: Self.pollAttempts)
@@ -54,7 +54,8 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
             return SetupState(
                 instruction: try response.toSetupInstruction(),
                 nextPoll: response.instruction.nextPoll ?? .suspend,
-                pollDelayMilliseconds: response.instruction.pollDelayMilliseconds ?? Self.defaultPollDelayMilliseconds
+                pollDelayMilliseconds: response.instruction.pollDelayMilliseconds ?? Self.defaultPollDelayMilliseconds,
+                fingerprint: response.instruction.payload?.fingerprint
             )
         }
     }
@@ -121,14 +122,15 @@ private extension PrimerCheckoutDataPayment {
 }
 
 extension ClientInstructionSetupStateResponse {
-    func toSetupFlow(defaultPollDelayMilliseconds: Int) throws -> SetupFlow {
+    func toSetupFlow(defaultPollDelayMilliseconds: Int, fingerprint: String?) throws -> SetupFlow {
         if instruction.type == .execute, instruction.payload?.parameters == nil { throw SetupStateError.missingParameters }
         return SetupFlow(
             instruction: try toSetupInstruction(),
             parameters: instruction.payload?.parameters ?? .object([:]),
             setupId: paymentMethodSetupId,
             nextPoll: instruction.nextPoll ?? .suspend,
-            pollDelayMilliseconds: instruction.pollDelayMilliseconds ?? defaultPollDelayMilliseconds
+            pollDelayMilliseconds: instruction.pollDelayMilliseconds ?? defaultPollDelayMilliseconds,
+            fingerprint: fingerprint
         )
     }
 

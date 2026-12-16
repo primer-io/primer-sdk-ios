@@ -150,7 +150,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupPollsUnderIntervalUntilComplete() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [
             SetupState(instruction: .wait, nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -167,7 +167,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupReturnsTheTokenWhenComplete() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval)]
         let mock = MockStepOrchestrator()
         mock.pollWakes = 1
@@ -178,9 +178,83 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
         XCTAssertEqual(token, "token")
     }
 
+    func testEveryPollSendsTheFingerprintTheStartReturned() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(
+            instruction: .execute(screen: .object([:])),
+            parameters: .object([:]),
+            setupId: "setup-1",
+            nextPoll: .interval,
+            fingerprint: "fp-1"
+        )
+        provider.setupStates = [
+            SetupState(instruction: .wait, nextPoll: .interval),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 2
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(provider.polledFingerprints, ["fp-1", "fp-1"])
+    }
+
+    func testAPollThatReturnsANewScreenChangesTheFingerprintSent() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(
+            instruction: .execute(screen: .object(["id": .string("a")])),
+            parameters: .object([:]),
+            setupId: "setup-1",
+            nextPoll: .interval,
+            fingerprint: "fp-1"
+        )
+        provider.setupStates = [
+            SetupState(instruction: .execute(screen: .object(["id": .string("b")])), nextPoll: .interval, fingerprint: "fp-2"),
+            SetupState(instruction: .wait, nextPoll: .interval),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 3
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(provider.polledFingerprints, ["fp-1", "fp-2", "fp-2"])
+    }
+
+    func testAStartThatWaitsSendsTheFingerprintOfTheFirstScreenAPollReturns() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .wait, parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
+        provider.setupStates = [
+            SetupState(instruction: .execute(screen: .object([:])), nextPoll: .interval, fingerprint: "fp-1"),
+            SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
+        ]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 2
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(provider.polledFingerprints, [nil, "fp-1"])
+    }
+
+    func testAStartWithoutAFingerprintPollsWithoutOne() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
+        provider.setupStates = [SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval)]
+        let mock = MockStepOrchestrator()
+        mock.pollWakes = 1
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(provider.polledFingerprints, [nil])
+    }
+
     func testAStartThatIsAlreadyCompleteReturnsItsTokenWithoutRunningAScreen() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .setupComplete(token: "token"), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend)
+        provider.setupFlow = SetupFlow(instruction: .setupComplete(token: "token"), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend, fingerprint: nil)
         let mock = MockStepOrchestrator()
 
         let token = try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
@@ -193,7 +267,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testAStartThatWaitsRunsTheScreenAPollSendsLater() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .wait, parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .wait, parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [
             SetupState(instruction: .execute(screen: .object([:])), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -210,7 +284,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStartsAgainWhenItEndsAtTheDeadline() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [
             SetupState(instruction: .ended(reason: .deadline), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -228,7 +302,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStartsAgainWhenItIsOutdated() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [
             SetupState(instruction: .ended(reason: .outdated), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
@@ -245,7 +319,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupKeepsAnIdenticalScreenOnScreen() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object(["id": .string("a")])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object(["id": .string("a")])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [
             SetupState(instruction: .execute(screen: .object(["id": .string("a")])), nextPoll: .interval),
             SetupState(instruction: .execute(screen: .object(["id": .string("b")])), nextPoll: .interval),
@@ -262,7 +336,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupFailsWithTheReasonWhenItEnds() async {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [SetupState(instruction: .ended(reason: .failed), nextPoll: .interval)]
         let mock = MockStepOrchestrator()
         mock.pollWakes = 1
@@ -281,7 +355,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStopsStartingAgainAfterRepeatedDeadlines() async {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = Array(repeating: SetupState(instruction: .ended(reason: .deadline), nextPoll: .interval), count: 3)
         let mock = MockStepOrchestrator()
         mock.pollWakes = 3
@@ -310,7 +384,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testSetupStartsANewScreenOnExecute() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [
             SetupState(instruction: .execute(screen: .object(["id": .string("next")])), nextPoll: .interval),
             SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval),
