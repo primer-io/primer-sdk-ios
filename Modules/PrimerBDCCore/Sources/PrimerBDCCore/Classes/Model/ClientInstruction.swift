@@ -54,12 +54,20 @@ public struct SetupState {
     public let instruction: SetupInstruction
     public let nextPoll: NextPoll
     public let pollDelayMilliseconds: Int
+    public let parameters: CodableValue?
     public let fingerprint: String?
 
-    public init(instruction: SetupInstruction, nextPoll: NextPoll, pollDelayMilliseconds: Int = 0, fingerprint: String? = nil) {
+    public init(
+        instruction: SetupInstruction,
+        nextPoll: NextPoll,
+        pollDelayMilliseconds: Int = 0,
+        parameters: CodableValue? = nil,
+        fingerprint: String? = nil
+    ) {
         self.instruction = instruction
         self.nextPoll = nextPoll
         self.pollDelayMilliseconds = pollDelayMilliseconds
+        self.parameters = parameters
         self.fingerprint = fingerprint
     }
 }
