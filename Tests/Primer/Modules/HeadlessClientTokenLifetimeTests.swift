@@ -41,6 +41,16 @@ final class HeadlessClientTokenLifetimeTests: XCTestCase {
         XCTAssertNotNil(AppState.current.apiConfiguration)
     }
 
+    func test_completedPayment_onTheCallbackPath_clearsTheClientToken() {
+        let completed = expectation(description: "Checkout completed")
+        delegate.onComplete = { completed.fulfill() }
+
+        PrimerDelegateProxy.primerDidCompleteCheckoutWithData(PrimerCheckoutData(payment: nil))
+
+        wait(for: [completed], timeout: 2)
+        XCTAssertNil(AppState.current.clientToken)
+    }
+
     @MainActor
     func test_failedPayment_keepsTheClientTokenForARetry() async {
         _ = await PrimerDelegateProxy.primerDidFailWithError(PrimerError.unknown(), data: nil)

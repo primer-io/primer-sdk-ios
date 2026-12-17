@@ -204,22 +204,7 @@ final class PrimerDelegateProxy: LogReporter {
     static func primerDidCompleteCheckoutWithData(_ data: PrimerCheckoutData) {
         DispatchQueue.main.async {
             if PrimerInternal.shared.sdkIntegrationType == .headless {
-                // The paid session is over, so its client token goes. A failed payment keeps it for a retry.
-                AppState.current.clientToken = nil
-                PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
-
-                if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
-                   PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData != nil {
-                    let timingEndEvent = Analytics.Event.timer(
-                        momentType: .start,
-                        id: timingEventId
-                    )
-
-                    Analytics.Service.fire(events: [timingEndEvent])
-                }
-
-                PrimerUIManager.dismissPrimerUI(animated: true)
-
+                completeHeadlessCheckout(data)
             } else if PrimerInternal.shared.sdkIntegrationType == .dropIn {
                 Primer.shared.delegate?.primerDidCompleteCheckoutWithData(data)
             }
@@ -229,24 +214,23 @@ final class PrimerDelegateProxy: LogReporter {
     @MainActor
     static func primerDidCompleteCheckoutWithData(_ data: PrimerCheckoutData) async {
         if PrimerInternal.shared.sdkIntegrationType == .headless {
-            AppState.current.clientToken = nil
-            PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
-
-            if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
-               PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData != nil {
-                let timingEndEvent = Analytics.Event.timer(
-                    momentType: .start,
-                    id: timingEventId
-                )
-
-                Analytics.Service.fire(events: [timingEndEvent])
-            }
-
-            PrimerUIManager.dismissPrimerUI(animated: true)
-
+            completeHeadlessCheckout(data)
         } else if PrimerInternal.shared.sdkIntegrationType == .dropIn {
             Primer.shared.delegate?.primerDidCompleteCheckoutWithData(data)
         }
+    }
+
+    private static func completeHeadlessCheckout(_ data: PrimerCheckoutData) {
+        // The paid session is over, so its client token goes. A failed payment keeps it for a retry.
+        AppState.current.clientToken = nil
+        PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
+
+        if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
+           PrimerHeadlessUniversalCheckout.current.delegate != nil {
+            Analytics.Service.fire(events: [Analytics.Event.timer(momentType: .start, id: timingEventId)])
+        }
+
+        PrimerUIManager.dismissPrimerUI(animated: true)
     }
 
     static func primerDidEnterResumePendingWithPaymentAdditionalInfo(_ additionalInfo: PrimerCheckoutAdditionalInfo?) {
