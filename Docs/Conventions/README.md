@@ -33,7 +33,6 @@ A tool already enforces these, so they have no rule line. The tool config is the
 | No `return` in a single-expression body | SwiftFormat `redundantReturn` |
 | `isEmpty` instead of comparing `count` with zero | SwiftFormat `isEmpty` |
 | No `internal` keyword | SwiftFormat `redundantInternal` |
-| Pull request title starts with a Conventional Commits type | Danger, fails the pull request |
 
 The SwiftFormat rules are listed in `BuildTools/.swiftformat`. The SwiftLint rules are in `Debug App/.swiftlint.yml`. The Danger checks are in `Dangerfile.swift`.
 
