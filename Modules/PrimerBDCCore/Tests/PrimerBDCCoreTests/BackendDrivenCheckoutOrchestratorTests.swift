@@ -398,6 +398,35 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
         XCTAssertEqual(mock.startCallCount, 2)
     }
 
+    func testPayingHoldsTheShopper() async throws {
+        let mock = MockStepOrchestrator()
+
+        try await run(mock: mock, instructions: [.end(outcome: .complete, payment: nil)])
+
+        XCTAssertEqual(mock.holdShopperCallCount, 1)
+    }
+
+    func testPayingWithATokenHoldsTheShopper() async throws {
+        let mock = MockStepOrchestrator()
+        let provider = MockInstructionProvider([.end(outcome: .complete, payment: payment)])
+
+        _ = try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .pay(paymentInstrumentTokenId: "token", pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(mock.holdShopperCallCount, 1)
+    }
+
+    func testASetupDoesNotHoldTheShopper() async throws {
+        let provider = MockInstructionProvider([])
+        provider.setupFlow = SetupFlow(instruction: .setupComplete(token: "token"), parameters: .object([:]), setupId: "setup-1", nextPoll: .suspend, fingerprint: nil)
+        let mock = MockStepOrchestrator()
+
+        try await BackendDrivenCheckoutOrchestrator(stepOrchestrator: mock)
+            .runSetup(pciUrl: nil, coreUrl: nil, instructionProvider: provider)
+
+        XCTAssertEqual(mock.holdShopperCallCount, 0)
+    }
+
     func testExecuteErrorPropagates() async {
         let mock = MockStepOrchestrator()
         mock.startError = Error.failed

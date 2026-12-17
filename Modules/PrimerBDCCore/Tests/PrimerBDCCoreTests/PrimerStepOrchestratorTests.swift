@@ -129,6 +129,56 @@ final class PrimerStepOrchestratorTests: XCTestCase {
         XCTAssertEqual(engine.handledEvents, [])
     }
 
+    func testLeavingIsRefusedWhileThePaymentIsCreated() async throws {
+        let engine = MockBDCEngine()
+        engine.startResult = ["kind": "awaitInput", "state": [:]]
+        let sut = PrimerStepOrchestrator(engine: engine, context: stubContext, registry: PrimerStepResolverRegistry())
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+
+        sut.holdShopper()
+        let left = await sut.leave()
+
+        XCTAssertFalse(left)
+        XCTAssertEqual(engine.handledEvents, [])
+    }
+
+    func testLeavingIsRefusedOnceAFlowHasFinished() async throws {
+        let sut = makeSUT(startResult: terminal("success"))
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+
+        let left = await sut.leave()
+
+        XCTAssertFalse(left)
+    }
+
+    func testAScreenThatWaitsForTheShopperLetsThemLeaveAgain() async throws {
+        let engine = MockBDCEngine()
+        engine.startResult = [
+            "kind": "awaitInput",
+            "state": [:],
+            "layers": [["stepId": "top", "processedUI": ["type": "Text"]]]
+        ]
+        let sut = PrimerStepOrchestrator(engine: engine, context: stubContext, registry: PrimerStepResolverRegistry())
+
+        sut.holdShopper()
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+        let left = await sut.leave()
+
+        XCTAssertTrue(left)
+    }
+
+    func testAStepThatShowsNothingKeepsHoldingTheShopper() async throws {
+        let engine = MockBDCEngine()
+        engine.startResult = ["kind": "awaitInput", "state": [:]]
+        let sut = PrimerStepOrchestrator(engine: engine, context: stubContext, registry: PrimerStepResolverRegistry())
+
+        sut.holdShopper()
+        try await sut.start(rawSchema: "{}", initialState: .object([:]))
+        let left = await sut.leave()
+
+        XCTAssertFalse(left)
+    }
+
     func testLeavingBeforeAFlowStartsSendsNoEvent() async {
         let engine = MockBDCEngine()
         let sut = PrimerStepOrchestrator(engine: engine, context: stubContext, registry: PrimerStepResolverRegistry())

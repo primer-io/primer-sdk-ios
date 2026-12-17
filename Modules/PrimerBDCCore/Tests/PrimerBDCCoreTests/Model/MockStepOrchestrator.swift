@@ -15,6 +15,7 @@ final class MockStepOrchestrator: StepOrchestrating {
     var startedInitialStates: [CodableValue] = []
     var pollWakes = 0
     private(set) var pollWaits: [Int] = []
+    private(set) var holdShopperCallCount = 0
 
     func start(rawSchema: String, initialState: CodableValue) async throws {
         startCallCount += 1
@@ -25,6 +26,10 @@ final class MockStepOrchestrator: StepOrchestrating {
     func applyEvent(_ value: PrimerFoundation.CodableValue) async throws {}
 
     func leave() async -> Bool { true }
+
+    func holdShopper() {
+        holdShopperCallCount += 1
+    }
 
     func waitToPoll(milliseconds: Int) async throws {
         pollWaits.append(milliseconds)

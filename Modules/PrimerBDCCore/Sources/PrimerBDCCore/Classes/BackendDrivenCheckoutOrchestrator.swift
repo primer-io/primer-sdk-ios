@@ -47,6 +47,7 @@ public final class BackendDrivenCheckoutOrchestrator {
         coreUrl: String?,
         instructionProvider: ClientInstructionProvider
     ) async throws -> CheckoutResult {
+        stepOrchestrator.holdShopper()
         let instruction = try await abandoningOnCancel { try await instructionProvider.fetchPayInstruction() }
         return try await follow(instruction, pciUrl: pciUrl, coreUrl: coreUrl, instructionProvider: instructionProvider)
     }
@@ -57,6 +58,7 @@ public final class BackendDrivenCheckoutOrchestrator {
         coreUrl: String?,
         instructionProvider: ClientInstructionProvider
     ) async throws -> CheckoutResult {
+        stepOrchestrator.holdShopper()
         let instruction = try await abandoningOnCancel {
             try await instructionProvider.fetchPayInstruction(paymentInstrumentTokenId: paymentInstrumentTokenId)
         }
