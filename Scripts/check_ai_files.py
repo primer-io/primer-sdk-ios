@@ -9,7 +9,8 @@ Checks:
   paths     A repo path in inline code must exist. A path is a token whose first
             segment is a top-level entry of the repo, or a bare file name with a known
             extension. Tokens with placeholders (<x>, {x}, $x) and fenced code blocks
-            are not read. A path with * must match a file.
+            are not read. A path with * must match a file. An existing file followed
+            by arguments, as in a command, passes.
   imports   An @file import in a CLAUDE.md must exist.
   globs     Every glob under paths: in a rule file must match a file.
   ids       Every list item in a rule file is "- **ID** text". An ID is letters plus a
@@ -127,6 +128,12 @@ def frontmatter_globs(text):
     return globs
 
 
+def file_with_arguments(repo, token):
+    """True for a command such as `Scripts/x.py --flag`: an existing file, then arguments."""
+    words = token.split(" ")
+    return any(os.path.normpath(" ".join(words[:i])) in repo.files for i in range(1, len(words)))
+
+
 def path_problem(repo, token, holder):
     """Return a message when the token claims a repo path that does not exist."""
     if NOT_A_PATH & set(token) or token.startswith("-") or token.startswith("@"):
@@ -144,7 +151,7 @@ def path_problem(repo, token, holder):
         return None if repo.glob(pattern) else "no file matches `%s`" % token
     if "/" in token:
         if first in repo.top:
-            return None if repo.exists(token) else "path `%s` does not exist" % token
+            return None if repo.exists(token) or file_with_arguments(repo, token) else "path `%s` does not exist" % token
         if repo.exists(os.path.join(here, token)):
             return None
         return "path `%s` does not exist" % token if extension in EXTENSIONS else None
@@ -309,7 +316,7 @@ def self_test():
         git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message)
 
     good = {
-        "CLAUDE.md": "See @Makefile.md and `Sources/a.swift`. Follow rule S1.\n",
+        "CLAUDE.md": "See @Makefile.md and `Sources/a.swift`. Run `Sources/a.swift --check`. Follow rule S1.\n",
         "Makefile.md": "x\n",
         "Sources/a.swift": "x\n",
         ".claude/rules/swift.md": "---\npaths:\n  - \"Sources/**/*.swift\"\n---\n\n# Swift\n\n- **S1** Keep `Sources/a.swift` short.\n"
@@ -319,6 +326,8 @@ def self_test():
     }
     cases = [
         ("dead path", {"CLAUDE.md": "See `Sources/missing.swift`.\n"}, "does not exist"),
+        ("dead path with a space", {"CLAUDE.md": "See `Sources/no dir/a.swift`.\n"}, "does not exist"),
+        ("dead command path", {"CLAUDE.md": "Run `Sources/missing.swift --check`.\n"}, "does not exist"),
         ("dead import", {"CLAUDE.md": "See @Missing.md for more.\n"}, "import @Missing.md"),
         ("dead glob", {".claude/rules/swift.md": "---\npaths:\n  - \"Nope/**\"\n---\n- **S1** Keep `Sources/a.swift` short.\n"}, "matches no file"),
         ("repeated ID", {".claude/rules/swift.md": "- **S1** One.\n- **S1** Two.\n"}, "repeats"),
