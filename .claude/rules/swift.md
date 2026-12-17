@@ -28,7 +28,7 @@ Also write these from the start: `if let value` shorthand, no `return` in a sing
 
 Conventions from code review that need judgment. Follow them when you write or change code. A reviewer may ask for them. No automated gate depends on them.
 
-- Do not wrap an accessible property in a convenience method; let callers access it directly.
+- Do not wrap a computed or nested property that callers can already read in a convenience method; let callers access it directly.
 - Make an existing class `final` when you edit it and it is not designed for subclassing.
 - In a `Task` closure, capture `[self]` instead of writing `self.` on every member, and use `[weak self]` only when there is a retain cycle risk.
 - Use an implicit member expression when the type is inferrable: `.center`, `.degrees(180)` or `.primary`, not the full type name.
