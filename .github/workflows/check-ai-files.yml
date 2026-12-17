@@ -27,7 +27,7 @@ jobs:
       - name: Prove that the check can fail
         run: python3 Scripts/check_ai_files.py --self-test
       # The shared files change on the default branch first. The check compares them
-      # only on a pull request into another branch.
+      # only on a pull request into a branch that .claude/shared-files.txt names.
       - name: Check the AI files
         env:
           BASE_REF: ${{ github.base_ref }}

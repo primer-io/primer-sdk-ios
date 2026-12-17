@@ -24,10 +24,12 @@ Checks:
             the "Retired IDs" table of the README.md in that folder.
   mentions  "rule A2" or "rules G1 to G3" in a CLAUDE.md, a page, a skill or an agent
             must name IDs that exist.
-  shared    With --base-ref and --default-branch, when the two differ: a file named in
-            --shared-list that the change touches must be identical to the copy on
-            origin/<default-branch>. A file the default branch does not have yet is
-            not checked. Change a shared file on the default branch first.
+  shared    Every file named in --shared-list must exist, and the list must name a
+            branch on a "branch:" line. With --base-ref and --default-branch, when the
+            base is that branch: a listed file that the change touches must be
+            identical to the copy on origin/<default-branch>. A file the default
+            branch does not have yet is not checked. Change a shared file on the
+            default branch first.
 
 --self-test builds small broken repos in a temp folder and fails unless each break is
 reported. It proves that the checks can fail.
@@ -264,16 +266,21 @@ def check(root, pages_dir="Docs/Conventions", max_words=45, max_rule_bytes=6000,
             for rule_id in sorted(set(seen) - mine - retired):
                 add(page, seen[rule_id], "heading for %s, which is not a rule of %s" % (rule_id, path))
 
-    if base_ref and default_branch and base_ref != default_branch and shared_list in repo.files:
-        shared = []
+    if shared_list in repo.files:
+        shared, branches, changed = [], set(), set()
         for number, line in enumerate(repo.read(shared_list).split("\n"), 1):
             entry = line.split("#", 1)[0].strip()
-            if entry:
+            if entry.startswith("branch:"):
+                branches.add(entry[len("branch:"):].strip())
+            elif entry:
                 shared.append(entry)
                 if not repo.exists(entry):
                     add(shared_list, number, "shared file `%s` does not exist" % entry)
-        base = git(root, "merge-base", "origin/" + base_ref, "HEAD").strip()
-        changed = set(git(root, "diff", "--name-only", base, "HEAD").split("\n"))
+        if shared and not any(branches):
+            add(shared_list, 1, "no \"branch:\" line names the branch that shares these files")
+        if base_ref and default_branch and base_ref != default_branch and base_ref in branches:
+            base = git(root, "merge-base", "origin/" + base_ref, "HEAD").strip()
+            changed = set(git(root, "diff", "--name-only", base, "HEAD").split("\n"))
         for entry in shared:
             if entry not in changed:
                 continue
@@ -325,6 +332,8 @@ def self_test():
         ("unknown heading", {"Docs/Conventions/swift.md": "### S1: a\n\n### S2: b\n"}, "not a rule"),
         ("unknown mention", {"CLAUDE.md": "Follow rule S7.\n"}, "rule S7 does not exist"),
         ("unknown mention in a skill", {".claude/skills/x/SKILL.md": "Follow rules S1 to S8.\n"}, "rule S8 does not exist"),
+        ("shared list without a branch", {".claude/shared-files.txt": ".claude/rules/swift.md\n"}, "no \"branch:\" line"),
+        ("dead shared file", {".claude/shared-files.txt": "branch: feature\nSources/missing.swift\n"}, "shared file `Sources/missing.swift`"),
     ]
     failures = []
     with tempfile.TemporaryDirectory() as temp:
@@ -343,12 +352,12 @@ def self_test():
                 failures.append("%s: not reported" % name)
         root = os.path.join(temp, "shared")
         files = dict(good)
-        files[".claude/shared-files.txt"] = ".claude/rules/swift.md\n"
+        files[".claude/shared-files.txt"] = "branch: feature\n.claude/rules/swift.md\n"
         make(root, files)
         commit(root, "base")
         base = git(root, "rev-parse", "HEAD").strip()
-        git(root, "update-ref", "refs/remotes/origin/main", base)
-        git(root, "update-ref", "refs/remotes/origin/feature", base)
+        for branch in ("main", "feature", "stacked"):
+            git(root, "update-ref", "refs/remotes/origin/" + branch, base)
         with open(os.path.join(root, ".claude/rules/swift.md"), "a", encoding="utf-8") as handle:
             handle.write("- Prefer tidy files.\n")
         commit(root, "edit a shared file on the feature branch")
@@ -357,9 +366,11 @@ def self_test():
             failures.append("shared file edit: not reported")
         if check(root, base_ref="main", default_branch="main"):
             failures.append("shared guard ran for the default branch")
+        if check(root, base_ref="stacked", default_branch="main"):
+            failures.append("shared guard ran for a branch the list does not name")
     for failure in failures:
         print("self-test: " + failure)
-    print("self-test: %d cases, %d failed" % (len(cases) + 3, len(failures)))
+    print("self-test: %d cases, %d failed" % (len(cases) + 4, len(failures)))
     return 1 if failures else 0
 
 

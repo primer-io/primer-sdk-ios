@@ -1,7 +1,8 @@
-# Files that are identical on the default branch and on the long-lived feature branch.
-# Change them on the default branch first. The regular merge brings the change to the
-# feature branch. Scripts/check_ai_files.py fails a pull request into the feature branch
-# that changes one of them to something else.
+# Files that are identical on the default branch and on the long-lived feature branch
+# named on the "branch:" line. Change them on the default branch first. The regular
+# merge brings the change to the feature branch. Scripts/check_ai_files.py fails a pull
+# request into that branch that changes one of them to something else.
+branch: bn/feature/checkout-components
 .claude/shared-files.txt
 .claude/rules/core.md
 .claude/rules/git.md
