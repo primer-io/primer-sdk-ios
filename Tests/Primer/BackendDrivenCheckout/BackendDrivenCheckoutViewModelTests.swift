@@ -62,16 +62,16 @@ final class BackendDrivenCheckoutViewModelTests: XCTestCase {
         }
     }
     
-    func testVaultedTokenPaysWithoutSetup() {
+    func testVaultedTokenIsExchangedAndPaysWithoutSetup() {
         let provider = MockBDCInstructionProvider([.end(outcome: .complete, payment: payment)])
         let exp = expectation(description: "complete")
         delegate.onDidCompleteCheckoutWithData = { _ in exp.fulfill() }
 
-        let sut = makeSUT(makeInstructionProvider: { _ in provider })
+        let sut = makeSUT(makeInstructionProvider: { _ in provider }, tokenizationService: .exchanging(["tok_1": "tok_once"]))
         Task { await sut.start(paymentInstrumentTokenId: "tok_1") }
 
         wait(for: [exp], timeout: Self.callbackTimeout)
-        XCTAssertEqual(provider.paidWithTokenIds, ["tok_1"])
+        XCTAssertEqual(provider.paidWithTokenIds, ["tok_once"])
         XCTAssertEqual(provider.setupFlowFetches, 0)
     }
 
@@ -249,12 +249,13 @@ private extension BackendDrivenCheckoutViewModelTests {
     func makeSUT(
         instructions: [ClientInstruction] = [],
         makeOrchestrator: BackendDrivenCheckoutViewModel.OrchestratorFactory? = nil,
-        makeInstructionProvider: BackendDrivenCheckoutViewModel.InstructionProviderFactory? = nil
+        makeInstructionProvider: BackendDrivenCheckoutViewModel.InstructionProviderFactory? = nil,
+        tokenizationService: MockTokenizationService = MockTokenizationService()
     ) -> BackendDrivenCheckoutViewModel {
         BackendDrivenCheckoutViewModel(
             config: stubConfig,
             uiManager: uiManager,
-            tokenizationService: MockTokenizationService(),
+            tokenizationService: tokenizationService,
             paymentService: MockCreateResumePaymentService(),
             makeOrchestrator: makeOrchestrator ?? { [mockOrchestrator] _ in
                 BackendDrivenCheckoutOrchestrator(stepOrchestrator: mockOrchestrator!)
@@ -391,5 +392,21 @@ final class MockBDCInstructionProvider: ClientInstructionProvider {
         guard index < instructions.count else { return .wait(delayMilliseconds: 0) }
         defer { index += 1 }
         return instructions[index]
+    }
+}
+
+extension MockTokenizationService {
+    static func exchanging(_ tokens: [String: String?]) -> MockTokenizationService {
+        let service = MockTokenizationService()
+        service.onExchangePaymentMethodToken = { id, _ in
+            guard let token = tokens[id] else { return .failure(PrimerError.unknown()) }
+            return .success(PrimerPaymentMethodTokenData(
+                analyticsId: "analytics", id: id, isVaulted: true, isAlreadyVaulted: true,
+                paymentInstrumentType: .unknown, paymentMethodType: "MOCK_BDC",
+                paymentInstrumentData: nil, threeDSecureAuthentication: nil,
+                token: token, tokenType: .singleUse, vaultData: nil
+            ))
+        }
+        return service
     }
 }
