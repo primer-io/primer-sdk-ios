@@ -326,6 +326,8 @@ private extension BackendDrivenCheckoutViewModelTests {
 final class MockBDCStepOrchestrator: StepOrchestrating {
     var onURLOpen: (() -> Void)?
     var onFlowFinished: (@MainActor () async -> Void)?
+    var onUIRendered: (() -> Void)?
+    var rendersOnStart = false
     var startCallCount = 0
     var startError: Error?
     var pollsReturn = false
@@ -335,6 +337,7 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
     func start(rawSchema: String, initialState: CodableValue) async throws {
         startCallCount += 1
         if let startError { throw startError }
+        if rendersOnStart { onUIRendered?() }
         if finishesFlowOnStart { await onFlowFinished?() }
     }
     

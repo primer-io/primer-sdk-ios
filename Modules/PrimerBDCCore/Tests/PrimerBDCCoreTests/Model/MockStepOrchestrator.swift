@@ -10,6 +10,7 @@
 final class MockStepOrchestrator: StepOrchestrating {
     var onURLOpen: (() -> Void)?
     var onFlowFinished: (@MainActor () async -> Void)?
+    var onUIRendered: (() -> Void)?
     var startCallCount = 0
     var startError: Swift.Error?
     var startedInitialStates: [CodableValue] = []

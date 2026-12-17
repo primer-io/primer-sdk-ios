@@ -87,6 +87,27 @@ final class BDCRemoteLogTests: XCTestCase {
         XCTAssertNil(entry?.userInfo?["error_id"])
     }
 
+    func testAnEndCarriesTheFlowSummary() async {
+        let summary = BDCFlowSummary(
+            durationMilliseconds: 4200, timeToFirstScreenMilliseconds: 900, setupId: "setup_1", paymentId: "pay_1"
+        )
+        await sut.flowEnded(method, outcome: BDCRemoteLog.Outcome.success, error: nil, summary: summary)
+
+        let fields = await service.entries.first?.userInfo
+        XCTAssertEqual(fields?["duration_ms"] as? Int, 4200)
+        XCTAssertEqual(fields?["time_to_first_screen_ms"] as? Int, 900)
+        XCTAssertEqual(fields?["setup_id"] as? String, "setup_1")
+        XCTAssertEqual(fields?["payment_id"] as? String, "pay_1")
+    }
+
+    func testAnEndWithoutASummaryOmitsItsFields() async {
+        await sut.flowEnded(method, outcome: BDCRemoteLog.Outcome.success, error: nil)
+
+        let fields = await service.entries.first?.userInfo
+        XCTAssertNil(fields?["duration_ms"])
+        XCTAssertNil(fields?["setup_id"])
+    }
+
     func testAFailedEndIsAWarningWithTheErrorId() async {
         let error = PrimerError.paymentFailed(
             paymentMethodType: "MOCK_BDC", paymentId: "pay_1", orderId: "ord_1", status: "FAILED", diagnosticsId: "diag_1"

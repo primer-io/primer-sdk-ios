@@ -9,6 +9,13 @@ import Foundation
 @_spi(PrimerInternal) import PrimerCore
 @_spi(PrimerInternal) import PrimerFoundation
 
+struct BDCFlowSummary {
+    var durationMilliseconds: Int?
+    var timeToFirstScreenMilliseconds: Int?
+    var setupId: String?
+    var paymentId: String?
+}
+
 struct BDCRemoteLog {
     enum Event {
         static let flowStarted = "bdc-flow-started"
@@ -37,8 +44,17 @@ struct BDCRemoteLog {
         )
     }
 
-    func flowEnded(_ config: PrimerPaymentMethod, outcome: String, error: PrimerErrorProtocol?) async {
+    func flowEnded(
+        _ config: PrimerPaymentMethod,
+        outcome: String,
+        error: PrimerErrorProtocol?,
+        summary: BDCFlowSummary = BDCFlowSummary()
+    ) async {
         var fields = fields(for: config, ["outcome": outcome])
+        fields["duration_ms"] = summary.durationMilliseconds
+        fields["time_to_first_screen_ms"] = summary.timeToFirstScreenMilliseconds
+        fields["setup_id"] = summary.setupId
+        fields["payment_id"] = summary.paymentId
         if let error {
             fields["error_id"] = error.errorId
             fields["diagnostics_id"] = error.diagnosticsId
