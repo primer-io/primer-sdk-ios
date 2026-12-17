@@ -39,7 +39,6 @@ A tool already enforces these, so they have no rule line. The tool config is the
 | No repeated import | SwiftFormat `duplicateImports` |
 | Format of accessibility identifiers | unit test `AccessibilityIdentifiersContractTests` |
 | Every `DemoKey` case backs exactly one demo | Danger, fails the pull request |
-| Pull request title starts with a Conventional Commits type | Danger, fails the pull request |
 
 The SwiftFormat rules are listed in `BuildTools/.swiftformat`. The SwiftLint rules are in `Debug App/.swiftlint.yml`. The Danger checks are in `Dangerfile.swift`.
 
