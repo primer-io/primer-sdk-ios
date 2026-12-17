@@ -94,7 +94,12 @@ final class CheckoutSDKInitializer {
     try await initializeAPIConfiguration()
   }
 
-  func cleanup() {
+  /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it.
+  func cleanup(keepingClientToken: Bool = false) {
+    // Only this checkout's token goes, so a checkout started since keeps its own.
+    if !keepingClientToken, AppState.current.clientToken == clientToken {
+      PrimerAPIConfigurationModule.resetSession()
+    }
     Task {
       await DIContainer.clearContainer()
     }

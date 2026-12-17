@@ -64,6 +64,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   var currentNavigationState: CheckoutNavigationState { navigationState }
 
+  var isProcessingPayment: Bool {
+    if case .processing = navigationState { return true }
+    return false
+  }
+
   var navigationStateStream: AsyncStream<CheckoutNavigationState> {
     AsyncStream { continuation in
       let task = Task { [self] in

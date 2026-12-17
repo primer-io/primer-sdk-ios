@@ -204,6 +204,8 @@ final class PrimerDelegateProxy: LogReporter {
     static func primerDidCompleteCheckoutWithData(_ data: PrimerCheckoutData) {
         DispatchQueue.main.async {
             if PrimerInternal.shared.sdkIntegrationType == .headless {
+                // The paid session is over, so its client token goes. A failed payment keeps it for a retry.
+                AppState.current.clientToken = nil
                 PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
 
                 if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
@@ -227,6 +229,7 @@ final class PrimerDelegateProxy: LogReporter {
     @MainActor
     static func primerDidCompleteCheckoutWithData(_ data: PrimerCheckoutData) async {
         if PrimerInternal.shared.sdkIntegrationType == .headless {
+            AppState.current.clientToken = nil
             PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
 
             if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
