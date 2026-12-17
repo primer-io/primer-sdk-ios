@@ -62,7 +62,7 @@ it. CI tests 3DS, Klarna, NolPay and Stripe on SPM with the `Package.<Wrapper>.s
 Tests live in the root Swift package. On a pull request CI runs two schemes, `PrimerSDKTests`
 (test plan `Debug App/Tests/UnitTestsTestPlan.xctestplan`) and `DebugAppTests`, through the lane
 `test_sdk_and_debug_app` in `fastlane/Fastfile`. Run both before you call a change green.
-`PrimerBDCUITests` has its own scheme and is in no test plan that CI runs.
+The tests under `Modules/PrimerBDCUI/Tests` are in no test plan that CI runs.
 
 ```bash
 # The two schemes that CI runs
