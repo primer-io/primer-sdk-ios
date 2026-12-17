@@ -48,6 +48,7 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
             config: config,
             makeOrchestrator: makeOrchestrator,
             makeInstructionProvider: makeInstructionProvider,
+            tokenizationService: tokenizationService,
             remoteLog: remoteLog
         )
         super.init(
@@ -79,7 +80,7 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
                 }
             )
 
-            switch await flow.run(paymentInstrumentTokenId: vaultedPaymentInstrumentTokenId, host: host) {
+            switch await flow.run(vaultedPaymentMethodId: vaultedPaymentInstrumentTokenId, host: host) {
             case let .paid(payment): await handleSuccess(payment)
             case let .failed(error): await handleFailure(error)
             }

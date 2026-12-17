@@ -16,6 +16,7 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
     private let payment = PaymentInfo(id: "pay_1", orderId: "ord_1", status: "SUCCESS")
     private var provider: MockBDCInstructionProvider!
     private var analyticsService: Analytics.Service!
+    private var exchangedIds: [String] = []
 
     override func setUp() async throws {
         try await super.setUp()
@@ -47,6 +48,41 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         guard case let .paid(paid) = outcome else { return XCTFail("Expected a payment, got \(outcome)") }
         XCTAssertEqual(paid, payment)
         XCTAssertEqual(provider.paidWithTokenIds, ["tok_setup"])
+    }
+
+    func testASavedTokenIsExchangedBeforeTheMerchantIsAskedAndPaysWithoutSetup() async throws {
+        let sut = try makeSUT(tokenizationService: .exchanging(["vault_1": "tok_once"]))
+        var exchangesWhenAsked: Int?
+
+        let outcome = await sut.run(vaultedPaymentMethodId: "vault_1", host: host(willCreatePayment: { [self] in
+            exchangesWhenAsked = exchangedIds.count
+        }))
+
+        guard case .paid = outcome else { return XCTFail("Expected a payment, got \(outcome)") }
+        XCTAssertEqual(exchangedIds, ["vault_1"])
+        XCTAssertEqual(exchangesWhenAsked, 1)
+        XCTAssertEqual(provider.paidWithTokenIds, ["tok_once"])
+        XCTAssertEqual(provider.setupFlowFetches, 0)
+    }
+
+    func testAFailedExchangeFailsTheFlowWithoutAskingTheMerchantOrPaying() async throws {
+        let sut = try makeSUT(tokenizationService: .exchanging([:]))
+        var merchantWasAsked = false
+
+        let outcome = await sut.run(vaultedPaymentMethodId: "vault_1", host: host(willCreatePayment: { merchantWasAsked = true }))
+
+        guard case .failed = outcome else { return XCTFail("Expected a failure, got \(outcome)") }
+        XCTAssertFalse(merchantWasAsked)
+        XCTAssertEqual(provider.paidWithTokenIds, [])
+    }
+
+    func testAnExchangeWithoutATokenFailsTheFlowWithoutPaying() async throws {
+        let sut = try makeSUT(tokenizationService: .exchanging(["vault_1": nil]))
+
+        let outcome = await sut.run(vaultedPaymentMethodId: "vault_1", host: host())
+
+        guard case .failed = outcome else { return XCTFail("Expected a failure, got \(outcome)") }
+        XCTAssertEqual(provider.paidWithTokenIds, [])
     }
 
     func testTheMerchantIsAskedAfterSetupAndBeforePaying() async throws {
@@ -140,7 +176,15 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         XCTAssertEqual(shownWhileWaitingForSetup, true)
     }
 
-    private func makeSUT(stepOrchestrator: MockBDCStepOrchestrator? = nil) throws -> BackendDrivenCheckoutFlow {
+    private func makeSUT(
+        stepOrchestrator: MockBDCStepOrchestrator? = nil,
+        tokenizationService: MockTokenizationService = MockTokenizationService()
+    ) throws -> BackendDrivenCheckoutFlow {
+        let exchange = tokenizationService.onExchangePaymentMethodToken
+        tokenizationService.onExchangePaymentMethodToken = { [weak self] id, data in
+            self?.exchangedIds.append(id)
+            return exchange?(id, data) ?? .failure(PrimerError.unknown())
+        }
         let stepOrchestrator = stepOrchestrator ?? MockBDCStepOrchestrator()
         let config = try JSONDecoder().decode(PrimerPaymentMethod.self, from: Data("""
         {"id": "mock_bdc_id", "implementationType": "NATIVE_SDK", "type": "MOCK_BDC", "name": "Mock BDC", "setupStart": "ON_SELECT"}
@@ -150,7 +194,8 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         return BackendDrivenCheckoutFlow(
             config: config,
             makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: stepOrchestrator) },
-            makeInstructionProvider: { [provider] _ in provider! }
+            makeInstructionProvider: { [provider] _ in provider! },
+            tokenizationService: tokenizationService
         )
     }
 

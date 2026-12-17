@@ -130,7 +130,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
             dismissUI: { [weak self] in self?.internalState = .loading }
         )
 
-        switch await flow.run(paymentInstrumentTokenId: paymentInstrumentTokenId, host: host) {
+        switch await flow.run(vaultedPaymentMethodId: paymentInstrumentTokenId, host: host) {
         case let .paid(payment):
             checkoutScope.handlePaymentSuccess(PaymentResult(
                 paymentId: payment?.id ?? "",

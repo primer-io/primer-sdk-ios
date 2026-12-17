@@ -40,6 +40,7 @@ final class BackendDrivenCheckoutFlow {
     private let config: PrimerPaymentMethod
     private let makeOrchestrator: OrchestratorFactory
     private let makeInstructionProvider: InstructionProviderFactory
+    private let tokenizationService: TokenizationServiceProtocol
     private let remoteLog: BDCRemoteLog
     private var orchestrator: BackendDrivenCheckoutOrchestrator?
     private var presenter: SDUIPresentingResolver?
@@ -51,11 +52,13 @@ final class BackendDrivenCheckoutFlow {
         config: PrimerPaymentMethod,
         makeOrchestrator: @escaping OrchestratorFactory = BackendDrivenCheckoutOrchestrator.init,
         makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init,
+        tokenizationService: TokenizationServiceProtocol = TokenizationService(),
         remoteLog: BDCRemoteLog = BDCRemoteLog()
     ) {
         self.config = config
         self.makeOrchestrator = makeOrchestrator
         self.makeInstructionProvider = makeInstructionProvider
+        self.tokenizationService = tokenizationService
         self.remoteLog = remoteLog
     }
 
@@ -71,10 +74,10 @@ final class BackendDrivenCheckoutFlow {
         return await orchestrator.leave()
     }
 
-    func run(paymentInstrumentTokenId: String? = nil, host: Host) async -> Outcome {
+    func run(vaultedPaymentMethodId: String? = nil, host: Host) async -> Outcome {
         do {
             let session = try await start(host: host)
-            let result = try await pay(paymentInstrumentTokenId: paymentInstrumentTokenId, in: session, host: host)
+            let result = try await pay(vaultedPaymentMethodId: vaultedPaymentMethodId, in: session, host: host)
             await host.dismissUI()
             return await outcome(of: result)
         } catch {
@@ -100,9 +103,10 @@ final class BackendDrivenCheckoutFlow {
         )
     }
 
-    private func pay(paymentInstrumentTokenId: String?, in session: Session, host: Host) async throws -> CheckoutResult {
-        if let paymentInstrumentTokenId {
-            return try await pay(withToken: paymentInstrumentTokenId, in: session, host: host)
+    private func pay(vaultedPaymentMethodId: String?, in session: Session, host: Host) async throws -> CheckoutResult {
+        if let vaultedPaymentMethodId {
+            let token = try await exchange(vaultedPaymentMethodId)
+            return try await pay(withToken: token, in: session, host: host)
         }
         if config.entry.requiresSetup {
             let token = try await runSetup(in: session, host: host)
@@ -114,6 +118,17 @@ final class BackendDrivenCheckoutFlow {
             coreUrl: session.coreUrl,
             instructionProvider: session.instructionProvider
         )
+    }
+
+    private func exchange(_ vaultedPaymentMethodId: String) async throws -> String {
+        let tokenData = try await tokenizationService.exchangePaymentMethodToken(
+            vaultedPaymentMethodId,
+            vaultedPaymentMethodAdditionalData: nil
+        )
+        guard let token = tokenData.token else {
+            throw PrimerError.invalidValue(key: "paymentMethodTokenData.token")
+        }
+        return token
     }
 
     private func runSetup(in session: Session, host: Host) async throws -> String {
