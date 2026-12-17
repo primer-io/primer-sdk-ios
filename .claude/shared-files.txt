@@ -1,0 +1,21 @@
+# Files that are identical on the default branch and on the long-lived feature branch.
+# Change them on the default branch first. The regular merge brings the change to the
+# feature branch. Scripts/check_ai_files.py fails a pull request into the feature branch
+# that changes one of them to something else.
+.claude/shared-files.txt
+.claude/rules/core.md
+.claude/rules/git.md
+.claude/rules/swift.md
+.claude/rules/architecture.md
+.claude/rules/testing.md
+.claude/rules/localization.md
+.claude/rules/rule-authoring.md
+Docs/Conventions/core.md
+Docs/Conventions/git.md
+Docs/Conventions/swift.md
+Docs/Conventions/architecture.md
+Docs/Conventions/testing.md
+Docs/Conventions/localization.md
+Docs/Conventions/rule-authoring.md
+Scripts/check_ai_files.py
+.github/workflows/check-ai-files.yml
