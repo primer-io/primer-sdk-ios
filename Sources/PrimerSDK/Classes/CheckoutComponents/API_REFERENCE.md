@@ -353,7 +353,9 @@ onCompletion: failure* -> (success | dismissed)
 
 `onCompletion` receives `.failure` once per failed attempt, then `.success` or `.dismissed` exactly
 once. Under the `.primerCheckoutSession(_:theme:onCompletion:)` modifier, a failed initialization
-ends the session, so nothing follows it. `onCompletion` never receives `.initializing` or `.ready`.
+ends the session, so nothing follows it. `PrimerCheckoutSession.cancel()` ends the session without
+a call to `onCompletion`: the modifier calls it when its view disappears, and the next `start()`
+begins a new sequence. `onCompletion` never receives `.initializing` or `.ready`.
 For the client session, read `PrimerCheckoutSession.clientSession` and `PrimerCheckoutSession.phase`.
 `clientSession` is set when the checkout initializes, and again after `refresh()`. A client-session
 update triggered mid-checkout (surcharge, billing address) does not refresh it.
