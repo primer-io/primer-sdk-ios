@@ -3,15 +3,14 @@ paths:
   - "**/*.strings"
 ---
 
-# Localization Rules
+# Localization rules
 
-Add, change or fix strings with the `translate` skill (plugin `primer-core` from the primer-claude
-marketplace). It covers the language list, placeholders, brand names, Serbian Latin script, Armenian and
-back-translating legal text. CI runs `Scripts/check_translations.py` on pull requests to `master`
-and `bn/feature/checkout-components`; run it locally before committing (command in the root
-`CLAUDE.md`).
+This rule applies to every `.strings` file that a change adds to or edits.
 
-Catalogs:
+- **L1** Translate each string a pull request adds or changes into every language of its catalog in that same pull request, and do not copy the English text into locale files. Keep English only for brand names.
 
-- CheckoutComponents: `Modules/PrimerResources/Sources/PrimerResources/Resources/CheckoutComponentsLocalizable/{lang}.lproj/CheckoutComponentsStrings.strings`
-- Drop-in / Headless: `Modules/PrimerResources/Sources/PrimerResources/Resources/Localizable/{lang}.lproj/Localizable.strings`
+## Preferences
+
+Conventions from code review that need judgment. Follow them when you write or change code. A reviewer may ask for them. No automated gate depends on them.
+
+- Run the translation check before you push, with the arguments CI uses: `python3 Scripts/check_translations.py --base "$(git merge-base origin/<target branch> HEAD)" --exclude 'Debug App/**'`.
