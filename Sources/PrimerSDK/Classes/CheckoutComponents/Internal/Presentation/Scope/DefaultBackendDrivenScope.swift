@@ -48,6 +48,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     private var flow: BackendDrivenCheckoutFlow?
     private var flowTask: Task<Void, Never>?
     private var hasStarted = false
+    private var isStopped = false
     private var schemaWaiter: CheckedContinuation<Void, Never>?
 
     private var config: PrimerPaymentMethod? {
@@ -91,6 +92,12 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
             flowTask.cancel()
             resumeSchemaWaiter()
         }
+    }
+
+    func stop() {
+        isStopped = true
+        flowTask?.cancel()
+        resumeSchemaWaiter()
     }
 
     func applyEvent(_ event: CodableValue) async throws {
@@ -138,7 +145,10 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
                 paymentMethodType: paymentMethodType
             ))
         case let .failed(error):
-            if case .cancelled = error as? PrimerError { return returnToSelection() }
+            if case .cancelled = error as? PrimerError {
+                guard !isStopped else { return }
+                return returnToSelection()
+            }
             checkoutScope.handlePaymentError(error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription))
         }
     }
