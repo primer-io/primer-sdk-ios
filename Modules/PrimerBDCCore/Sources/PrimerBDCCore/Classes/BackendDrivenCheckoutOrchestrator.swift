@@ -122,21 +122,23 @@ public final class BackendDrivenCheckoutOrchestrator {
         let flow = try await abandoningOnCancel { try await instructionProvider.fetchSetupFlow() }
         onSetupStarted?(flow.setupId)
         let sdk = SDKUrls(pciUrl: pciUrl, coreUrl: coreUrl)
-        let object = InitialState(params: flow.parameters, sdk: sdk, currentAttempt: nil)
-        let initialState = try object.casted(to: CodableValue.self)
 
         var screen: CodableValue?
         var fingerprint = flow.fingerprint
+        var parameters = flow.parameters
         var state = SetupState(instruction: flow.instruction, nextPoll: flow.nextPoll, pollDelayMilliseconds: flow.pollDelayMilliseconds)
         while true {
             switch state.instruction {
             case .wait: break
             case let .setupComplete(token): return token
-            case let .execute(next) where next != screen:
-                try await stepOrchestrator.start(rawSchema: next.jsonString, initialState: initialState)
-                screen = next
-            case .execute:
-                break
+            case let .execute(next):
+                let nextParameters = state.parameters ?? parameters
+                if next != screen || nextParameters != parameters {
+                    let object = InitialState(params: nextParameters, sdk: sdk, currentAttempt: nil)
+                    try await stepOrchestrator.start(rawSchema: next.jsonString, initialState: try object.casted(to: CodableValue.self))
+                    screen = next
+                    parameters = nextParameters
+                }
             case let .ended(reason):
                 throw SetupEnded(reason: reason)
             }
