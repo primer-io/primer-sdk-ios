@@ -32,6 +32,7 @@ final class PrimerPaymentMethod: Codable, LogReporter {
     var baseLogoImage: PrimerTheme.BaseImage?
     let entry: Entry
     let clientRequirements: CodableValue?
+    var runsNatively = false
 
     private let capabilities: [Capability]?
 
@@ -68,7 +69,6 @@ final class PrimerPaymentMethod: Codable, LogReporter {
     var hasUnknownSurcharge: Bool = false
     lazy var tokenizationViewModel: PaymentMethodTokenizationViewModelProtocol? = {
         let apiClient = PrimerAPIConfigurationModule.apiClient ?? PrimerAPIClient()
-        let isBackendDriven = capabilities?.contains(.backendDriven) == true || implementationType == .backendDriven
         if isBackendDriven {
             return BackendDrivenCheckoutViewModel(config: self, apiClient: apiClient)
         } else if implementationType == .webRedirect {
@@ -179,7 +179,8 @@ final class PrimerPaymentMethod: Codable, LogReporter {
     }
     
     var isBackendDriven: Bool {
-        implementationType == .backendDriven || (capabilities?.contains(.backendDriven) ?? false)
+        guard !runsNatively else { return false }
+        return implementationType == .backendDriven || (capabilities?.contains(.backendDriven) ?? false)
     }
 
     lazy var isEnabled: Bool = {
