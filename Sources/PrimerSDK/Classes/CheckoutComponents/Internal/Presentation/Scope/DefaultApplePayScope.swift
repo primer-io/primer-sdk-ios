@@ -136,7 +136,9 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   // Leaving before authorization must not open the sheet over another screen; an authorized payment completes.
   private func stopBeforeAuthorization() {
     guard checkoutScope?.isCompletingPayment != true else { return }
+    // The task is flagged first, so the run that the open sheet's end releases sees that it was stopped.
     paymentTask?.cancel()
+    authorizationCoordinator?.stop()
     structuredState.isLoading = false
   }
 
@@ -181,7 +183,6 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       let applePayRequest = try applePayRequestFactory(session.mode)
 
       let coordinator = authorizationCoordinatorFactory(session)
-      authorizationCoordinator = coordinator
 
       // A checkout closed while the payment got ready opens no sheet, so the shopper cannot pay unseen.
       guard let state = checkoutScope?.currentState, state != .dismissed else {
@@ -189,6 +190,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       }
       // A close, Back or swipe stopped it and reset the state, which a newer attempt may own by now.
       guard !Task.isCancelled else { return }
+      // Only the run that opens the sheet holds the slot, so a stop reaches that sheet.
+      authorizationCoordinator = coordinator
       defer { checkoutScope?.isCompletingPayment = false }
       // Set at authorization, before the sheet closes, so no close lands before the payment completes.
       let payment = try await coordinator.authorize(
