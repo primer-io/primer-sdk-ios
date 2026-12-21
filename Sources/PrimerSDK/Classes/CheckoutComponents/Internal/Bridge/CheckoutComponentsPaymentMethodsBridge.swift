@@ -14,6 +14,7 @@ final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor,
 
   private let configurationService: ConfigurationService
   private let canPayWithApplePay: () -> Bool
+  private(set) var hidApplePay = false
 
   init(
     configurationService: ConfigurationService,
@@ -104,7 +105,8 @@ final class CheckoutComponentsPaymentMethodsBridge: GetPaymentMethodsInteractor,
   private func withoutUnusableApplePay(_ methods: [PrimerPaymentMethod]) -> [PrimerPaymentMethod] {
     let others = methods.filter { $0.type != PrimerPaymentMethodType.applePay.rawValue }
     // Alone it stays, so its screen tells the shopper why rather than the checkout failing.
-    guard others.count < methods.count, !others.isEmpty, !canPayWithApplePay() else { return methods }
+    hidApplePay = others.count < methods.count && !others.isEmpty && !canPayWithApplePay()
+    guard hidApplePay else { return methods }
     logger.debug(message: "[PaymentMethodsBridge] Filtering out APPLE_PAY: the device cannot pay with it")
     return others
   }

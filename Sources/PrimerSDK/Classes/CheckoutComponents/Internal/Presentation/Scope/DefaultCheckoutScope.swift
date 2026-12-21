@@ -346,8 +346,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// Another configured method or a saved one, so the shopper has somewhere to go back to.
+  /// Inline, a method left alone by hiding Apple Pay still has the merchant's list behind it.
   var hasAlternativeToCurrentMethod: Bool {
     availablePaymentMethods.count > 1 || !vaultedPaymentMethods.isEmpty
+      || isInlineFlow && paymentMethodsInteractor?.hidApplePay == true
   }
 
   private func preloadPaymentMethodScopes() async {
