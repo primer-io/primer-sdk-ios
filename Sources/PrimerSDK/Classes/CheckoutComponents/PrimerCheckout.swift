@@ -252,6 +252,8 @@ struct InternalCheckout: View, LogReporter {
       guard bridgeController == nil else { return }
       // Closing while the merchant decides ends the checkout as Close does.
       if checkoutScope?.cancelPendingLaunch() == true { outcomeRelay.deliver(.dismissed, to: onCompletion) }
+      // The close does not stop a payment under way, so its outcome still reaches the app.
+      if let checkoutScope, checkoutScope.isPaymentInProgress { checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) } }
       Self.end(checkoutScope, activeInitializer)
     })
     .onDisappear {
@@ -263,24 +265,9 @@ struct InternalCheckout: View, LogReporter {
       if let checkoutScope, checkoutScope.isPaymentInProgress {
         // Also owed when the payment started after `dismiss()` looked, such as Apple Pay authorized during the close.
         navigator.checkoutCoordinator.owesOutcome = true
-        Self.relayOutcome(of: checkoutScope) { [outcomeRelay, onCompletion] in outcomeRelay.deliver($0, to: onCompletion) }
+        checkoutScope.relayOutcome { [outcomeRelay, onCompletion] in outcomeRelay.deliver($0, to: onCompletion) }
       }
       Self.end(checkoutScope, activeInitializer)
-    }
-  }
-
-  /// Reports the outcome of a payment the close did not stop, or `.dismissed` when it did. Holds the scope until then,
-  /// because the payment method holds it weakly.
-  private static func relayOutcome(of scope: DefaultCheckoutScope, to deliver: @escaping (PrimerCheckoutState) -> Void) {
-    Task {
-      // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
-      for await _ in scope.navigationStateStream {
-        switch scope.currentNavigationState {
-        case let .success(result): return deliver(.success(result))
-        case let .failure(error, checkoutData): return deliver(.failure(error, checkoutData: checkoutData))
-        default: if !scope.isPaymentInProgress { return deliver(.dismissed) }
-        }
-      }
     }
   }
 
@@ -394,6 +381,24 @@ final class CheckoutOutcomeRelay {
       onCompletion?(state)
     case .initializing, .ready:
       break
+    }
+  }
+}
+
+@available(iOS 15.0, *)
+extension DefaultCheckoutScope {
+  /// Reports the outcome of a payment a close did not stop, or `.dismissed` when it did. Holds the scope until then,
+  /// because the payment method holds it weakly.
+  func relayOutcome(to deliver: @escaping (PrimerCheckoutState) -> Void) {
+    Task {
+      // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
+      for await _ in navigationStateStream {
+        switch currentNavigationState {
+        case let .success(result): return deliver(.success(result))
+        case let .failure(error, checkoutData): return deliver(.failure(error, checkoutData: checkoutData))
+        default: if !isPaymentInProgress { return deliver(.dismissed) }
+        }
+      }
     }
   }
 }
