@@ -659,7 +659,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
     // The merchant is still deciding on the method picked or the payment submitted before.
-    guard launchGate == nil, pendingDecision == nil else { return }
+    // After a success the payment would be refused, so the method's screen would only spin.
+    guard launchGate == nil, pendingDecision == nil, !hasPaid else { return }
     guard onBeforePaymentCreate != nil, let scope = paymentMethodScopeCache[method.type], launchesOnSelection(scope) else {
       return open(method)
     }

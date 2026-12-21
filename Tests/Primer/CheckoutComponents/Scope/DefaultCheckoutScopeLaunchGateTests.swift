@@ -218,6 +218,19 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         XCTAssertEqual(gate.askCount, 2)
     }
 
+    // The session reports nothing after a success, so a pick then opens no method screen that could only spin.
+    func test_pickingAMethodAfterASuccess_opensNothing() async {
+        sut.onBeforePaymentCreate = nil
+        sut.handlePaymentSuccess(PaymentResult(paymentId: "pay-1", status: .success))
+        sut.updateNavigationState(.paymentMethodSelection)
+
+        sut.handlePaymentMethodSelection(ideal)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertEqual(webRedirect.executeCallCount, 0)
+    }
+
     // As row picks, Show all waits for the merchant, so the decision on a saved card is kept.
     func test_showAllWhileTheMerchantDecides_keepsTheDecisionAndTheList() async {
         let decision = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: card.type) }
