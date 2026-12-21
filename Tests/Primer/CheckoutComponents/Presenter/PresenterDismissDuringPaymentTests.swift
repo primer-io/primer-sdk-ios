@@ -115,10 +115,32 @@ final class PresenterDismissDuringPaymentTests: XCTestCase {
         XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 0)
     }
 
+    // The Apple Pay sheet is a window of its own, so the shopper can still authorize in it while the checkout closes.
+    func test_dismissBeforeApplePayAuthorizes_thenItAuthorizesDuringTheClose_reportsTheDismissThenItsSuccess() async throws {
+        // Given
+        weak var scope = try await presentCheckoutProcessingAPayment(onApplePay: true)
+        sheet?.closesWhenTold = true
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        try XCTUnwrap(scope).isCompletingPayment = true
+        sheet?.finishClosing()
+        try await waitUntil { self.delegate.didDismissCallCount == 1 }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        try XCTUnwrap(scope, "Nothing kept the payment's checkout after the close")
+            .handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+
+        // Then
+        try await waitUntil { self.delegate.didCompleteWithSuccessCallCount == 1 }
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 1)
+    }
+
     // MARK: - Helpers
 
     /// Presents a checkout as `presentCheckout` does, with its payment on the processing screen, and returns its scope.
-    private func presentCheckoutProcessingAPayment() async throws -> DefaultCheckoutScope {
+    /// - Parameter onApplePay: shows the Apple Pay screen before the shopper authorizes instead.
+    private func presentCheckoutProcessingAPayment(onApplePay: Bool = false) async throws -> DefaultCheckoutScope {
         let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
         let scope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
@@ -128,7 +150,11 @@ final class PresenterDismissDuringPaymentTests: XCTestCase {
         // Without a container the scope's own setup ends in `.failure`; wait so it cannot overwrite the state set below.
         _ = try await awaitValue(scope.navigationStateStream, matching: { if case .failure = $0 { true } else { false } })
         scope.updateNavigationState(.paymentMethodSelection)
-        scope.startProcessing(payingWith: nil)
+        if onApplePay {
+            scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.applePay.rawValue))
+        } else {
+            scope.startProcessing(payingWith: nil)
+        }
 
         let settings = PrimerSettings()
         let checkout = InternalCheckout(
@@ -179,12 +205,22 @@ private final class WindowSheet: UIViewController {
     required init?(coder: NSCoder) { nil }
 
     private var isClosed = false
+    /// When set, a dismissal waits for `finishClosing()`, as the close animation does.
+    var closesWhenTold = false
+    private var closeCompletion: (() -> Void)?
 
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
         // The window dismisses its old root's presentations too, when it lets it go.
         guard !isClosed else { return super.dismiss(animated: flag, completion: completion) }
+        guard !closesWhenTold else { return closeCompletion = completion }
         close()
         completion?()
+    }
+
+    func finishClosing() {
+        close()
+        closeCompletion?()
+        closeCompletion = nil
     }
 
     /// Also lets the checkout's controller go, so nothing in the test keeps the closed checkout alive.

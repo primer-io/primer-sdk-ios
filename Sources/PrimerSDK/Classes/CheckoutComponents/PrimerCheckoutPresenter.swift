@@ -56,9 +56,6 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     /// Flag to prevent multiple simultaneous presentations
     private var isPresentingCheckout = false
 
-    /// Checkouts `dismiss()` closed during a payment. That payment's outcome still reaches the delegate.
-    private var owedOutcomes: [OwedOutcome] = []
-
     /// Receives `presentationControllerDidDismiss` for the active sheet without exposing the presenter
     /// itself as a `UIAdaptivePresentationControllerDelegate`.
     private var dismissalObserver: SheetDismissalObserver?
@@ -360,7 +357,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     func onCompletion(for navigator: CheckoutNavigator, settings: PrimerSettings) -> (PrimerCheckoutState) -> Void {
         { [weak self] state in
             guard let self else { return }
-            if let owed = owedOutcomes.first(where: { $0.navigator === navigator }) { return deliverOwedOutcome(state, owed) }
+            if navigator.checkoutCoordinator.owesOutcome { return deliverOwedOutcome(state, navigator.checkoutCoordinator) }
             // A closed checkout, such as a swiped success screen ending its timer, must not end a newer one.
             guard navigator === activeNavigator else { return }
             switch state {
@@ -375,7 +372,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     }
 
     /// Sent straight to the delegate, so it neither closes nor latches a checkout presented since.
-    private func deliverOwedOutcome(_ state: PrimerCheckoutState, _ owed: OwedOutcome) {
+    private func deliverOwedOutcome(_ state: PrimerCheckoutState, _ coordinator: CheckoutCoordinator) {
         switch state {
         case let .success(result):
             delegate?.primerCheckoutPresenterDidCompleteWithSuccess(result)
@@ -385,7 +382,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         case .dismissed: break
         case .initializing, .ready: return
         }
-        owedOutcomes.removeAll { $0 === owed }
+        coordinator.owesOutcome = false
     }
 
     /// A payment under way, which `dismiss()` does not stop.
@@ -429,8 +426,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         let navigator = activeNavigator
         let route = navigator?.checkoutCoordinator.currentRoute
         // As in the Drop-in, the close does not stop the payment, so its outcome still reaches the delegate.
-        let owed = navigator.flatMap { isPaying($0) ? OwedOutcome(navigator: $0) : nil }
-        owed.map { owedOutcomes.append($0) }
+        if let navigator, isPaying(navigator) { navigator.checkoutCoordinator.owesOutcome = true }
 
         dismissDirectly { [weak self] in
             self?.reportClose(on: route)
@@ -543,19 +539,6 @@ extension PrimerCheckoutPresenter {
         }
 
         return viewController
-    }
-}
-
-// MARK: - Owed Outcome
-
-/// The payment of a checkout `dismiss()` closed. Its success or failure still reaches the delegate.
-@available(iOS 15.0, *)
-@MainActor
-private final class OwedOutcome {
-    let navigator: CheckoutNavigator
-
-    init(navigator: CheckoutNavigator) {
-        self.navigator = navigator
     }
 }
 

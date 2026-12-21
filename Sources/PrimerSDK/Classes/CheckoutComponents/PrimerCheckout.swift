@@ -261,6 +261,8 @@ struct InternalCheckout: View, LogReporter {
       // The presenter reports its own dismissal.
       checkoutScope?.cancelPendingLaunch()
       if let checkoutScope, checkoutScope.isPaymentInProgress {
+        // Also owed when the payment started after `dismiss()` looked, such as Apple Pay authorized during the close.
+        navigator.checkoutCoordinator.owesOutcome = true
         Self.relayOutcome(of: checkoutScope) { [outcomeRelay, onCompletion] in outcomeRelay.deliver($0, to: onCompletion) }
       }
       Self.end(checkoutScope, activeInitializer)

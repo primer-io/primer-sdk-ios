@@ -15,6 +15,8 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
   @Published var navigationStack: [CheckoutRoute] = []
   /// Apple Pay after authorization or ACH after the mandate completes a payment off the processing screen.
   @Published var isCompletingPayment = false
+  /// The presenter's sheet closed while the payment ran on, so the presenter still owes its outcome to the delegate.
+  var owesOutcome = false
   private(set) var lastPaymentMethodRoute: CheckoutRoute?
 
   var currentRoute: CheckoutRoute {
