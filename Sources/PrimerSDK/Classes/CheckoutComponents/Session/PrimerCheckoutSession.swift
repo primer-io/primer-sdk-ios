@@ -35,8 +35,9 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// Set when a payment starts: after `onBeforePaymentCreate` continues, or right away when it is not
   /// set. Back to `nil` before `onCompletion` delivers the outcome, when the shopper leaves the payment
   /// method (for example closes the browser or the Apple Pay sheet), and when the checkout closes.
-  /// Swiping the SDK's sheet away while a payment can still finish, such as a QR code not paid yet,
-  /// also sets it to `nil`; that payment's outcome still arrives through `onCompletion`.
+  /// Swiping the SDK's sheet away while a QR code waits for payment also sets it to `nil` and stops
+  /// waiting for that payment, so `onCompletion` gets no outcome for it. If the shopper pays the QR code
+  /// later, your webhook reports the payment.
   @Published public private(set) var processingPaymentMethodType: String?
 
   /// Client session backing the current checkout — amount, currency, order, line items, fees and
