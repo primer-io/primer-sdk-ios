@@ -7,6 +7,8 @@
 @testable @_spi(PrimerInternal) import PrimerBDCCore
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerSDK
+import SwiftUI
+import UIKit
 import XCTest
 
 /// A backend-driven method asks the merchant from its own screen. A swipe that starts there drops the decision,
@@ -21,6 +23,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
     )
     private let gate = BDCGate()
     private var checkoutScope: DefaultCheckoutScope!
+    private var window: UIWindow?
 
     override func setUp() async throws {
         try await super.setUp()
@@ -37,6 +40,9 @@ final class BackendDrivenGateCloseTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        window?.isHidden = true
+        window?.rootViewController = nil
+        window = nil
         checkoutScope = nil
         SDKSessionHelper.tearDown()
         try await super.tearDown()
@@ -79,6 +85,27 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(config.type))
     }
 
+    func test_aModalSwipeDraggedBackWhileTheMerchantDecides_reportsNothingAndAFinishedOneEndsTheCheckoutOnce() async throws {
+        var dismissedCount = 0
+        show { if case .dismissed = $0 { dismissedCount += 1 } }
+        _ = try await waitForTheMerchant()
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await waitUntil { self.gate.askCount == 2 }
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(dismissedCount, 0, "A swipe the shopper dragged back ended the checkout")
+        XCTAssertEqual(gate.askCount, 2)
+
+        checkoutScope.checkoutWillClose()
+        window?.isHidden = true
+        window?.rootViewController = nil
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(dismissedCount, 1)
+    }
+
     // MARK: - Helpers
 
     private func waitForTheMerchant(presentationContext: PresentationContext = .direct) async throws -> DefaultBackendDrivenScope {
@@ -104,6 +131,24 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         sut.start()
         try await waitUntil { self.gate.askCount == 1 }
         return sut
+    }
+
+    private func show(onCompletion: @escaping (PrimerCheckoutState) -> Void) {
+        let checkout = InternalCheckout(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            theme: PrimerCheckoutTheme(),
+            navigator: checkoutScope.checkoutNavigator,
+            presentationContext: .direct,
+            integrationType: .swiftUI,
+            handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
+            onCompletion: onCompletion,
+            checkoutScope: checkoutScope
+        )
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UIHostingController(rootView: checkout)
+        window.isHidden = false
+        self.window = window
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
