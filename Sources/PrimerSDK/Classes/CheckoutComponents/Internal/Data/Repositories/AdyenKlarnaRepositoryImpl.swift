@@ -155,6 +155,8 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
   }
 
   func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL {
+    // A close during the awaits before this call must not open a page or an app for a payment that already exists.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     guard url.hasWebBasedScheme else {
       try await openDeepLink(url: url)
       return url

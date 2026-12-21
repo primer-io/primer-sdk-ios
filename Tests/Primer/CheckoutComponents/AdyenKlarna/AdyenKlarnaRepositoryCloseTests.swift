@@ -74,6 +74,40 @@ final class AdyenKlarnaRepositoryCloseTests: XCTestCase {
         XCTAssertEqual(try result?.get(), callback)
     }
 
+    // The close can land while the run awaits analytics, after its last check and before the page opens.
+    func test_openWebAuthentication_inACancelledRun_opensNoPage() async throws {
+        let run = cancelledRun { [sut, paymentMethodType, page] in try await sut!.openWebAuthentication(paymentMethodType: paymentMethodType, url: page) }
+
+        let result = try await outcome(of: run)
+
+        guard case let .failure(error) = result, case .cancelled = error as? PrimerError else {
+            return XCTFail("Expected cancelled, got \(String(describing: result))")
+        }
+        XCTAssertFalse(webAuth.isOpen, "The Klarna page opened for a closed checkout")
+    }
+
+    func test_openWebAuthentication_withADeepLink_inACancelledRun_opensNoApp() async throws {
+        let deepLink = URL(string: "klarnaapp://pay?id=1")!
+        let run = cancelledRun { [sut, paymentMethodType] in try await sut!.openWebAuthentication(paymentMethodType: paymentMethodType, url: deepLink) }
+
+        let result = try await outcome(of: run)
+
+        // An unregistered scheme would fail with failedToRedirect, so cancelled shows it was never tried.
+        guard case let .failure(error) = result, case .cancelled = error as? PrimerError else {
+            return XCTFail("Expected cancelled, got \(String(describing: result))")
+        }
+    }
+
+    /// Runs `body` once the task is cancelled, as a closed checkout's run reaches it.
+    private func cancelledRun(_ body: @escaping @Sendable () async throws -> URL) -> Task<URL, Error> {
+        let run = Task {
+            while !Task.isCancelled { await Task.yield() }
+            return try await body()
+        }
+        run.cancel()
+        return run
+    }
+
     /// The run's outcome, or a failure after two seconds while it still waits, without waiting on it for good.
     private func outcome(of run: Task<URL, Error>) async throws -> Result<URL, Error>? {
         var result: Result<URL, Error>?
