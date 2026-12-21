@@ -81,7 +81,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   private func assertCloseReleasesWhatItsInitializerSet(in host: Host) async throws {
     // Given
     try await showInitializedCheckout(in: host)
-    model.generation += 1
+    try await rebuild()
 
     // When
     try await close(host)
@@ -97,7 +97,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     // Given
     try await showInitializedCheckout(in: host)
     navigator.checkoutCoordinator.isCompletingPayment = true
-    model.generation += 1
+    try await rebuild()
 
     // When
     try await close(host)
@@ -109,7 +109,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   private func assertCloseLeavesWhatANewerCheckoutSet(in host: Host) async throws {
     // Given
     try await showInitializedCheckout(in: host)
-    model.generation += 1
+    try await rebuild()
     let newerContainer = Container()
     await DIContainer.setContainer(newerContainer)
     AppState.current.clientToken = TestData.Tokens.valid
@@ -151,6 +151,13 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     XCTAssertEqual(AppState.current.clientToken, clientToken)
     XCTAssertNotNil(PrimerInternal.shared.checkoutSessionId)
     XCTAssertNotNil(DIContainer.currentSync)
+  }
+
+  /// A parent update builds a new checkout value, and with it a new initializer that never ran; it renders before the close.
+  private func rebuild() async throws {
+    model.generation += 1
+    host?.view.layoutIfNeeded()
+    try await Task.sleep(nanoseconds: 100_000_000)
   }
 
   private func close(_ host: Host) async throws {
