@@ -129,6 +129,27 @@ final class RequiredActionTokenCloseTests: XCTestCase {
         XCTAssertEqual(payments.createCount, 0, "A payment was created for a closed checkout")
     }
 
+    func test_adyenKlarna_closeWhileThePaymentIsCreated_storesNoToken() async throws {
+        let sut = makeAdyenKlarna()
+        let run = Task { [klarnaType, klarnaSession] in try await sut.tokenize(paymentMethodType: klarnaType, sessionInfo: klarnaSession) }
+
+        try await closeWhilePaymentIsCreated(run)
+
+        try await assertCancelled(run)
+        XCTAssertEqual(tokens.storedTokens, [])
+    }
+
+    func test_adyenKlarna_withoutAClose_storesTheToken() async throws {
+        let sut = makeAdyenKlarna()
+        let run = Task { [klarnaType, klarnaSession] in try await sut.tokenize(paymentMethodType: klarnaType, sessionInfo: klarnaSession) }
+
+        try await waitForPayment()
+        payments.release()
+        _ = await run.result
+
+        XCTAssertEqual(tokens.storedTokens, [MockAppState.mockClientTokenWithRedirect])
+    }
+
     // MARK: - Helpers
 
     private func makeAdyenKlarna() -> AdyenKlarnaRepositoryImpl {
