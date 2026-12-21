@@ -19,6 +19,7 @@ final class NolPayRepositoryImplTests: XCTestCase {
     private var tokenizationService: MockTokenizationService!
     private var paymentService: MockCreateResumePaymentService!
     private var clientSessionActions: MockClientSessionActionsModule!
+    private let configModule = StoreRecordingConfigurationModule()
     private var sut: NolPayRepositoryImpl!
 
     override func setUp() {
@@ -175,6 +176,18 @@ final class NolPayRepositoryImplTests: XCTestCase {
         guard case .cancelled = error else { return XCTFail("Expected cancelled, got \(String(describing: error))") }
     }
 
+    func test_createPayment_whenTheCheckoutClosesWhileItIsCreated_storesNoTokenForTheNextCheckout() async throws {
+        paymentService.onCreatePayment = { _ in
+            closeCheckout()
+            return Self.paymentResponse(clientToken: Self.nolActionToken())
+        }
+
+        let error = await paying { _ = try await self.sut.createPayment(cardNumber: "0011223344", phoneNumber: self.phoneNumber) }
+
+        XCTAssertTrue(configModule.storedTokens.isEmpty)
+        guard case .cancelled = error else { return XCTFail("Expected cancelled, got \(String(describing: error))") }
+    }
+
     func test_tapAndPolling_afterTheCheckoutCloses_doNotStart() async throws {
         var resumed = false
         paymentService.onResumePayment = { _, _ in
@@ -255,9 +268,7 @@ final class NolPayRepositoryImplTests: XCTestCase {
     }
 
     private func makeSut(client: NolPayClient?) -> NolPayRepositoryImpl {
-        let configModule = MockPrimerAPIConfigurationModule()
-        configModule.mockedNetworkDelay = 0
-        return NolPayRepositoryImpl(
+        NolPayRepositoryImpl(
             client: client,
             apiClient: apiClient,
             tokenizationService: tokenizationService,
@@ -277,6 +288,35 @@ final class NolPayRepositoryImplTests: XCTestCase {
         } catch {
             return PaymentFailure(unwrapping: error).error
         }
+    }
+}
+
+/// Stores the token as the session does, without the delay of the shared mock, and records each store.
+@available(iOS 15.0, *)
+private final class StoreRecordingConfigurationModule: PrimerAPIConfigurationModuleProtocol {
+    static var apiClient: PrimerAPIClientProtocol?
+    static var clientToken: JWTToken? { PrimerAPIConfigurationModule.clientToken }
+    static var decodedJWTToken: DecodedJWTToken? { PrimerAPIConfigurationModule.decodedJWTToken }
+    static var apiConfiguration: PrimerAPIConfiguration? { PrimerAPIConfigurationModule.apiConfiguration }
+
+    private(set) var storedTokens: [String] = []
+
+    static func resetSession() {}
+
+    func setupSession(
+        forClientToken _: String,
+        requestDisplayMetadata _: Bool,
+        requestClientTokenValidation _: Bool,
+        requestVaultedPaymentMethods _: Bool
+    ) async throws {}
+
+    func updateSession(withActions _: ClientSessionUpdateRequest) async throws {}
+
+    func refreshSession() async throws {}
+
+    func storeRequiredActionClientToken(_ newClientToken: String) async throws {
+        storedTokens.append(newClientToken)
+        PrimerAPIConfigurationModule.clientToken = newClientToken
     }
 }
 

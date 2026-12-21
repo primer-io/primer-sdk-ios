@@ -138,6 +138,8 @@ final class NolPayRepositoryImpl: NolPayRepository, LogReporter {
         guard let requiredAction = paymentResponse.requiredAction else {
             throw handled(primerError: .invalidValue(key: "paymentResponse.requiredAction"))
         }
+        // A closed checkout must not replace the token of the one that follows it.
+        try checkNotCancelled()
         try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
 
         guard let token = PrimerAPIConfigurationModule.decodedJWTToken,
