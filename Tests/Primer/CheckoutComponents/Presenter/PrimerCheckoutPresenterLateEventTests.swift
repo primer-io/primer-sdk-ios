@@ -236,7 +236,8 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
 
     func test_presentingAgainWhileACheckoutIsUp_isIgnored_andTheShownCheckoutKeepsItsSuccess() async throws {
         // Given
-        let navigator = present(showing: .processing, in: sheet)
+        let shownSheet = ShownSheet()
+        let navigator = present(showing: .processing, in: shownSheet)
         let completion = sut.onCompletion(for: navigator, settings: settings)
         let host = SpyHost()
         var didFinishPresenting = false
@@ -253,6 +254,20 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
         XCTAssertEqual(host.presentCount, 0)
         XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 1)
         XCTAssertEqual(delegate.capturedSuccessResult?.paymentId, oldResult.paymentId)
+    }
+
+    // The app dismissed the screen under the sheet, which UIKit does not report, and the sheet's controller lives on.
+    func test_presentingAgain_afterTheAppClosedTheSheetFromOutside_presents() async throws {
+        // Given - no longer presented, so it has no presenting controller
+        present(showing: .paymentMethodSelection, in: sheet)
+        let host = SpyHost()
+
+        // When
+        PrimerCheckoutPresenter.presentCheckout(clientToken: TestData.Tokens.valid, from: host, primerSettings: settings)
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        // Then
+        XCTAssertEqual(host.presentCount, 1)
     }
 
     // MARK: - Helpers
@@ -296,6 +311,13 @@ private final class AnimatedSheet: UIViewController {
         dismissCompletion?()
         dismissCompletion = nil
     }
+}
+
+/// A sheet on screen: it reports the app's screen it was presented from, which closes it at once.
+private final class ShownSheet: UIViewController {
+    private let host = SpySheet()
+
+    override var presentingViewController: UIViewController? { host }
 }
 
 /// The merchant's screen a checkout is presented from. It counts presentations and finishes them at once.
