@@ -252,7 +252,7 @@ struct InternalCheckout: View, LogReporter {
       // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
       if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
-      activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
+      activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isPaymentInProgress == true)
     }
   }
 

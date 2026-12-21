@@ -215,9 +215,9 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// the next `start()` rebuild the session on reappear; without it `start()` would early-return on a
   /// stale `.ready` phase and the embedded checkout would silently never recover.
   public func cancel() {
-    let isProcessingPayment = checkoutScope?.isProcessingPayment == true
+    let isPaymentInProgress = checkoutScope?.isPaymentInProgress == true
     checkoutScope?.onDismiss()
-    initializer?.cleanup(keepingClientToken: isProcessingPayment)
+    initializer?.cleanup(keepingClientToken: isPaymentInProgress)
     sessionCache.removeAll()
     checkoutScope = nil
     initializer = nil
