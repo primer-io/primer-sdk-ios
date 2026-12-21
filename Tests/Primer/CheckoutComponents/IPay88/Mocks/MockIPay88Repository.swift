@@ -11,7 +11,7 @@ import Foundation
 @available(iOS 15.0, *)
 final class MockIPay88Repository: IPay88Repository {
 
-    var createPaymentResult: Result<IPay88Payment, Error> = .success(MockIPay88Repository.payment)
+    var createPaymentResult: Result<CreatedPayment<IPay88Payment>, Error> = .success(.requiresAction(MockIPay88Repository.payment))
     var showPaymentPageResult: Result<String, Error> = .success("resume-token")
     var resumePaymentResult: Result<PaymentResult, Error> = .success(
         PaymentResult(paymentId: "pay_ipay88", status: .success, paymentMethodType: IPay88TestData.type)
@@ -28,7 +28,7 @@ final class MockIPay88Repository: IPay88Repository {
         checkoutData: TestData.createdPayment()
     )
 
-    func createPayment() async throws -> IPay88Payment {
+    func createPayment() async throws -> CreatedPayment<IPay88Payment> {
         calls.append("createPayment")
         return try createPaymentResult.get()
     }

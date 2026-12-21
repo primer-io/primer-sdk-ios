@@ -51,7 +51,7 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
         self.pollingModuleFactory = pollingModuleFactory
     }
 
-    func createPayment() async throws -> IPay88Payment {
+    func createPayment() async throws -> CreatedPayment<IPay88Payment> {
         // A checkout closed while the payment was starting must not get one.
         guard !isCancelled else { throw PrimerError.cancelled(paymentMethodType: Self.paymentMethodType) }
         guard let config = PrimerAPIConfiguration.current?.paymentMethods?.first(where: { $0.type == Self.paymentMethodType }),
@@ -138,9 +138,16 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
         for paymentResponse: Response.Body.Payment,
         merchantId: String,
         checkoutData: PrimerCheckoutData
-    ) async throws -> IPay88Payment {
+    ) async throws -> CreatedPayment<IPay88Payment> {
+        // Without a required action the backend has finished the payment, so there is no page to show, as in Drop-in.
         guard let requiredAction = paymentResponse.requiredAction else {
-            throw handled(primerError: .invalidValue(key: "paymentResponse.requiredAction"))
+            return .completed(PaymentResult(
+                paymentId: paymentResponse.id ?? "",
+                status: PaymentStatus(from: paymentResponse.status),
+                amount: paymentResponse.amount,
+                currencyCode: paymentResponse.currencyCode,
+                paymentMethodType: Self.paymentMethodType
+            ))
         }
         try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
 
@@ -187,6 +194,6 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
             backendPostURL: callbackUrl.absoluteString,
             actionType: actionType
         )
-        return IPay88Payment(request: request, statusUrl: statusUrl, checkoutData: checkoutData)
+        return .requiresAction(IPay88Payment(request: request, statusUrl: statusUrl, checkoutData: checkoutData))
     }
 }

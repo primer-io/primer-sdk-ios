@@ -16,7 +16,7 @@ struct IPay88Payment: Equatable {
 
 @available(iOS 15.0, *)
 protocol IPay88Repository: PollingCancelling {
-    func createPayment() async throws -> IPay88Payment
+    func createPayment() async throws -> CreatedPayment<IPay88Payment>
     /// Returns the resume token once the shopper finished on the iPay88 page and the payment completed.
     func showPaymentPage(for payment: IPay88Payment) async throws -> String
     func resumePayment(resumeToken: String) async throws -> PaymentResult

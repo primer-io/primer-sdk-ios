@@ -37,6 +37,16 @@ final class ProcessIPay88PaymentInteractorTests: XCTestCase {
         XCTAssertEqual(result.paymentId, "pay_ipay88")
     }
 
+    func test_execute_paymentTheBackendFinished_returnsItWithoutThePage() async throws {
+        let finished = PaymentResult(paymentId: "pay_done", status: .success, paymentMethodType: IPay88TestData.type)
+        repository.createPaymentResult = .success(.completed(finished))
+
+        let result = try await sut.execute(paymentMethodType: IPay88TestData.type)
+
+        XCTAssertEqual(result.paymentId, "pay_done")
+        XCTAssertEqual(repository.calls, ["createPayment"])
+    }
+
     func test_execute_pageFails_reportsTheCreatedPayment() async {
         repository.showPaymentPageResult = .failure(PrimerError.failedToCreatePayment(paymentMethodType: IPay88TestData.type, description: "Invalid merchant"))
 

@@ -24,7 +24,13 @@ final class ProcessIPay88PaymentInteractorImpl: ProcessWebRedirectPaymentInterac
     func execute(paymentMethodType: String) async throws -> PaymentResult {
         do {
             try await clientSessionActionsFactory().selectPaymentMethodIfNeeded(paymentMethodType, cardNetwork: nil)
-            let payment = try await repository.createPayment()
+            let payment: IPay88Payment
+            switch try await repository.createPayment() {
+            case let .requiresAction(created):
+                payment = created
+            case let .completed(result):
+                return result
+            }
             return try await PaymentFailure.attaching(payment.checkoutData) {
                 let resumeToken = try await repository.showPaymentPage(for: payment)
                 return try await repository.resumePayment(resumeToken: resumeToken)

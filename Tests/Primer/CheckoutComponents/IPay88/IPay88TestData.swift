@@ -77,7 +77,7 @@ enum IPay88TestData {
         return (try? JWTFactory().create(payload: payload.merging(overrides) { _, new in new })) ?? ""
     }
 
-    static func paymentResponse(clientToken: String? = requiredActionToken()) -> Response.Body.Payment {
+    static func paymentResponse(clientToken: String? = requiredActionToken(), status: Response.Body.Payment.Status = .pending) -> Response.Body.Payment {
         Response.Body.Payment(
             id: "pay_ipay88",
             paymentId: "pay_ipay88",
@@ -89,7 +89,7 @@ enum IPay88TestData {
             order: nil,
             orderId: nil,
             requiredAction: clientToken.map { Response.Body.Payment.RequiredAction(clientToken: $0, name: .checkout, description: nil) },
-            status: .pending,
+            status: status,
             paymentFailureReason: nil
         )
     }

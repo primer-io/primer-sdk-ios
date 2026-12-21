@@ -45,7 +45,7 @@ final class IPay88RepositoryImplTests: XCTestCase {
     // MARK: - createPayment
 
     func test_createPayment_buildsTheRequestTheLegacyFlowSends() async throws {
-        let payment = try await sut.createPayment()
+        let payment = try await requiredActionPayment()
 
         XCTAssertEqual(payment.request, IPay88PaymentRequest(
             merchantCode: IPay88TestData.merchantId,
@@ -198,7 +198,7 @@ final class IPay88RepositoryImplTests: XCTestCase {
         await setPageResult(.completed)
 
         sut.resetCancellation()
-        let payment = try await sut.createPayment()
+        let payment = try await requiredActionPayment()
         let resumeToken = try await sut.showPaymentPage(for: payment)
 
         XCTAssertEqual(resumeToken, StubPollable.resumeToken)
@@ -297,6 +297,48 @@ final class IPay88RepositoryImplTests: XCTestCase {
         XCTAssertFalse(resumed)
     }
 
+    // MARK: - A payment the backend finished
+
+    func test_createPayment_withoutARequiredAction_returnsTheCompletedPayment() async throws {
+        paymentService.onCreatePayment = { _ in IPay88TestData.paymentResponse(clientToken: nil, status: .success) }
+
+        guard case let .completed(result) = try await sut.createPayment() else { return XCTFail("Expected a completed payment") }
+
+        XCTAssertEqual(result.paymentId, "pay_ipay88")
+        XCTAssertEqual(result.paymentMethodType, IPay88TestData.type)
+        guard case .success = result.status else { return XCTFail("Expected success, got \(result.status)") }
+    }
+
+    // "Checkout complete" can finish the payment at creation, so there is no page to show and nothing to retry.
+    @MainActor
+    func test_execute_paymentWithoutARequiredAction_completesWithoutThePage() async throws {
+        paymentService.onCreatePayment = { _ in IPay88TestData.paymentResponse(clientToken: nil, status: .success) }
+        let interactor = ProcessIPay88PaymentInteractorImpl(repository: sut) { MockClientSessionActionsModule() }
+
+        let result = try await interactor.execute(paymentMethodType: IPay88TestData.type)
+
+        XCTAssertEqual(result.paymentId, "pay_ipay88")
+        guard case .success = result.status else { return XCTFail("Expected success, got \(result.status)") }
+        XCTAssertTrue(presenter.presentedRequests.isEmpty)
+    }
+
+    @MainActor
+    func test_submit_paymentWithoutARequiredAction_reportsSuccess() async throws {
+        var created = 0
+        paymentService.onCreatePayment = { _ in
+            created += 1
+            return IPay88TestData.paymentResponse(clientToken: nil, status: .success)
+        }
+        let (scope, checkoutScope) = await makeScope(MockClientSessionActionsModule())
+
+        scope.submit()
+        await waitUntil { if case .success = checkoutScope.currentState { true } else { false } }
+
+        guard case .success = checkoutScope.currentState else { return XCTFail("Expected success, got \(checkoutScope.currentState)") }
+        XCTAssertEqual(created, 1)
+        XCTAssertTrue(presenter.presentedRequests.isEmpty)
+    }
+
     // MARK: - Helpers
 
     private func makeSut(presenter: IPay88Presenting?) -> IPay88RepositoryImpl {
@@ -346,6 +388,11 @@ final class IPay88RepositoryImplTests: XCTestCase {
         try await withTimeout(2) {
             while await self.presenter.dismissCount == 0 { await Task.yield() }
         }
+    }
+
+    private func requiredActionPayment() async throws -> IPay88Payment {
+        guard case let .requiresAction(payment) = try await sut.createPayment() else { throw TestError.unknown }
+        return payment
     }
 
     private func primerError(_ body: () async throws -> Void) async -> PrimerError? {
