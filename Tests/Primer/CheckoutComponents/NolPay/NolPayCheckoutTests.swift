@@ -72,7 +72,30 @@ final class NolPayCheckoutTests: XCTestCase {
 
         try await settle(after: "createPayment")
         XCTAssertEqual(repository.calls.last, "createPayment")
-        XCTAssertEqual(repository.cancelPollingCallCount, 1)
+        XCTAssertGreaterThan(repository.cancelPollingCallCount, 0)
+    }
+
+    // A close the checkout does not own, such as the presenter's, leaves the route as it is, so the stopped run must leave it.
+    func test_closingTheCheckoutBeforeTheTap_leavesTheProcessingRouteWithoutAnOutcome() async throws {
+        sut = try await makeSettledScope()
+        let scope = try await showCards()
+        repository.whileCreatingPayment = { [unowned self] in sut.checkoutDidClose() }
+
+        scope.selectCard(card)
+
+        try await settle(after: "createPayment")
+        XCTAssertNotEqual(sut.navigationState, .processing)
+        switch sut.currentState {
+        case .success, .failure: XCTFail("Expected no outcome, got \(sut.currentState)")
+        default: break
+        }
+    }
+
+    func test_cancelledPollingAfterTheClose_leavesTheProcessingRoute() async throws {
+        let step = try await closeWhileCompleting(with: .failure(PrimerError.cancelled(paymentMethodType: "NOL_PAY")))
+
+        XCTAssertEqual(step, .paying)
+        XCTAssertNotEqual(sut.navigationState, .processing)
     }
 
     func test_closingTheCheckoutAfterTheTap_stillReportsTheSuccess() async throws {

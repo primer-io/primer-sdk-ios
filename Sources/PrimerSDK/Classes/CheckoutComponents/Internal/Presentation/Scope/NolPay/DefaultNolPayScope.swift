@@ -214,18 +214,17 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
                 return try await repository.completePayment(payment)
             }
 
-            // A closed checkout gets no outcome.
-            guard !Task.isCancelled else { return }
             internalState.step = .success
             checkoutScope.handlePaymentSuccess(result)
         } catch {
-            guard !Task.isCancelled else { return }
             let failure = PaymentFailure(unwrapping: error)
+            // Also after a close, so the processing route ends and nothing keeps the checkout waiting.
             if case .cancelled = failure.error {
                 logger.debug(message: "Nol Pay payment cancelled")
                 checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
                 return
             }
+            guard !Task.isCancelled else { return }
             checkoutScope.startProcessing(payingWith: self)
             internalState.step = .failure(failure.error.localizedDescription)
             checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
