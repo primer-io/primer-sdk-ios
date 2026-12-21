@@ -293,7 +293,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       if !Task.isCancelled { handleError(error, context: "user details update") }
       return
     }
-    // Only before the gate: past it a payment may be under way, and stopping silently would leave it with no outcome.
+    // A stopped run ends here and again after the gate, the last point before the payment is created.
     guard !Task.isCancelled else {
       return logger.debug(message: "ACH details saved after the shopper left, creating no payment")
     }
@@ -310,6 +310,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         internalState = detailsState
         return
       }
+      try Task.checkCancellation()
 
       let stripeData: AchStripeData
       switch try await processAchInteractor.startPaymentAndGetStripeData() {
@@ -331,22 +332,24 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
 
       bankCollectorViewController = collectorVC
 
-      let userDetails = PrimerAchState.UserDetails(
-        firstName: currentFirstName,
-        lastName: currentLastName,
-        emailAddress: currentEmailAddress
-      )
-
       internalState = PrimerAchState(
         step: .bankAccountCollection,
-        userDetails: userDetails,
+        userDetails: PrimerAchState.UserDetails(firstName: currentFirstName, lastName: currentLastName, emailAddress: currentEmailAddress),
         isSubmitEnabled: false
       )
 
       logger.debug(message: "ACH bank collector created, transitioning to bank account collection")
     } catch {
+      // The shopper left this run, so it reports nothing; any other failure still does.
+      guard !isStopped(error) else { return }
       handleError(error, context: "payment creation and bank collector setup")
     }
+  }
+
+  private func isStopped(_ error: Error) -> Bool {
+    guard Task.isCancelled else { return false }
+    if case .cancelled = PaymentFailure(unwrapping: error).error { return true }
+    return error is CancellationError
   }
 
   private func transitionToMandateAcceptance() async {
