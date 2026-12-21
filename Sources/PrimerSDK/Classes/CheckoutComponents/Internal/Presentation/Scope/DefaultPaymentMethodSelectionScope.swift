@@ -334,8 +334,10 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   }
 
   func showAllVaultedPaymentMethods() {
+    // As row picks, the list takes no taps while the merchant decides, since leaving the screen drops the decision.
+    guard let checkoutScope, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.isLaunchingPaymentMethod else { return }
     logger.info(message: "[Vault] Navigating to all vaulted payment methods screen")
-    checkoutScope?.updateNavigationState(.vaultedPaymentMethods)
+    checkoutScope.updateNavigationState(.vaultedPaymentMethods)
   }
 
   func showOtherWaysToPay() {

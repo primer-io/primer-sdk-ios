@@ -218,6 +218,19 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         XCTAssertEqual(gate.askCount, 2)
     }
 
+    // As row picks, Show all waits for the merchant, so the decision on a saved card is kept.
+    func test_showAllWhileTheMerchantDecides_keepsTheDecisionAndTheList() async {
+        let decision = Task { try await sut.invokeBeforePaymentCreate(paymentMethodType: card.type) }
+        await waitUntil { self.gate.decide != nil }
+
+        sut.paymentMethodSelection.showAllVaultedPaymentMethods()
+        gate.decide?(.continuePaymentCreation())
+        let outcome = await decision.result
+
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertNoThrow(try outcome.get(), "The merchant's continue was dropped")
+    }
+
     // As the Drop-in's loading screen: the list shows the wait and takes no taps until the merchant answers.
     func test_theListShowsLoadingUntilTheMerchantContinues() async {
         let selection = sut.paymentMethodSelectionInternal
