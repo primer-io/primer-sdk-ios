@@ -108,12 +108,12 @@ public final class PrimerCheckoutSession: ObservableObject {
     onCompletion = handler
   }
 
-  /// Builds the SDK and drives the session to `.ready`. Calls once `.ready` are ignored; a call while
-  /// an earlier one still initializes replaces it, and the earlier one delivers nothing. A call after
-  /// a failed start builds a new checkout, whose outcome arrives as usual. Readiness is
-  /// gated on the checkout scope's own `.ready` emission, which only fires after the payment-method
-  /// scope cache is populated. When the calling task is already cancelled, it returns at once and
-  /// builds nothing.
+  /// Builds the SDK and drives the session to `.ready`. Calling it again while the session starts or
+  /// runs is safe: there is still one checkout and one outcome, so a view that appears again after a
+  /// tab switch keeps the running session. A call after a failed start builds a new checkout, whose
+  /// outcome arrives as usual. Readiness is gated on the checkout scope's own `.ready` emission, which
+  /// only fires after the payment-method scope cache is populated. When the calling task is already
+  /// cancelled, it returns at once and builds nothing.
   public func start() async {
     // A failed initialization ended the session, so a new start builds a new one.
     if hasCompleted, phase == .initializing { cancel() }
