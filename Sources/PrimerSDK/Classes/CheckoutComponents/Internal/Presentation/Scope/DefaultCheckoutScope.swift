@@ -544,10 +544,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// - Returns: true when the method cannot start.
   func rejectsStart(of type: String) -> Bool {
     // The modal keeps Apple Pay's own screen, which tells the shopper why they cannot pay.
+    if !isInlineFlow, type == PrimerPaymentMethodType.applePay.rawValue, !canPayWithApplePay() { return false }
     guard let error = PaymentMethodStartCheck.error(
       starting: type,
       offered: availablePaymentMethods,
-      deviceCannotPayWithApplePay: isInlineFlow && !canPayWithApplePay()
+      deviceCannotPayWithApplePay: !canPayWithApplePay()
     ) else { return false }
     logger.warn(message: "[Checkout] \(type) cannot start: \(error.localizedDescription)")
     if case .dismissed = internalState { return true }

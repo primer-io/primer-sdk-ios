@@ -212,6 +212,15 @@ final class PaymentMethodStartCheckTests: XCTestCase {
         guard case .ready = sut.currentState else { return XCTFail("Expected .ready, got \(sut.currentState)") }
     }
 
+    // Without options the device check still runs first, so the modal keeps the screen and sends no failure.
+    func test_modal_soleApplePayWithoutOptionsOnADeviceThatCannotPay_opensItsScreen() async throws {
+        registerSettings(urlScheme: "testapp://payment", applePay: false)
+        sut = try await makeScope([applePay], isInlineFlow: false, canPayWithApplePay: false)
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(applePay.type))
+        guard case .ready = sut.currentState else { return XCTFail("Expected .ready, got \(sut.currentState)") }
+    }
+
     // MARK: - Helpers
 
     private func makeScope(
