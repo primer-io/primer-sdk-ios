@@ -17,7 +17,14 @@ final class QRCodeRepositoryStopTests: XCTestCase {
 
     private let paymentMethodType = QRCodeTestData.Constants.paymentMethodType
 
+    override func setUp() async throws {
+        try await super.setUp()
+        PollingModule.apiClient = nil
+        PrimerAPIConfigurationModule.clientToken = MockAppState.mockClientToken
+    }
+
     override func tearDown() async throws {
+        PrimerAPIConfigurationModule.clientToken = nil
         SDKSessionHelper.tearDown()
         try await super.tearDown()
     }
@@ -53,6 +60,33 @@ final class QRCodeRepositoryStopTests: XCTestCase {
         _ = await run.result
 
         XCTAssertEqual(configuration.storedTokens, [MockAppState.mockClientTokenWithQRCode])
+    }
+
+    // MARK: - Overlapping polls
+
+    // Back stops the first run, and the same repository polls again before the first one has noticed.
+    func test_aPoll_thatEndsAfterTheNextOneStarted_leavesTheNextOneCancellable() async throws {
+        let (first, second) = (HeldPollable(), HeldPollable())
+        var pollables = [first, second]
+        var modules: [PollingModule] = []
+        let sut = QRCodeRepositoryImpl(pollingModuleFactory: { url in
+            let module = PollingModule(url: url, pollable: pollables.removeFirst(), token: PrimerAPIConfigurationModule.decodedJWTToken)
+            modules.append(module)
+            return module
+        })
+        let statusUrl = QRCodeTestData.Constants.statusUrl
+        let firstRun = Task { try await sut.pollForCompletion(statusUrl: statusUrl) }
+        await first.waitUntilPolling()
+        let secondRun = Task { try await sut.pollForCompletion(statusUrl: statusUrl) }
+        await second.waitUntilPolling()
+
+        first.answer(.complete)
+        _ = try await firstRun.value
+        sut.cancelPolling(paymentMethodType: paymentMethodType)
+
+        XCTAssertNotNil(modules[1].cancellationError, "The second poll cannot be cancelled once the first ended")
+        second.answer(.complete)
+        _ = try await secondRun.value
     }
 
     // MARK: - Helpers
@@ -163,5 +197,25 @@ private final class RecordingConfigurationModule: PrimerAPIConfigurationModulePr
 
     func storeRequiredActionClientToken(_ newClientToken: String) async throws {
         storedTokens.append(newClientToken)
+    }
+}
+
+/// Keeps a poll out until the test answers it.
+@available(iOS 15.0, *)
+private final class HeldPollable: Pollable {
+    private let started = AsyncStream<Void>.makeStream()
+    private var completion: APICompletion<PollingResponse>?
+
+    func poll(clientToken _: DecodedJWTToken?, url _: String, retryConfig _: RetryConfig?, completion: @escaping APICompletion<PollingResponse>) {
+        self.completion = completion
+        started.continuation.yield()
+    }
+
+    func waitUntilPolling() async {
+        for await _ in started.stream { return }
+    }
+
+    func answer(_ status: PollingStatus) {
+        completion?(.success(PollingResponse(status: status, id: "resume-token", source: "src")))
     }
 }

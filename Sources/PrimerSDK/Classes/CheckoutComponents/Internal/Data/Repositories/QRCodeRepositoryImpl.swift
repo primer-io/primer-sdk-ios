@@ -145,7 +145,8 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
   func pollForCompletion(statusUrl: URL) async throws -> String {
     let polling = pollingModuleFactory(statusUrl)
     pollingModule = polling
-    defer { pollingModule = nil }
+    // A newer run may hold the slot by now, and clearing it would leave that poll uncancellable.
+    defer { if pollingModule === polling { pollingModule = nil } }
     return try await polling.start()
   }
 
