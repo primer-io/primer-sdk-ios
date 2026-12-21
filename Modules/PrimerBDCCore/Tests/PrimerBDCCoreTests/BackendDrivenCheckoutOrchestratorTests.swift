@@ -150,7 +150,7 @@ final class BackendDrivenCheckoutOrchestratorTests: XCTestCase {
 
     func testAStartedSetupReportsItsId() async throws {
         let provider = MockInstructionProvider([])
-        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval)
+        provider.setupFlow = SetupFlow(instruction: .execute(screen: .object([:])), parameters: .object([:]), setupId: "setup-1", nextPoll: .interval, fingerprint: nil)
         provider.setupStates = [SetupState(instruction: .setupComplete(token: "token"), nextPoll: .interval)]
         let mock = MockStepOrchestrator()
         mock.pollWakes = 1
