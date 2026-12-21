@@ -61,9 +61,11 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     cardNumber: "", expiryDate: "", cvv: "", cardholderName: "")
   // swiftformat:disable:next wrap
   // Accessed by the RawDataManager delegate extension (separate file), so not `private`.
-  let (networkDetectionStream, networkDetectionContinuation) = AsyncStream<[CardNetwork]>.makeStream()
+  private(set) var (networkDetectionStream, networkDetectionContinuation) = AsyncStream<[CardNetwork]>.makeStream()
   // swiftformat:disable:next wrap
-  let (binDataStream, binDataContinuation) = AsyncStream<PrimerBinData>.makeStream()
+  private(set) var (binDataStream, binDataContinuation) = AsyncStream<PrimerBinData>.makeStream()
+  private var didHandOutNetworkStream = false
+  private var didHandOutBinStream = false
   // Last detected networks to avoid duplicate notifications
   var lastDetectedNetworks: [CardNetwork] = []
   let analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
@@ -323,12 +325,30 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     }
   }
 
+  // A stream ends for good when its consumer is cancelled, so every call after the first starts a
+  // fresh one and ends the previous, which also keeps a stale consumer from splitting the values.
+  // Both are called from the main-actor card form scope only.
   nonisolated func getNetworkDetectionStream() -> AsyncStream<[CardNetwork]> {
-    networkDetectionStream
+    MainActor.assumeIsolated {
+      if didHandOutNetworkStream {
+        networkDetectionContinuation.finish()
+        (networkDetectionStream, networkDetectionContinuation) = AsyncStream.makeStream()
+        lastDetectedNetworks = []
+      }
+      didHandOutNetworkStream = true
+      return networkDetectionStream
+    }
   }
 
   nonisolated func getBinDataStream() -> AsyncStream<PrimerBinData> {
-    binDataStream
+    MainActor.assumeIsolated {
+      if didHandOutBinStream {
+        binDataContinuation.finish()
+        (binDataStream, binDataContinuation) = AsyncStream.makeStream()
+      }
+      didHandOutBinStream = true
+      return binDataStream
+    }
   }
 
   @MainActor

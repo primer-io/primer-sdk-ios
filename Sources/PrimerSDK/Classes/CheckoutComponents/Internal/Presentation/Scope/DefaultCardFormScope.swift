@@ -138,14 +138,18 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
             handleNetworkSelection(effective.rawValue)
           }
         } else {
-          networkSelectionTask?.cancel()
-          structuredState.selectedNetwork = nil
-          preferredNetwork = nil
-          userSelectedNetwork = nil
-          updateSurchargeAmount(for: nil)
+          clearDetectedNetwork()
         }
       }
     }
+  }
+
+  private func clearDetectedNetwork() {
+    networkSelectionTask?.cancel()
+    structuredState.selectedNetwork = nil
+    preferredNetwork = nil
+    userSelectedNetwork = nil
+    updateSurchargeAmount(for: nil)
   }
 
   private func setupBinDataStream() {
@@ -345,7 +349,18 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     structuredState.data[.retailer] = retailOutlet
   }
 
-  func start() {}
+  // `cancel()` ends the detection streams for good, and this scope is reused when the shopper picks Card again.
+  func start() {
+    guard cardNetworkDetectionInteractor != nil, networkDetectionTask == nil else { return }
+    structuredState.availableNetworks = []
+    structuredState.binData = nil
+    clearDetectedNetwork()
+    setupNetworkDetectionStream()
+    setupBinDataStream()
+    // The typed number stays in the form, so its networks are detected again.
+    let cardNumber = structuredState.data[.cardNumber]
+    if !cardNumber.isEmpty { Task { await triggerNetworkDetection(for: cardNumber) } }
+  }
 
   func submit() {
     Task { [self] in
