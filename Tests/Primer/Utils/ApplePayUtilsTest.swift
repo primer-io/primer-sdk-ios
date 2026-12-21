@@ -21,10 +21,10 @@ final class ApplePayUtilsTest: XCTestCase {
 
     func testApplePaySupportedPaymentNetworks() {
         // w/ CB
-        XCTAssertEqual(Set(ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: [.cartesBancaires])), Set([.cartesBancaires]))
+        XCTAssertEqual(Set(ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: ["CARTES_BANCAIRES"])), Set([.cartesBancaires]))
 
         // w/ mixed
-        XCTAssertEqual(Set(ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: [.visa, .masterCard, .amex, .cartesBancaires])), Set([.visa, .masterCard, .amex, .cartesBancaires]))
+        XCTAssertEqual(Set(ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: ["VISA", "MASTERCARD", "AMEX", "CARTES_BANCAIRES"])), Set([.visa, .masterCard, .amex, .cartesBancaires]))
 
         // w/ none
         XCTAssertEqual(Set(ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: [])), Set())
@@ -32,7 +32,7 @@ final class ApplePayUtilsTest: XCTestCase {
 
     func testApplePaySupportedPaymentNetworksKeepTheSessionOrder() {
         XCTAssertEqual(
-            ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: [.eftpos, .diners, .visa, .hipercard, .masterCard, .amex]),
+            ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: ["EFTPOS", "DINERS_CLUB", "VISA", "HIPERCARD", "MASTERCARD", "AMEX"]),
             [.eftpos, .visa, .masterCard, .amex]
         )
     }

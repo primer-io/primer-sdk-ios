@@ -166,15 +166,13 @@ final class ApplePayPresentationManagerTests: XCTestCase {
         DependencyContainer.register(settings as PrimerSettingsProtocol)
     }
 
-    func registerAllowedCardNetworks() {
+    func registerAllowedCardNetworks(_ cardNetworks: [String] = ["CARTES_BANCAIRES"]) {
         PrimerAPIConfigurationModule.apiConfiguration?.clientSession = .init(
             clientSessionId: "client_session_id",
             paymentMethod: .init(
                 vaultOnSuccess: false,
                 options: nil,
-                orderedAllowedCardNetworks: [
-                    "CARTES_BANCAIRES"
-                ],
+                orderedAllowedCardNetworks: cardNetworks,
                 descriptor: nil
             ),
             order: nil,
@@ -408,6 +406,17 @@ final class ApplePayPresentationManagerTests: XCTestCase {
         let request = try sut.createRequest(for: makeApplePayRequest())
 
         XCTAssertEqual(request.supportedNetworks, [.eftpos, .visa, .masterCard, .amex])
+    }
+
+    @available(iOS 15.1, *)
+    func testSupportedNetworksIncludeInteracAndDankortInSessionOrder() throws {
+        SDKSessionHelper.setUp()
+        defer { SDKSessionHelper.tearDown() }
+        registerAllowedCardNetworks(["INTERAC", "VISA", "DANKORT", "MASTERCARD"])
+
+        let request = try sut.createRequest(for: makeApplePayRequest())
+
+        XCTAssertEqual(request.supportedNetworks, [.interac, .visa, .dankort, .masterCard])
     }
 
     func makeApplePayRequest() -> ApplePayRequest {
