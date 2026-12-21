@@ -55,6 +55,30 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         XCTAssertEqual(gate.askCount, 2, "The next start did not ask the merchant again")
     }
 
+    func test_aSwipeDraggedBackWhileTheMerchantDecides_asksAgainAtOnce() async throws {
+        _ = try await waitForTheMerchant()
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await waitUntil { self.gate.askCount == 2 }
+
+        XCTAssertEqual(gate.askCount, 2, "The method stayed on a spinner with no way to pay")
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(config.type))
+        if case .dismissed = checkoutScope.currentState { XCTFail("The checkout ended after a dragged-back swipe") }
+    }
+
+    // The method's screen has no pay button, so with other methods it asks again too instead of showing a spinner.
+    func test_aSwipeDraggedBackWithOtherMethods_staysOnTheMethodAndAsksAgain() async throws {
+        _ = try await waitForTheMerchant(presentationContext: .fromPaymentSelection)
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await waitUntil { self.gate.askCount == 2 }
+
+        XCTAssertEqual(gate.askCount, 2)
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(config.type))
+    }
+
     // MARK: - Helpers
 
     private func waitForTheMerchant(presentationContext: PresentationContext = .direct) async throws -> DefaultBackendDrivenScope {

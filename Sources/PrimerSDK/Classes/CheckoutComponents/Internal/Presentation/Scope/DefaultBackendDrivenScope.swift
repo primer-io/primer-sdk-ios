@@ -14,9 +14,16 @@ enum BackendDrivenState: Equatable {
     case showingSchema
 }
 
+/// A method that asks the merchant as it opens and has no pay button, so a decision a dragged-back swipe dropped is asked again at once.
+@MainActor
+protocol AsksMerchantOnOpening: AnyObject {
+    /// The run the close dropped; the method starts again once it ended.
+    var activeRun: Task<Void, Never>? { get }
+}
+
 @available(iOS 16.0, *)
 @MainActor
-final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObject, LogReporter {
+final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObject, LogReporter, AsksMerchantOnOpening {
 
     typealias FlowFactory = (PrimerPaymentMethod) -> BackendDrivenCheckoutFlow
 
@@ -50,6 +57,8 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     private var hasStarted = false
     private var isStopped = false
     private var schemaWaiter: CheckedContinuation<Void, Never>?
+
+    var activeRun: Task<Void, Never>? { flowTask }
 
     private var config: PrimerPaymentMethod? {
         PrimerAPIConfiguration.paymentMethodConfigs?.first { $0.type == paymentMethodType }

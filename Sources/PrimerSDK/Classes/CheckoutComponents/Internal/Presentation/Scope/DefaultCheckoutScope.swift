@@ -572,14 +572,24 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// The shopper dragged the sheet back, so nothing is reported and the merchant is asked again on the next pay tap,
-  /// or at once for a lone method's launch, which has no pay tap.
+  /// or at once for a lone method's launch or a method that asks as it opens, which have no pay tap.
   func checkoutDidStay() {
+    let droppedDecision = closeDroppedDecision
     closeDroppedDecision = false
-    guard let dropped = launchDroppedByClose, let method = availablePaymentMethods.first else { return }
-    launchDroppedByClose = nil
+    if let dropped = launchDroppedByClose, let method = availablePaymentMethods.first {
+      launchDroppedByClose = nil
+      return relaunch(method, after: dropped)
+    }
+    guard droppedDecision, case let .paymentMethod(type) = navigationState,
+          let scope = paymentMethodScopeCache[type] as? AsksMerchantOnOpening,
+          let method = availablePaymentMethods.first(where: { $0.type == type }) else { return }
+    relaunch(method, after: scope.activeRun)
+  }
+
+  private func relaunch(_ method: InternalPaymentMethod, after dropped: Task<Void, Never>?) {
     // A launch gate itself, so another close or leaving the screen cancels it; the dropped one holds the slot until it unwinds.
     launchGate = Task { [self] in
-      await dropped.value
+      await dropped?.value
       guard !Task.isCancelled else { return }
       launchGate = nil
       handlePaymentMethodSelection(method)
