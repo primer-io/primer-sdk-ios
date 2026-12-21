@@ -84,6 +84,33 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         guard case .dismissed = outcomes.first else { return XCTFail("Expected the dismissal, got \(outcomes)") }
     }
 
+    func test_presenterSwipe_whileTheFlowHoldsTheShopper_reportsTheDismissThenTheSuccess() async throws {
+        try await presentInPresenterSheet(startHeldFlow())
+
+        // UIKit reports the swipe once the sheet is gone.
+        sheet?.close()
+        presenter.handleInteractiveDismiss()
+        try await waitUntil { self.callbacks == ["dismiss"] }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { self.callbacks.count == 2 }
+        XCTAssertEqual(callbacks, ["dismiss", "success"])
+    }
+
+    func test_modalClose_whileTheFlowHoldsTheShopper_reportsTheSuccess() async throws {
+        let sheet = try await showInModalSheet(startHeldFlow())
+
+        sheet.close()
+        closeWindow()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
     // MARK: - Helpers
 
     /// A checkout whose backend-driven flow sent its pay request and waits for the answer, holding the shopper.
