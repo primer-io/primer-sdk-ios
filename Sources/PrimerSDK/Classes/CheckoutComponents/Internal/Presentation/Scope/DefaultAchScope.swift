@@ -170,6 +170,8 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "ACH checkout scope was deallocated during mandate decline")
       return
     }
+    // The debit completes once the mandate is accepted, so a decline before the screen changes must not end the checkout.
+    guard !checkoutScope.isCompletingPayment else { return }
     // Declining the mandate is a deliberate user cancellation, not a payment failure.
     checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }

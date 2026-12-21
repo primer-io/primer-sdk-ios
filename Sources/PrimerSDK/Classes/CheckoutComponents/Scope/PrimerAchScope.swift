@@ -65,7 +65,7 @@ protocol PrimerAchScope: PrimerPaymentMethodScope where State == PrimerAchState 
   /// Accepts the ACH mandate, proceeding to payment processing.
   func acceptMandate()
 
-  /// Declines the ACH mandate, cancelling the payment flow.
+  /// Declines the ACH mandate, cancelling the payment flow. Ignored once `acceptMandate()` has run.
   func declineMandate()
 
   // MARK: - Screen-Level Customization
