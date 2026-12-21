@@ -10,7 +10,7 @@ import SwiftUI
 
 @available(iOS 15.0, *)
 @MainActor
-final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter {
+final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter, AsksMerchantOnOpening {
 
   nonisolated static let paymentViewHeightTimeout: UInt64 = 1_500_000_000
   static let fallbackPaymentViewHeight: CGFloat = 200
@@ -54,6 +54,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
   private var authorizationToken: String?
 
   private var sessionTask: Task<Void, Never>?
+  private var onlyCategoryRun: Task<Void, Never>?
   private var paymentViewHeightTask: Task<Void, Never>?
   private var paymentViewHeightFallbackTask: Task<Void, Never>?
   private var hasStarted = false
@@ -94,6 +95,15 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     hasStarted = false
   }
 
+  var activeRun: Task<Void, Never>? { onlyCategoryRun }
+
+  // A dropped decision ends the Klarna run without a log, so there is nothing to mark.
+  func closeDropsDecision() {}
+
+  func restartDroppedRun() {
+    start()
+  }
+
   func submit() {
     authorizePayment()
   }
@@ -131,7 +141,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       logger.warn(message: "Cannot authorize before the selected option is ready, step: \(internalState.step)")
       return
     }
-    startAuthorization()
+    startAuthorization(returningTo: internalState)
   }
 
   func finalizePayment() {
@@ -264,20 +274,22 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     startAuthorization()
   }
 
-  private func startAuthorization() {
+  /// - Parameter readyState: The screen a dropped decision returns to; `nil` for the only category, which has none.
+  private func startAuthorization(returningTo readyState: PrimerKlarnaState? = nil) {
     paymentViewHeightFallbackTask?.cancel()
-    let readyState = internalState
     internalState = PrimerKlarnaState(
       step: .authorizationStarted,
       categories: internalState.categories,
       selectedCategoryId: internalState.selectedCategoryId
     )
-    Task { [self] in
+    let run = Task { [self] in
       await performAuthorization(returningTo: readyState)
+      if readyState == nil { onlyCategoryRun = nil }
     }
+    if readyState == nil { onlyCategoryRun = run }
   }
 
-  private func performAuthorization(returningTo readyState: PrimerKlarnaState) async {
+  private func performAuthorization(returningTo readyState: PrimerKlarnaState?) async {
     guard let checkoutScope else {
       logger.warn(message: "Klarna checkout scope was deallocated before authorization")
       return
@@ -288,7 +300,8 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
         paymentMethodType: PrimerPaymentMethodType.klarna.rawValue
       )
     } catch is CancellationError {
-      internalState = readyState
+      // The only category has no Continue button to return to, so the next start asks the merchant again.
+      if let readyState { internalState = readyState } else { hasStarted = false }
       return
     } catch {
       handleError(error, context: "before payment create")
