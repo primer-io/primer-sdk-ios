@@ -311,7 +311,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         handlers: CheckoutHandlers,
         completion: (() -> Void)?
     ) {
-        guard !isPresentingCheckout else {
+        // A second checkout over a shown one would take its outcomes; one that is closing makes way.
+        guard !isPresentingCheckout, activeCheckoutController?.isBeingDismissed != false else {
             logger.debug(message: "Already presenting checkout")
             completion?()
             return

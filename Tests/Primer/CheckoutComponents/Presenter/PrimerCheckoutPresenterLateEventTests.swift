@@ -232,6 +232,29 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
         XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 0)
     }
 
+    // MARK: - Presenting while a checkout is up
+
+    func test_presentingAgainWhileACheckoutIsUp_isIgnored_andTheShownCheckoutKeepsItsSuccess() async throws {
+        // Given
+        let navigator = present(showing: .processing, in: sheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+        let host = SpyHost()
+        var didFinishPresenting = false
+
+        // When
+        PrimerCheckoutPresenter.presentCheckout(clientToken: TestData.Tokens.valid, from: host, primerSettings: settings) {
+            didFinishPresenting = true
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        completion(.success(oldResult))
+
+        // Then
+        XCTAssertTrue(didFinishPresenting)
+        XCTAssertEqual(host.presentCount, 0)
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 1)
+        XCTAssertEqual(delegate.capturedSuccessResult?.paymentId, oldResult.paymentId)
+    }
+
     // MARK: - Helpers
 
     private func makeError() -> PrimerError {
@@ -272,5 +295,15 @@ private final class AnimatedSheet: UIViewController {
     func finishDismissal() {
         dismissCompletion?()
         dismissCompletion = nil
+    }
+}
+
+/// The merchant's screen a checkout is presented from. It counts presentations and finishes them at once.
+private final class SpyHost: UIViewController {
+    private(set) var presentCount = 0
+
+    override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {
+        presentCount += 1
+        completion?()
     }
 }
