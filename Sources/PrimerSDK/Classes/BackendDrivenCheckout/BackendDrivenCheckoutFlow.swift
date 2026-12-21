@@ -82,6 +82,9 @@ final class BackendDrivenCheckoutFlow {
         try await orchestrator?.applyEvent(event)
     }
 
+    /// From the pay request on, so a close does not stop the payment.
+    var holdsShopper: Bool { orchestrator?.holdsShopper == true }
+
     func leave() async -> Bool {
         guard !isLeaving else { return false }
         isLeaving = true

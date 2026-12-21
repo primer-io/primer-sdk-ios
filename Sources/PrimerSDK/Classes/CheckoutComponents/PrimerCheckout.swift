@@ -253,7 +253,7 @@ struct InternalCheckout: View, LogReporter {
       // Closing while the merchant decides ends the checkout as Close does.
       if checkoutScope?.cancelPendingLaunch() == true { outcomeRelay.deliver(.dismissed, to: onCompletion) }
       // The close does not stop a payment under way, so its outcome still reaches the app.
-      if let checkoutScope, checkoutScope.isPaymentInProgress { checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) } }
+      if let checkoutScope, checkoutScope.outlivesClose { checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) } }
       Self.end(checkoutScope, activeInitializer)
     })
     .onDisappear {
@@ -262,7 +262,7 @@ struct InternalCheckout: View, LogReporter {
       guard let bridgeController, bridgeController.isClosing else { return }
       // The presenter reports its own dismissal.
       checkoutScope?.cancelPendingLaunch()
-      if let checkoutScope, checkoutScope.isPaymentInProgress {
+      if let checkoutScope, checkoutScope.outlivesClose {
         // Also owed when the payment started after `dismiss()` looked, such as Apple Pay authorized during the close.
         navigator.checkoutCoordinator.owesOutcome = true
         checkoutScope.relayOutcome { [outcomeRelay, onCompletion] in outcomeRelay.deliver($0, to: onCompletion) }
@@ -275,7 +275,7 @@ struct InternalCheckout: View, LogReporter {
   private static func end(_ scope: DefaultCheckoutScope?, _ initializer: CheckoutSDKInitializer?) {
     scope?.checkoutDidClose()
     Task { await scope?.trackFlowExit() }
-    initializer?.cleanup(keepingClientToken: scope?.isPaymentInProgress == true)
+    initializer?.cleanup(keepingClientToken: scope?.outlivesClose == true)
   }
 
   // MARK: - Design Token Management
@@ -396,7 +396,7 @@ extension DefaultCheckoutScope {
         switch currentNavigationState {
         case let .success(result): return deliver(.success(result))
         case let .failure(error, checkoutData): return deliver(.failure(error, checkoutData: checkoutData))
-        default: if !isPaymentInProgress { return deliver(.dismissed) }
+        default: if !outlivesClose { return deliver(.dismissed) }
         }
       }
     }

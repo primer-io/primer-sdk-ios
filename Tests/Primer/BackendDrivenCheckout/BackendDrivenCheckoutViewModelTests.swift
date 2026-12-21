@@ -348,7 +348,11 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
 
     func leave() async -> Bool { true }
 
-    func holdShopper() {}
+    private(set) var holdsShopper = false
+
+    func holdShopper() {
+        holdsShopper = true
+    }
 
     func waitToPoll(milliseconds: Int) async throws {
         onWaitToPoll?()

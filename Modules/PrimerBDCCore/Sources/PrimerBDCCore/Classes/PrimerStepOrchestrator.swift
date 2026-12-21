@@ -14,6 +14,7 @@ protocol StepOrchestrating: AnyObject {
     var onURLOpen: (() -> Void)? { get set }
     var onFlowFinished: (@MainActor () async -> Void)? { get set }
     var onUIRendered: (() -> Void)? { get set }
+    var holdsShopper: Bool { get }
     func start(rawSchema: String, initialState: CodableValue) async throws
     func applyEvent(_ value: CodableValue) async throws
     func leave() async -> Bool
@@ -40,7 +41,7 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     private var state: CodableState = [:]
     private let pollWaker = SetupPollWaker()
     private var runningActions = 0
-    private var holdsShopper = false
+    private(set) var holdsShopper = false
 
     init(
         engine: any BDCEngineProtocol,

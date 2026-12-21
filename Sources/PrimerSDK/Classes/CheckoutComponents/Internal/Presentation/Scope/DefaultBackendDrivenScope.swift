@@ -65,6 +65,9 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     var activeRun: Task<Void, Never>? { flowTask }
 
+    /// The running flow keeps the shopper from its pay request on, so a close does not stop the payment.
+    var holdsShopper: Bool { flow?.holdsShopper == true }
+
     private var config: PrimerPaymentMethod? {
         PrimerAPIConfiguration.paymentMethodConfigs?.first { $0.type == paymentMethodType }
     }
@@ -147,10 +150,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         let flow = makeFlow(config)
         self.flow = flow
         internalState = .loading
-        defer {
-            internalState = .idle
-            self.flow = nil
-        }
+        defer { internalState = .idle }
 
         let host = BackendDrivenCheckoutFlow.Host(
             willCreatePayment: { [paymentMethodType] in
@@ -160,7 +160,10 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
             dismissUI: { [weak self] in self?.internalState = .loading }
         )
 
-        switch await flow.run(vaultedPaymentMethodId: paymentInstrumentTokenId, host: host) {
+        let outcome = await flow.run(vaultedPaymentMethodId: paymentInstrumentTokenId, host: host)
+        // Before the outcome, so a close that relays it sees the flow no longer hold the shopper.
+        self.flow = nil
+        switch outcome {
         case let .paid(payment):
             checkoutScope.handlePaymentSuccess(PaymentResult(
                 paymentId: payment?.id ?? "",

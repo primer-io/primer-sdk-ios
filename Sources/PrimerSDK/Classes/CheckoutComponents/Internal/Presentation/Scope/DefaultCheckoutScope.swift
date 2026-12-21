@@ -684,6 +684,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// A payment that runs cannot be stopped, so nothing may start another one or navigate away from it.
   var isPaymentInProgress: Bool { navigationState == .processing || isCompletingPayment }
 
+  /// A payment a close does not stop, so its outcome is still reported: one in progress, or a backend-driven one from its
+  /// pay request on. The backend-driven one is not in progress, so it blocks no new payment.
+  var outlivesClose: Bool {
+    guard !isPaymentInProgress else { return true }
+    guard #available(iOS 16.0, *) else { return false }
+    return (currentPaymentMethodScope as? DefaultBackendDrivenScope)?.holdsShopper == true
+  }
+
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
     guard !isPaymentInProgress else { return logger.debug(message: "Ignoring \(method.type) while a payment runs") }
     // The merchant is still deciding on the method picked or the payment submitted before.
