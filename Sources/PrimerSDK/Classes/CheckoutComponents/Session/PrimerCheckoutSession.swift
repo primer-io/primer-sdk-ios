@@ -197,8 +197,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     }
   }
 
-  /// Re-fetches configuration and payment methods from the backend and returns the session to
-  /// `.ready`. Does nothing unless the session is `.ready` and has not ended, while a payment is processing, and
+  /// Re-fetches configuration and payment methods from the backend and returns the session to `.ready`. Does nothing
+  /// before the session is `.ready`, after it ended with `.success` or `.dismissed`, while a payment is processing, and
   /// while `onBeforePaymentCreate` waits for your decision; concurrent calls are ignored. Failures are delivered via
   /// `onCompletion`. A `cancel()` during the reload leaves the cancelled session alone.
   public func refresh() async {
