@@ -620,6 +620,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     updateState(.dismissed)
     updateNavigationState(.dismissed)
 
+    if #available(iOS 16.0, *) {
+      paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.stop() }
+    }
+
     cachedPaymentMethodSelection = nil
     currentPaymentMethodScope = nil
     lastPaymentAttempt = nil

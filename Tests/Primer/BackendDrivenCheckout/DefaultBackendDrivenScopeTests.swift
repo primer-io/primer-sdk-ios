@@ -92,6 +92,23 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
         XCTAssertEqual(provider.setupFlowFetches, 0)
     }
 
+    func testDismissingTheCheckoutStopsARunningFlow() async throws {
+        let provider = MockBDCInstructionProvider([])
+        let sut = makeSUT(provider)
+        checkoutScope.paymentMethodScopeCache[config.type] = sut
+        sut.start()
+        try await withTimeout(3.0) {
+            while provider.fetchCount < 2 { await Task.yield() }
+        }
+
+        checkoutScope.onDismiss()
+
+        try await withTimeout(3.0) {
+            while sut.internalState != .idle { await Task.yield() }
+        }
+        XCTAssertEqual(checkoutScope.navigationState, .dismissed)
+    }
+
     private func makeSUT(_ provider: MockBDCInstructionProvider) -> DefaultBackendDrivenScope {
         DefaultBackendDrivenScope(
             paymentMethodType: config.type,
