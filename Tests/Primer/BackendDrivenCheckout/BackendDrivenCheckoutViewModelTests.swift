@@ -339,7 +339,11 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
         startCallCount += 1
         if let startError { throw startError }
         if rendersOnStart { onUIRendered?() }
-        if finishesFlowOnStart { await onFlowFinished?() }
+        if finishesFlowOnStart {
+            // A flow that finished keeps the shopper, as the step orchestrator does.
+            holdsShopper = true
+            await onFlowFinished?()
+        }
     }
     
     func applyEvent(_ value: PrimerFoundation.CodableValue) async throws {

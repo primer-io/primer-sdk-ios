@@ -157,6 +157,19 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         XCTAssertEqual(shownWhileWaitingForSetup, false)
     }
 
+    // A finished setup screen keeps the shopper before the pay request, where a close must still end the flow.
+    func testTheShopperIsHeldOnlyFromThePayRequest() async throws {
+        let stepOrchestrator = MockBDCStepOrchestrator()
+        stepOrchestrator.finishesFlowOnStart = true
+        let sut = try makeSUT(stepOrchestrator: stepOrchestrator)
+        var heldWhileTheMerchantDecides: Bool?
+
+        _ = await sut.run(host: host(willCreatePayment: { heldWhileTheMerchantDecides = sut.holdsShopper }))
+
+        XCTAssertEqual(heldWhileTheMerchantDecides, false)
+        XCTAssertTrue(sut.holdsShopper)
+    }
+
     func testTheSchemaStaysWhileTheFlowIsStillRunning() async throws {
         let stepOrchestrator = MockBDCStepOrchestrator()
         let sut = try makeSUT(stepOrchestrator: stepOrchestrator)

@@ -50,6 +50,7 @@ final class BackendDrivenCheckoutFlow {
     private var flowStarted = false
     private var flowEnded = false
     private var isLeaving = false
+    private var hasRequestedPayment = false
     private var runStartedAt = ProcessInfo.processInfo.systemUptime
     private var firstScreenAt: TimeInterval?
     private var setupId: String?
@@ -82,8 +83,9 @@ final class BackendDrivenCheckoutFlow {
         try await orchestrator?.applyEvent(event)
     }
 
-    /// From the pay request on, so a close does not stop the payment.
-    var holdsShopper: Bool { orchestrator?.holdsShopper == true }
+    /// From the pay request on, so a close does not stop the payment. A finished setup screen holds the shopper too,
+    /// but before the merchant answers a close still ends the flow.
+    var holdsShopper: Bool { hasRequestedPayment && orchestrator?.holdsShopper == true }
 
     func leave() async -> Bool {
         guard !isLeaving else { return false }
@@ -135,6 +137,7 @@ final class BackendDrivenCheckoutFlow {
             return try await pay(withToken: token, in: session, host: host)
         }
         try await host.willCreatePayment()
+        hasRequestedPayment = true
         return try await session.orchestrator.run(
             pciUrl: session.pciUrl,
             coreUrl: session.coreUrl,
@@ -171,6 +174,7 @@ final class BackendDrivenCheckoutFlow {
 
     private func pay(withToken token: String, in session: Session, host: Host) async throws -> CheckoutResult {
         try await host.willCreatePayment()
+        hasRequestedPayment = true
         return try await session.orchestrator.pay(
             paymentInstrumentTokenId: token,
             pciUrl: session.pciUrl,
