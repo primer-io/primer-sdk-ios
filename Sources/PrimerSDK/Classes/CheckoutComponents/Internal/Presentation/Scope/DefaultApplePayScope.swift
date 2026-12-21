@@ -218,6 +218,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       await handlePaymentSuccess(result)
 
     } catch let error as PrimerError {
+      // A stopped run fails or cancels on its own, which must not touch the screen or the payment a newer attempt owns.
+      guard !Task.isCancelled else { return }
       if case .cancelled = error {
         structuredState.isLoading = false
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
@@ -226,6 +228,7 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       await handlePaymentError(error)
 
     } catch {
+      guard !Task.isCancelled else { return }
       await handlePaymentError(error)
     }
   }
