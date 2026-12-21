@@ -96,6 +96,8 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
       throw error
     }
 
+    // A checkout closed while the details were tokenized gets no payment.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     let paymentResponse = try await createPaymentService.createPayment(
       paymentRequest: Request.Body.Payment.Create(token: token)
     )
