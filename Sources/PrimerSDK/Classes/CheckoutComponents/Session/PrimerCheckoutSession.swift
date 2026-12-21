@@ -233,7 +233,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   }
 
   /// Tears the session down: dismisses the checkout scope, clears the DI container, drops cached
-  /// sub-sessions, and resets to a restartable state. Idempotent.
+  /// sub-sessions, and resets to a restartable state. A payment that is running when you call it still reports its
+  /// outcome through `onCompletion`. Idempotent.
   ///
   /// The modifier calls this when its view leaves the hierarchy: a closed sheet, a pop or a removed
   /// view. A tab switch, a screen pushed over the view or the app going to the background keep the
@@ -241,7 +242,13 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// the session when the view is added again.
   public func cancel() {
     let isPaymentInProgress = checkoutScope?.isPaymentInProgress == true
-    checkoutScope?.onDismiss()
+    if isPaymentInProgress, let checkoutScope {
+      // The payment cannot be stopped, so its scope is not dismissed, and its outcome goes straight to the app.
+      checkoutScope.checkoutDidClose()
+      checkoutScope.relayOutcome { [weak self] in self?.onCompletion?($0) }
+    } else {
+      checkoutScope?.onDismiss()
+    }
     initializer?.cleanup(keepingClientToken: isPaymentInProgress)
     sessionCache.removeAll()
     checkoutScope = nil

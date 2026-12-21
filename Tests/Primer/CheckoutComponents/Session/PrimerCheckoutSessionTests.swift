@@ -482,6 +482,33 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     }
   }
 
+  // A no-sheet card payment or the app's own cancel() during a payment: the payment runs on, so its outcome still arrives.
+  func test_cancel_whileAPaymentProcesses_deliversItsSuccessOnce_andStaysRestartable() async throws {
+    let scope = try await makeSettledScope()
+    let sut = PrimerCheckoutSession(clientToken: token)
+    var completions: [PrimerCheckoutState] = []
+    sut.setCompletionHandler { completions.append($0) }
+    let task = Task { await sut.observeCheckoutState(scope) }
+    try await withTimeout(3.0) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    scope.startProcessing(payingWith: nil)
+
+    sut.cancel()
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    await task.value
+    for _ in 0 ..< 100 where completions.isEmpty {
+      try await Task.sleep(nanoseconds: 20_000_000)
+    }
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    guard completions.count == 1, case let .success(result) = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+    XCTAssertEqual(result.paymentId, TestData.PaymentIds.success)
+    XCTAssertEqual(sut.phase, .initializing)
+  }
+
   func test_cancel_whenReady_resetsToRestartableState() async throws {
     let (sut, task) = try await driveToReady()
 
