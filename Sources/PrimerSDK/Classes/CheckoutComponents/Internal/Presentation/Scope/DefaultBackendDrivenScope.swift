@@ -19,6 +19,8 @@ enum BackendDrivenState: Equatable {
 protocol AsksMerchantOnOpening: AnyObject {
     /// The run the close dropped; the method starts again once it ended.
     var activeRun: Task<Void, Never>? { get }
+    /// Starts the dropped run again as it was started, so a saved method pays with its token again.
+    func restartDroppedRun()
 }
 
 @available(iOS 16.0, *)
@@ -57,6 +59,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     private var hasStarted = false
     private var isStopped = false
     private var schemaWaiter: CheckedContinuation<Void, Never>?
+    private var startedToken: String?
 
     var activeRun: Task<Void, Never>? { flowTask }
 
@@ -83,11 +86,16 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     func start(paymentInstrumentTokenId: String?) {
         guard !hasStarted, flowTask == nil else { return }
         hasStarted = true
+        startedToken = paymentInstrumentTokenId
         run(paymentInstrumentTokenId: paymentInstrumentTokenId)
     }
 
     func prepareForReentry() {
         hasStarted = false
+    }
+
+    func restartDroppedRun() {
+        start(paymentInstrumentTokenId: startedToken)
     }
 
     func submit() {

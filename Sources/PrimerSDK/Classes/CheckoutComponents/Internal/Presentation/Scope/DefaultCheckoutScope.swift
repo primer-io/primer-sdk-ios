@@ -160,8 +160,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
   /// Set when a close that started dropped the merchant's decision, until the shopper drags the sheet back.
   private var closeDroppedDecision = false
-  /// A lone method's launch that a close dropped on the loading screen, restarted if the shopper stays.
-  private var launchDroppedByClose: Task<Void, Never>?
+  /// A start that a close dropped with no pay tap to repeat it, restarted once its run ended if the shopper stays.
+  private var startDroppedByClose: (run: Task<Void, Never>?, restart: @MainActor () -> Void)?
   /// The method whose decision a starting close dropped on its own screen, kept until that method's run reads it.
   private var decisionDroppedByClose: String?
   /// Kept after a later state write, such as a rejected pick, because the session reports nothing after the success.
@@ -558,10 +558,20 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The sheet that presents the checkout started to close. Its decision drops now, not when the close ends,
   /// so an answer during the close animation starts nothing; the finished close still reports it.
   func checkoutWillClose() {
-    // The loading screen has no row or pay button, so nothing else would start the lone method again.
-    launchDroppedByClose = navigationState == .loading ? launchGate : nil
+    startDroppedByClose = startThisCloseDrops()
     if pendingDecision != nil, case let .paymentMethod(type) = navigationState { decisionDroppedByClose = type }
     closeDroppedDecision = cancelPendingLaunch()
+  }
+
+  /// The loading screen has no row or pay button, so nothing else would start the lone method again,
+  /// and a method that asks as it opens has no pay button either.
+  private func startThisCloseDrops() -> (run: Task<Void, Never>?, restart: @MainActor () -> Void)? {
+    if navigationState == .loading, let launchGate, let method = availablePaymentMethods.first {
+      return (launchGate, { [weak self] in self?.handlePaymentMethodSelection(method) })
+    }
+    guard pendingDecision != nil, case let .paymentMethod(type) = navigationState,
+          let scope = paymentMethodScopeCache[type] as? AsksMerchantOnOpening else { return nil }
+    return (scope.activeRun, { [weak scope] in scope?.restartDroppedRun() })
   }
 
   /// Whether a close that started, not the shopper, dropped this method's decision. Answers once per drop.
@@ -574,25 +584,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The shopper dragged the sheet back, so nothing is reported and the merchant is asked again on the next pay tap,
   /// or at once for a lone method's launch or a method that asks as it opens, which have no pay tap.
   func checkoutDidStay() {
-    let droppedDecision = closeDroppedDecision
     closeDroppedDecision = false
-    if let dropped = launchDroppedByClose, let method = availablePaymentMethods.first {
-      launchDroppedByClose = nil
-      return relaunch(method, after: dropped)
-    }
-    guard droppedDecision, case let .paymentMethod(type) = navigationState,
-          let scope = paymentMethodScopeCache[type] as? AsksMerchantOnOpening,
-          let method = availablePaymentMethods.first(where: { $0.type == type }) else { return }
-    relaunch(method, after: scope.activeRun)
-  }
-
-  private func relaunch(_ method: InternalPaymentMethod, after dropped: Task<Void, Never>?) {
+    guard let dropped = startDroppedByClose else { return }
+    startDroppedByClose = nil
     // A launch gate itself, so another close or leaving the screen cancels it; the dropped one holds the slot until it unwinds.
     launchGate = Task { [self] in
-      await dropped?.value
+      await dropped.run?.value
       guard !Task.isCancelled else { return }
       launchGate = nil
-      handlePaymentMethodSelection(method)
+      dropped.restart()
     }
   }
 

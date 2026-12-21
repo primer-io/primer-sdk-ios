@@ -76,6 +76,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
     // The method's screen has no pay button, so with other methods it asks again too instead of showing a spinner.
     func test_aSwipeDraggedBackWithOtherMethods_staysOnTheMethodAndAsksAgain() async throws {
         _ = try await waitForTheMerchant(presentationContext: .fromPaymentSelection)
+        let stack = checkoutScope.checkoutNavigator.checkoutCoordinator.navigationStack
 
         checkoutScope.checkoutWillClose()
         checkoutScope.checkoutDidStay()
@@ -83,6 +84,37 @@ final class BackendDrivenGateCloseTests: XCTestCase {
 
         XCTAssertEqual(gate.askCount, 2)
         XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(config.type))
+        XCTAssertEqual(checkoutScope.checkoutNavigator.checkoutCoordinator.navigationStack, stack)
+    }
+
+    func test_aSwipeDraggedBackDuringASavedMethodsDecision_paysWithTheSavedMethodAfterTheNewAnswer() async throws {
+        let provider = MockBDCInstructionProvider([.end(outcome: .complete, payment: nil)])
+        _ = try await waitForTheMerchant(paymentInstrumentTokenId: "tok_1", provider: provider)
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await waitUntil { self.gate.askCount == 2 }
+        gate.decide?(.continuePaymentCreation())
+        try await waitUntil { provider.fetchCount == 1 }
+
+        XCTAssertEqual(provider.paidWithTokenIds, ["tok_1"], "The restarted run did not pay with the saved method")
+    }
+
+    // A close that ended without a stay leaves nothing behind, so a later drag-back with no decision pending starts nothing.
+    func test_aSwipeDraggedBackWithNoDecisionPending_startsNothing() async throws {
+        let sut = try await waitForTheMerchant(presentationContext: .fromPaymentSelection)
+        checkoutScope.checkoutWillClose()
+        // The inline sheet finished closing, which returns to the merchant's list.
+        checkoutScope.cancelActivePaymentMethod(returnToSelection: true)
+        try await waitUntil { sut.internalState == .idle && sut.activeRun == nil }
+        checkoutScope.updateNavigationState(.paymentMethod(config.type))
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(gate.askCount, 1)
+        XCTAssertFalse(checkoutScope.isLaunchingPaymentMethod)
     }
 
     func test_aModalSwipeDraggedBackWhileTheMerchantDecides_reportsNothingAndAFinishedOneEndsTheCheckoutOnce() async throws {
@@ -108,8 +140,11 @@ final class BackendDrivenGateCloseTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func waitForTheMerchant(presentationContext: PresentationContext = .direct) async throws -> DefaultBackendDrivenScope {
-        let provider = MockBDCInstructionProvider([.end(outcome: .complete, payment: nil)])
+    private func waitForTheMerchant(
+        presentationContext: PresentationContext = .direct,
+        paymentInstrumentTokenId: String? = nil,
+        provider: MockBDCInstructionProvider = MockBDCInstructionProvider([.end(outcome: .complete, payment: nil)])
+    ) async throws -> DefaultBackendDrivenScope {
         let sut = DefaultBackendDrivenScope(
             paymentMethodType: config.type,
             checkoutScope: checkoutScope,
@@ -128,7 +163,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         checkoutScope.paymentMethodScopeCache[config.type] = sut
         checkoutScope.onBeforePaymentCreate = gate.handler
         checkoutScope.updateNavigationState(.paymentMethod(config.type))
-        sut.start()
+        sut.start(paymentInstrumentTokenId: paymentInstrumentTokenId)
         try await waitUntil { self.gate.askCount == 1 }
         return sut
     }
