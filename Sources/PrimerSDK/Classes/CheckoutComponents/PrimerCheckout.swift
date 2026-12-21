@@ -241,6 +241,8 @@ struct InternalCheckout: View, LogReporter {
       onStay: { checkoutScope?.checkoutDidStay() }
     ))
     .onDisappear {
+      // A full-screen merchant screen over the presenter's sheet is not a close: the checkout and its decision stay.
+      if let bridgeController, !bridgeController.isClosing { return }
       // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
       // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
       if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }

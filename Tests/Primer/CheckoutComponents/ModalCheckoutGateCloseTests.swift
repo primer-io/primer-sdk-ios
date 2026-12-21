@@ -116,7 +116,7 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
         scope.paymentMethodScopeCache[ideal.type] = method
         scope.updateNavigationState(.paymentMethod(ideal.type))
         var dismissedCount = 0
-        try await show(scope, inPresenterSheet: true) { if case .dismissed = $0 { dismissedCount += 1 } }
+        try await show(scope, inPresenterSheet: PresenterSheet(isBeingDismissed: true)) { if case .dismissed = $0 { dismissedCount += 1 } }
 
         method.submit()
         try await waitUntil { self.gate.decide != nil }
@@ -124,6 +124,23 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
 
         XCTAssertEqual(webRedirect.executeCallCount, 0)
         XCTAssertEqual(dismissedCount, 0)
+    }
+
+    // A full-screen merchant screen over the presenter's sheet makes the checkout disappear without closing it.
+    func test_aScreenTheMerchantPresentsOverThePresenterSheet_keepsTheDecision() async throws {
+        let scope = try await makeScope()
+        let method = DefaultWebRedirectScope(paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect)
+        scope.paymentMethodScopeCache[ideal.type] = method
+        scope.updateNavigationState(.paymentMethod(ideal.type))
+        webRedirect.shouldHold = true
+        try await show(scope, inPresenterSheet: PresenterSheet(isBeingDismissed: false))
+
+        method.submit()
+        try await waitUntil { self.gate.decide != nil }
+        try await closeAndAnswer()
+        try await waitUntil { self.webRedirect.executeCallCount == 1 }
+
+        XCTAssertEqual(webRedirect.executeCallCount, 1, "The merchant's continue started no payment")
     }
 
     // A swipe at any other time is the merchant's own sheet closing, as before.
@@ -153,10 +170,11 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
         return scope
     }
 
-    /// - Parameter inPresenterSheet: hosts the checkout in the controller `PrimerCheckoutPresenter` presents.
+    /// - Parameter sheet: hosts the checkout in the controller `PrimerCheckoutPresenter` presents, inside a stand-in
+    ///   for its presented sheet, since the test host presents nothing.
     private func show(
         _ scope: DefaultCheckoutScope,
-        inPresenterSheet: Bool = false,
+        inPresenterSheet sheet: PresenterSheet? = nil,
         onCompletion: ((PrimerCheckoutState) -> Void)? = nil
     ) async throws {
         let checkout = InternalCheckout(
@@ -171,9 +189,15 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
             checkoutScope: scope
         )
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = inPresenterSheet
-            ? PrimerSwiftUIBridgeViewController(swiftUIView: checkout)
-            : UIHostingController(rootView: checkout)
+        if let sheet {
+            let bridge = PrimerSwiftUIBridgeViewController(swiftUIView: checkout)
+            sheet.addChild(bridge)
+            sheet.view.addSubview(bridge.view)
+            bridge.didMove(toParent: sheet)
+            window.rootViewController = sheet
+        } else {
+            window.rootViewController = UIHostingController(rootView: checkout)
+        }
         window.isHidden = false
         self.window = window
         try await Task.sleep(nanoseconds: 300_000_000)
@@ -197,6 +221,24 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
     }
+}
+
+/// Stands in for the presented sheet: dismissed when the presenter closes it, still presented under a merchant screen.
+@available(iOS 15.0, *)
+private final class PresenterSheet: UIViewController {
+    private let closing: Bool
+    private let presenter = UIViewController()
+
+    init(isBeingDismissed: Bool) {
+        closing = isBeingDismissed
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var isBeingDismissed: Bool { closing }
+    override var presentingViewController: UIViewController? { presenter }
 }
 
 /// Counts the merchant's gate calls and keeps the decision handler, so the test answers late.
