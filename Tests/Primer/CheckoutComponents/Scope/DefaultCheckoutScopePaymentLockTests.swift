@@ -142,7 +142,8 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
 
         XCTAssertEqual(sut.navigationState, .processing)
         XCTAssertEqual(session.phase, .ready)
-        session.cancel()
+        // `cancel()` would leave the running payment to report its outcome, so the test stops observing instead.
+        loop.cancel()
         await loop.value
     }
 
