@@ -63,16 +63,31 @@ final class NolPayCheckoutTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .dismissed)
     }
 
-    func test_closingTheCheckoutWhileThePaymentCompletes_reportsNoSuccess() async throws {
-        let step = try await closeWhileCompleting(with: .success(PaymentResult(paymentId: "pay_nol", status: .success)))
+    func test_closingTheCheckoutBeforeTheTap_stopsThePollingAndNeitherTapsNorResumes() async throws {
+        sut = try await makeSettledScope()
+        let scope = try await showCards()
+        repository.whileCreatingPayment = { [unowned self] in sut.checkoutDidClose() }
 
-        XCTAssertEqual(step, .paying)
+        scope.selectCard(card)
+
+        try await settle(after: "createPayment")
+        XCTAssertEqual(repository.calls.last, "createPayment")
+        XCTAssertEqual(repository.cancelPollingCallCount, 1)
     }
 
-    func test_closingTheCheckoutWhileThePaymentCompletes_reportsNoFailure() async throws {
+    func test_closingTheCheckoutAfterTheTap_stillReportsTheSuccess() async throws {
+        let step = try await closeWhileCompleting(with: .success(PaymentResult(paymentId: "pay_nol", status: .success)))
+
+        XCTAssertEqual(step, .success)
+        guard case let .success(result) = sut.currentState else { return XCTFail("Expected the success, got \(sut.currentState)") }
+        XCTAssertEqual(result.paymentId, "pay_nol")
+    }
+
+    func test_closingTheCheckoutAfterTheTap_stillReportsTheFailure() async throws {
         let step = try await closeWhileCompleting(with: .failure(PrimerError.nolError(code: "1", message: "declined")))
 
-        XCTAssertEqual(step, .paying)
+        guard case .failure = step else { return XCTFail("Expected the failure step, got \(step)") }
+        guard case .failure = sut.currentState else { return XCTFail("Expected the failure, got \(sut.currentState)") }
     }
 
     func test_selectCard_whenTheGateEndsCancelled_returnsToTheCardsWithoutPaying() async throws {
@@ -178,12 +193,13 @@ final class NolPayCheckoutTests: XCTestCase {
         sut = try await makeSettledScope()
         let scope = try await showCards()
         repository.completePaymentResult = result
-        repository.whileCompletingPayment = { [unowned self] in sut.onDismiss() }
+        // The presenter's dismiss() and a closed modal reach the method through this, and leave the checkout state as it is.
+        repository.whileCompletingPayment = { [unowned self] in sut.checkoutDidClose() }
 
         scope.selectCard(card)
 
         try await settle(after: "completePayment")
-        XCTAssertEqual(sut.navigationState, .dismissed)
+        XCTAssertEqual(repository.cancelPollingCallCount, 0)
         return try await awaitFirst(scope.state).step
     }
 

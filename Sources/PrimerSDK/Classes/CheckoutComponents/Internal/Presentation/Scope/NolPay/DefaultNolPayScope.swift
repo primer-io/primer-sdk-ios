@@ -42,6 +42,7 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
 
     private var task: Task<Void, Never>?
     private var hasStarted = false
+    private var hasTapped = false
     private var validPhoneNumber: NolPayPhoneNumber?
     private var linkToken: String?
     private var selectedCard: String?
@@ -111,6 +112,8 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
     }
 
     func checkoutDidClose() {
+        // The tap commits the payment, so it polls, resumes and reports its outcome after the close.
+        guard !hasTapped else { return }
         // The repository checks this task before it creates, taps or polls.
         task?.cancel()
         repository.cancelPolling()
@@ -186,6 +189,7 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
 
     private func pay(with cardNumber: String) async {
         guard let checkoutScope, let phoneNumber = validPhoneNumber else { return }
+        defer { hasTapped = false }
         internalState.step = .paying
         internalState.errorMessage = nil
 
@@ -206,6 +210,7 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
             let payment = try await repository.createPayment(cardNumber: cardNumber, phoneNumber: phoneNumber)
             let result = try await PaymentFailure.attaching(payment.checkoutData) {
                 try await repository.requestPayment(payment, cardNumber: cardNumber)
+                hasTapped = true
                 return try await repository.completePayment(payment)
             }
 
