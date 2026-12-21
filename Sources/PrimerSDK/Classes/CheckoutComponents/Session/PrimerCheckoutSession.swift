@@ -110,7 +110,16 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// which only fires after the payment-method scope cache is populated.
   public func start() async {
     // A host shown again after a tab switch or a push reports what the running session does from now on.
-    if let checkoutScope, !hasCompleted { return await observeCheckoutState(checkoutScope) }
+    if let running = checkoutScope, !hasCompleted {
+      // Another checkout may have replaced the container and session id this one runs on, so it ends and builds again.
+      // A payment under way keeps them, because its 3DS or redirect step reads them.
+      var isInstalled = true
+      if !running.isPaymentInProgress, let initializer { isInstalled = await initializer.isInstalled }
+      if checkoutScope === running, !hasCompleted {
+        if isInstalled { return await observeCheckoutState(running) }
+        cancel()
+      }
+    }
     // A failed initialization ended the session, so a new start builds a new one.
     if hasCompleted, phase == .initializing { cancel() }
     guard case .initializing = phase else { return }

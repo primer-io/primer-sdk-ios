@@ -6,6 +6,7 @@
 
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
+@_spi(PrimerInternal) @testable import PrimerNetworking
 @testable import PrimerSDK
 import SwiftUI
 import UIKit
@@ -136,6 +137,89 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     XCTAssertEqual(sut.phase, .initializing)
   }
 
+  // MARK: - Another checkout started meanwhile
+
+  // A tab switch hides the host; a second checkout installs its container and session id, then closes and clears them.
+  func test_start_afterAnotherCheckoutTookTheContainer_buildsTheSessionAgain() async throws {
+    let (sut, observing) = try await driveToReady()
+    let first = try await install(on: sut)
+    let other = PrimerCheckoutSession(clientToken: "other_client_token")
+    _ = try await install(on: other, clientToken: "other_client_token")
+    other.cancel()
+    try await Task.sleep(nanoseconds: 200_000_000)
+    observing.cancel()
+    await observing.value
+
+    var isFinished = false
+    let shownAgain = Task {
+      await sut.start()
+      isFinished = true
+    }
+    defer { shownAgain.cancel() }
+    try await waitUntil { isFinished }
+
+    XCTAssertFalse(sut.initializer === first, "A session whose container another checkout cleared kept running on it")
+    let current = await DIContainer.current as? Container
+    XCTAssertNotNil(sut.initializer?.installedContainer)
+    XCTAssertTrue(current === sut.initializer?.installedContainer, "The rebuilt session runs on a container that is not its own")
+  }
+
+  func test_start_whileAnotherCheckoutIsOpen_buildsTheSessionAgainOnItsOwnContainer() async throws {
+    let (sut, observing) = try await driveToReady()
+    let first = try await install(on: sut)
+    _ = try await install(on: PrimerCheckoutSession(clientToken: "other_client_token"), clientToken: "other_client_token")
+    observing.cancel()
+    await observing.value
+
+    var isFinished = false
+    let shownAgain = Task {
+      await sut.start()
+      isFinished = true
+    }
+    defer { shownAgain.cancel() }
+    try await waitUntil { isFinished }
+
+    XCTAssertFalse(sut.initializer === first, "A session that runs on another checkout's container kept running")
+    let current = await DIContainer.current as? Container
+    XCTAssertTrue(current === sut.initializer?.installedContainer)
+  }
+
+  // After a declined 3DS or redirect attempt the global token is the attempt's, while the checkout is still the live one.
+  func test_start_afterARequiredActionTokenWasStored_keepsTheSession() async throws {
+    let (sut, observing) = try await driveToReady()
+    let first = try await install(on: sut)
+    PrimerAPIConfigurationModule.clientToken = "required_action_token"
+    observing.cancel()
+    await observing.value
+
+    let shownAgain = Task { await sut.start() }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    try await withTimeout(2.0) { await shownAgain.value }
+
+    XCTAssertTrue(sut.initializer === first, "A stored required-action token rebuilt the live session")
+    guard completions.count == 1, case .success = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+  }
+
+  // The payment's 3DS or redirect step still reads the container it started on.
+  func test_start_whileAPaymentRuns_keepsTheSessionEvenWhenAnotherCheckoutTookTheContainer() async throws {
+    let (sut, observing) = try await driveToReady()
+    let first = try await install(on: sut)
+    scope.startProcessing(payingWith: MockPaymentMethodScope())
+    _ = try await install(on: PrimerCheckoutSession(clientToken: "other_client_token"), clientToken: "other_client_token")
+    observing.cancel()
+    await observing.value
+
+    let shownAgain = Task { await sut.start() }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    try await withTimeout(2.0) { await shownAgain.value }
+
+    XCTAssertTrue(sut.initializer === first, "A running payment was rebuilt")
+  }
+
   // MARK: - Helpers
 
   /// Drives a session to `.ready`, leaving the observation running as the modifier's task does while the host shows.
@@ -151,10 +235,62 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     return (sut, task)
   }
 
+  /// Gives the session an initializer that installed its container and legacy session id, as its `start()` does.
+  private func install(on session: PrimerCheckoutSession, clientToken: String? = nil) async throws -> CheckoutSDKInitializer {
+    let initializer = CheckoutSDKInitializer(
+      clientToken: clientToken ?? token,
+      primerSettings: PrimerSettings(),
+      navigator: CheckoutNavigator(),
+      presentationContext: .fromPaymentSelection,
+      configurationModule: FailingSetupConfigurationModule()
+    )
+    session.initializer = initializer
+    // The setup itself fails here, after the container is installed.
+    _ = try? await initializer.initialize()
+    return initializer
+  }
+
+  private func waitUntil(_ condition: () -> Bool) async throws {
+    let deadline = Date().addingTimeInterval(3)
+    while !condition(), Date() < deadline {
+      try await Task.sleep(nanoseconds: 20_000_000)
+    }
+  }
+
   private func show(_ root: UIViewController) {
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
     window.rootViewController = root
     window.isHidden = false
     self.window = window
+  }
+}
+
+/// Fails the session setup after the container is installed, so a test can start the initializer without a network.
+@available(iOS 15.0, *)
+private final class FailingSetupConfigurationModule: PrimerAPIConfigurationModuleProtocol, AnalyticsSessionConfigProviding {
+  static var apiClient: PrimerAPIClientProtocol?
+  static var clientToken: JWTToken?
+  static var decodedJWTToken: DecodedJWTToken?
+  static var apiConfiguration: PrimerAPIConfiguration?
+
+  static func resetSession() {}
+
+  func setupSession(
+    forClientToken _: String,
+    requestDisplayMetadata _: Bool,
+    requestClientTokenValidation _: Bool,
+    requestVaultedPaymentMethods _: Bool
+  ) async throws {
+    throw PrimerError.unknown(message: "setup failed")
+  }
+
+  func updateSession(withActions _: ClientSessionUpdateRequest) async throws {}
+
+  func refreshSession() async throws {}
+
+  func storeRequiredActionClientToken(_: String) async throws {}
+
+  func makeAnalyticsSessionConfig(checkoutSessionId _: String, clientToken _: String, sdkVersion _: String) -> AnalyticsSessionConfig? {
+    nil
   }
 }
