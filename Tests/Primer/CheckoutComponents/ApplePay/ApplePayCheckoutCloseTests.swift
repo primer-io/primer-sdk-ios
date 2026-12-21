@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import PassKit
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @testable import PrimerSDK
@@ -28,6 +29,8 @@ final class ApplePayCheckoutCloseTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        PrimerCheckoutPresenter.shared.delegate = nil
+        PrimerCheckoutPresenter.shared.activeNavigator = nil
         await update.release()
         window?.isHidden = true
         window?.rootViewController = nil
@@ -57,6 +60,69 @@ final class ApplePayCheckoutCloseTests: XCTestCase {
 
         sheet.close()
         try await assertNoApplePaySheet(after: applePay)
+    }
+
+    // The presenter owes no outcome while the sheet is open, so only the close stops the shopper from paying.
+    func test_presenterDismiss_whileTheApplePaySheetIsOpen_dismissesItAndCreatesNoPayment() async throws {
+        let scope = try await ContainerTestHelpers.createReadyCheckoutScope()
+        scope.onBeforePaymentCreate = nil
+        let interactor = CountingApplePayInteractor()
+        let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
+        _ = try await container.register(ProcessApplePayPaymentInteractor.self).asSingleton().with { _ in interactor }
+        await DIContainer.setContainer(container)
+        var applePayDelegate: PKPaymentAuthorizationControllerDelegate?
+        sheet.onPresent = { _, presented in
+            applePayDelegate = presented
+            return .success(())
+        }
+        let applePay = DefaultApplePayScope(
+            checkoutScope: scope,
+            applePayPresentationManager: sheet,
+            applePayRequestFactory: { _ in
+                ApplePayRequest(
+                    currency: Currency(code: "GBP", decimalDigits: 2),
+                    merchantIdentifier: ApplePayTestData.Constants.merchantIdentifier,
+                    countryCode: .gb,
+                    items: []
+                )
+            }
+        )
+        let type = PrimerPaymentMethodType.applePay.rawValue
+        scope.paymentMethodScopeCache[type] = applePay
+        scope.updateNavigationState(.paymentMethod(type))
+        let checkout = InternalCheckout(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            theme: PrimerCheckoutTheme(),
+            navigator: scope.checkoutNavigator,
+            presentationContext: .direct,
+            integrationType: .uiKit,
+            handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
+            onCompletion: nil,
+            checkoutScope: scope
+        )
+        let presented = PresentedSheet(content: PrimerSwiftUIBridgeViewController(swiftUIView: checkout))
+        show(presented)
+        let delegate = MockPrimerCheckoutPresenterDelegate()
+        PrimerCheckoutPresenter.shared.delegate = delegate
+        PrimerCheckoutPresenter.shared.activeCheckoutController = presented
+        PrimerCheckoutPresenter.shared.activeNavigator = scope.checkoutNavigator
+        applePay.submit()
+        try await waitUntil { self.sheet.presentCallCount > 0 }
+
+        PrimerCheckoutPresenter.dismiss(animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let dismissCountAfterTheClose = sheet.sheet.dismissCallCount
+        var results: [PKPaymentAuthorizationResult] = []
+        applePayDelegate?.paymentAuthorizationController?(sheet.sheet, didAuthorizePayment: SharedMockPKPayment()) { results.append($0) }
+        await Task.yield()
+
+        XCTAssertEqual(dismissCountAfterTheClose, 1, "The Apple Pay sheet stayed open under the closed checkout")
+        XCTAssertEqual(interactor.executeCount, 0, "An authorization after the presenter closed created a payment")
+        XCTAssertEqual(results.map(\.status), [.failure])
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 0)
+        XCTAssertEqual(delegate.didFailWithErrorCallCount, 0)
     }
 
     // MARK: - Helpers
@@ -125,5 +191,44 @@ final class ApplePayCheckoutCloseTests: XCTestCase {
         while !condition(), Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
+    }
+}
+
+/// Counts the payments that reach the backend.
+@available(iOS 15.0, *)
+private final class CountingApplePayInteractor: ProcessApplePayPaymentInteractor {
+    private(set) var executeCount = 0
+
+    func execute(payment _: PKPayment) async throws -> PaymentResult {
+        executeCount += 1
+        throw TestError.unknown
+    }
+}
+
+/// The sheet the presenter presents. The test host presents nothing, so this closes itself when the presenter dismisses
+/// it, as the app's controller closes the sheet it presented, by taking it out of its window.
+private final class PresentedSheet: UIViewController {
+    private var isClosing = false
+
+    init(content: UIViewController) {
+        super.init(nibName: nil, bundle: nil)
+        addChild(content)
+        view.addSubview(content.view)
+        content.view.frame = view.bounds
+        content.didMove(toParent: self)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var isBeingDismissed: Bool { isClosing }
+
+    override func dismiss(animated _: Bool, completion: (() -> Void)? = nil) {
+        // UIKit dismisses what a removed root presented, which comes back here.
+        guard !isClosing else { return completion?() ?? () }
+        isClosing = true
+        view.window?.isHidden = true
+        view.window?.rootViewController = nil
+        completion?()
     }
 }
