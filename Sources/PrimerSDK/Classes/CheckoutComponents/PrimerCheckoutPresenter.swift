@@ -21,8 +21,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   `nil` otherwise. See `PrimerCheckoutState.failure`.
     func primerCheckoutPresenterDidFailWithError(_ error: PrimerError, checkoutData: PrimerCheckoutData?)
 
-    /// Called when the checkout closes before a payment outcome. After `dismiss()` during a payment, that payment's
-    /// outcome can still follow.
+    /// Called when the checkout closes. After `dismiss()` during a payment, that payment's outcome can still follow.
     func primerCheckoutPresenterDidDismiss()
 }
 
