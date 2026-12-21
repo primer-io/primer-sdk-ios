@@ -149,6 +149,8 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
                 paymentMethodType: Self.paymentMethodType
             ))
         }
+        // The create request answers after a close too, and its token must not replace the next checkout's.
+        guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: Self.paymentMethodType) }
         try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
 
         let session = PrimerAPIConfiguration.current?.clientSession
