@@ -1,0 +1,104 @@
+//
+//  BackendDrivenGateCloseTests.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+@testable @_spi(PrimerInternal) import PrimerBDCCore
+@_spi(PrimerInternal) @testable import PrimerCore
+@_spi(PrimerInternal) @testable import PrimerSDK
+import XCTest
+
+/// A backend-driven method asks the merchant from its own screen. A swipe that starts there drops the decision,
+/// but only a finished swipe ends the checkout; a swipe the shopper drags back asks the merchant again.
+@available(iOS 16.0, *)
+@MainActor
+final class BackendDrivenGateCloseTests: XCTestCase {
+    private let config = PrimerPaymentMethod(
+        id: "mock_bdc_id", implementationType: .nativeSdk,
+        type: "MOCK_BDC", name: "Mock BDC",
+        processorConfigId: "pid", surcharge: nil, options: nil, displayMetadata: nil
+    )
+    private let gate = BDCGate()
+    private var checkoutScope: DefaultCheckoutScope!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        SDKSessionHelper.setUp(withPaymentMethods: [config])
+        checkoutScope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+        )
+        let checkoutScope = checkoutScope!
+        try await withTimeout(3.0) {
+            while checkoutScope.navigationState == .loading { await Task.yield() }
+        }
+    }
+
+    override func tearDown() async throws {
+        checkoutScope = nil
+        SDKSessionHelper.tearDown()
+        try await super.tearDown()
+    }
+
+    func test_aSwipeThatStartsWhileTheMerchantDecides_keepsTheLoneMethodOpen() async throws {
+        let sut = try await waitForTheMerchant()
+
+        checkoutScope.checkoutWillClose()
+        try await waitUntil { sut.internalState == .idle }
+
+        if case .dismissed = checkoutScope.currentState { XCTFail("The checkout ended while the sheet was still open") }
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(config.type))
+        sut.start()
+        try await waitUntil { self.gate.askCount == 2 }
+        XCTAssertEqual(gate.askCount, 2, "The next start did not ask the merchant again")
+    }
+
+    // MARK: - Helpers
+
+    private func waitForTheMerchant(presentationContext: PresentationContext = .direct) async throws -> DefaultBackendDrivenScope {
+        let provider = MockBDCInstructionProvider([.end(outcome: .complete, payment: nil)])
+        let sut = DefaultBackendDrivenScope(
+            paymentMethodType: config.type,
+            checkoutScope: checkoutScope,
+            presentationContext: presentationContext,
+            makeFlow: { config in
+                BackendDrivenCheckoutFlow(
+                    config: config,
+                    makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator()) },
+                    makeInstructionProvider: { _ in provider }
+                )
+            }
+        )
+        let method = InternalPaymentMethod(id: "mock_bdc_id", type: config.type, name: "Mock BDC")
+        let card = InternalPaymentMethod(id: "card", type: PrimerPaymentMethodType.paymentCard.rawValue, name: "Card")
+        checkoutScope.availablePaymentMethods = presentationContext == .direct ? [method] : [method, card]
+        checkoutScope.paymentMethodScopeCache[config.type] = sut
+        checkoutScope.onBeforePaymentCreate = gate.handler
+        checkoutScope.updateNavigationState(.paymentMethod(config.type))
+        sut.start()
+        try await waitUntil { self.gate.askCount == 1 }
+        return sut
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(2)
+        while !condition(), Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+    }
+}
+
+/// Counts the merchant's gate calls and keeps the latest decision handler unanswered, since a released one ends the wait.
+private final class BDCGate: @unchecked Sendable {
+    private(set) var askCount = 0
+    private(set) var decide: ((PrimerPaymentCreationDecision) -> Void)?
+
+    var handler: BeforePaymentCreateHandler {
+        { [self] _, decisionHandler in
+            askCount += 1
+            decide = decisionHandler
+        }
+    }
+}

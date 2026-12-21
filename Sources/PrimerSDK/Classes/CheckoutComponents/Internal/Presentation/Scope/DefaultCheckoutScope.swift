@@ -162,6 +162,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var closeDroppedDecision = false
   /// A lone method's launch that a close dropped on the loading screen, restarted if the shopper stays.
   private var launchDroppedByClose: Task<Void, Never>?
+  /// The method whose decision a starting close dropped on its own screen, kept until that method's run reads it.
+  private var decisionDroppedByClose: String?
   /// Kept after a later state write, such as a rejected pick, because the session reports nothing after the success.
   private var hasPaid = false
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
@@ -558,7 +560,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func checkoutWillClose() {
     // The loading screen has no row or pay button, so nothing else would start the lone method again.
     launchDroppedByClose = navigationState == .loading ? launchGate : nil
+    if pendingDecision != nil, case let .paymentMethod(type) = navigationState { decisionDroppedByClose = type }
     closeDroppedDecision = cancelPendingLaunch()
+  }
+
+  /// Whether a close that started, not the shopper, dropped this method's decision. Answers once per drop.
+  func takeDecisionDroppedByClose(of paymentMethodType: String) -> Bool {
+    guard decisionDroppedByClose == paymentMethodType else { return false }
+    decisionDroppedByClose = nil
+    return true
   }
 
   /// The shopper dragged the sheet back, so nothing is reported and the merchant is asked again on the next pay tap,
