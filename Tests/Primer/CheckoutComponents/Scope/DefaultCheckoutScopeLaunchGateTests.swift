@@ -218,6 +218,20 @@ final class DefaultCheckoutScopeLaunchGateTests: XCTestCase {
         XCTAssertEqual(gate.askCount, 2)
     }
 
+    // A failed list endpoint is called once per pick, and its failure shows the error screen.
+    func test_selectingAdyenKlarnaWhenItsOptionsFail_fetchesOnceAndShowsTheError() async {
+        let interactor = MockProcessAdyenKlarnaPaymentInteractor()
+        interactor.fetchPaymentOptionsResult = .failure(TestError.unknown)
+        let adyenKlarna = makeAdyenKlarna(interactor: interactor).method
+
+        sut.handlePaymentMethodSelection(adyenKlarna)
+        await waitForErrorScreen()
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(interactor.fetchPaymentOptionsCallCount, 1)
+        XCTAssertEqual(gate.askCount, 0)
+    }
+
     // The session reports nothing after a success, so a pick then opens no method screen that could only spin.
     func test_pickingAMethodAfterASuccess_opensNothing() async {
         sut.onBeforePaymentCreate = nil
