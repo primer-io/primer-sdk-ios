@@ -137,10 +137,13 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
   ) async -> PKPaymentRequestShippingContactUpdate {
     guard let shippingSession, shippingSession.mode != .legacy else {
       let error = await writeLegacyShipping(ApplePayContactActions.sheetShippingAddress(of: contact))
+      let methods = ApplePayRequestBuilder.legacyShippingMethods()
+      // As Drop-in does: an address without options must not authorize when the merchant requires one.
+      let unserviceable = error == nil && methods?.isEmpty != false && Self.requiresShippingMethod
       return PKPaymentRequestShippingContactUpdate(
-        errors: error.map { [$0] },
+        errors: unserviceable ? [PKPaymentError(.shippingAddressUnserviceableError)] : error.map { [$0] },
         paymentSummaryItems: currentSummaryItems(),
-        shippingMethods: ApplePayRequestBuilder.legacyShippingMethods() ?? requestShippingMethods
+        shippingMethods: unserviceable ? [] : methods ?? requestShippingMethods
       )
     }
 
@@ -199,6 +202,10 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
   }
 
   // MARK: - Helpers
+
+  private static var requiresShippingMethod: Bool {
+    PrimerSettings.current.paymentMethodOptions.applePayOptions?.shippingOptions?.requireShippingMethod == true
+  }
 
   /// Legacy mode writes each shipping change, as Drop-in does, so the SHIPPING and tax modules price the
   /// open sheet. Returns the error of a failed write.

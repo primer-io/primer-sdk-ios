@@ -23,6 +23,7 @@ final class ApplePayLegacyShippingWritesTests: XCTestCase {
 
     override func tearDown() {
         SDKSessionHelper.tearDown()
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
         super.tearDown()
     }
 
@@ -70,6 +71,54 @@ final class ApplePayLegacyShippingWritesTests: XCTestCase {
 
         XCTAssertEqual(clientSessionActions.dispatchActionsCalls.count, 1)
         XCTAssertEqual(update.errors.count, 1)
+    }
+
+    func test_addressChange_requiredShippingMethod_emptyReread_showsTheUnserviceableAddressError() async {
+        requireShippingMethod(true)
+        SDKSessionHelper.setUp(order: order(amount: 1000), checkoutModules: [shippingModule([], selected: "")])
+
+        let update = await makeCoordinator(.legacy).paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingContact: .applePayTest()
+        )
+
+        XCTAssertEqual((update.errors.first as? NSError)?.code, PKPaymentError.shippingAddressUnserviceableError.rawValue)
+        XCTAssertTrue(update.shippingMethods.isEmpty)
+    }
+
+    func test_addressChange_requiredShippingMethod_withoutTheModule_showsTheUnserviceableAddressError() async {
+        requireShippingMethod(true)
+
+        let update = await makeCoordinator(.legacy).paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingContact: .applePayTest()
+        )
+
+        XCTAssertEqual((update.errors.first as? NSError)?.code, PKPaymentError.shippingAddressUnserviceableError.rawValue)
+    }
+
+    func test_addressChange_requiredShippingMethod_withOptions_showsNoError() async {
+        requireShippingMethod(true)
+        SDKSessionHelper.setUp(order: order(amount: 1000), checkoutModules: [shippingModule(["standard"], selected: "standard")])
+
+        let update = await makeCoordinator(.legacy).paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingContact: .applePayTest()
+        )
+
+        XCTAssertTrue(update.errors.isEmpty)
+        XCTAssertEqual(update.shippingMethods.map(\.identifier), ["standard"])
+    }
+
+    func test_addressChange_optionalShippingMethod_emptyReread_showsNoError() async {
+        SDKSessionHelper.setUp(order: order(amount: 1000), checkoutModules: [shippingModule([], selected: "")])
+
+        let update = await makeCoordinator(.legacy).paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingContact: .applePayTest()
+        )
+
+        XCTAssertTrue(update.errors.isEmpty)
     }
 
     func test_addressChange_withoutAPostalAddress_writesNothing() async {
@@ -141,6 +190,17 @@ final class ApplePayLegacyShippingWritesTests: XCTestCase {
         ))
         coordinator.clientSessionActions = clientSessionActions
         return coordinator
+    }
+
+    private func requireShippingMethod(_ required: Bool) {
+        let options = PrimerApplePayOptions(
+            merchantIdentifier: "merchant_id",
+            merchantName: "merchant_name",
+            shippingOptions: .init(requireShippingMethod: required)
+        )
+        DependencyContainer.register(
+            PrimerSettings(paymentMethodOptions: PrimerPaymentMethodOptions(applePayOptions: options)) as PrimerSettingsProtocol
+        )
     }
 
     private func dispatchedTypes() -> [[ClientSession.Action.ActionType]] {
