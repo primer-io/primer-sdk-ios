@@ -11,8 +11,8 @@ import Foundation
 
 enum BackendDrivenCheckoutEndpoint {
     case manifest(environment: PrimerEnvironment)
-    case pay(paymentMethod: PrimerPaymentMethod)
-    case payWithToken(paymentInstrumentTokenId: String)
+    case pay(paymentMethod: PrimerPaymentMethod, idempotencyKey: String)
+    case payWithToken(paymentInstrumentTokenId: String, idempotencyKey: String)
     case setup(paymentMethod: PrimerPaymentMethod, idempotencyKey: String)
     case pollSetup(setupId: String, fingerprint: String?)
     case expandClientSession
@@ -45,8 +45,8 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     
     var headers: [String : String]? {
         switch self {
-        case let .setup(_, idempotencyKey): PrimerRuntimeHeaders.idempotent(key: idempotencyKey)
-        case .pay, .payWithToken: PrimerRuntimeHeaders.idempotent
+        case let .setup(_, idempotencyKey), let .pay(_, idempotencyKey), let .payWithToken(_, idempotencyKey):
+            PrimerRuntimeHeaders.idempotent(key: idempotencyKey)
         case .manifest, .pollSetup, .expandClientSession: PrimerRuntimeHeaders.default
         }
     }
@@ -62,7 +62,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     var body: Data? {
         switch self {
         case .manifest, .expandClientSession, .pollSetup: return nil
-        case let .payWithToken(paymentInstrumentTokenId):
+        case let .payWithToken(paymentInstrumentTokenId, _):
             return try? TokenPayBody(paymentInstrumentTokenId: paymentInstrumentTokenId).data()
         case let .setup(paymentMethod: method, _):
             return try? SetupBody(paymentMethodConfigId: method.id).data()
@@ -80,7 +80,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     var paymentMethod: PrimerPaymentMethod? {
         switch self {
         case .manifest, .expandClientSession, .pollSetup, .payWithToken: nil
-        case let .pay(paymentMethod), let .setup(paymentMethod, _):
+        case let .pay(paymentMethod, _), let .setup(paymentMethod, _):
             PrimerAPIConfigurationModule.paymentMethods?.first(where: { $0.type == paymentMethod.type })
         }
     }
