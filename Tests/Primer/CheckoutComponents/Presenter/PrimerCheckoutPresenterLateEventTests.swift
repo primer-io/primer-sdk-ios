@@ -175,6 +175,24 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
         XCTAssertEqual(delegate.didDismissCallCount, 1)
     }
 
+    func test_dismissWhileACardPaymentRuns_itsDeclineBeforeTheSheetIsGone_reportsTheFailureThenTheDismiss() {
+        // Given - the error screen is on, so the decline alone does not end the checkout
+        let closingSheet = AnimatedSheet()
+        let navigator = present(showing: .processing, in: closingSheet)
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+        var callbacks: [String] = []
+        delegate.onDidFail = { callbacks.append("failure") }
+        delegate.onDidDismiss = { callbacks.append("dismiss") }
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.failure(makeError(), checkoutData: nil))
+        closingSheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(callbacks, ["failure", "dismiss"])
+    }
+
     func test_dismissWhileAPaymentRuns_presentingAgain_thenItsSuccess_keepsTheNewCheckout() throws {
         // Given - the merchant presents again from didDismiss, while the first payment still runs
         let oldNavigator = present(showing: .processing, in: sheet)
