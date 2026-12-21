@@ -218,6 +218,40 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(scope.navigationState, .processing, "The payment resumed although the checkout closed")
     }
 
+    // The close stops the wait, so no payment is left that needs the client token or an outcome to relay.
+    func test_checkoutViewGoingAway_whileTheShopperApprovesInTheirApp_clearsTheClientToken() async throws {
+        // Given
+        let scope = try await makeBlikWait()
+        AppState.current.clientToken = TestData.Tokens.valid
+        show(UIHostingController(rootView: makeCheckout(scope)))
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        window?.isHidden = true
+        window?.rootViewController = nil
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertNil(AppState.current.clientToken)
+    }
+
+    func test_presenterSheetGoingAway_whileTheShopperApprovesInTheirApp_clearsTheClientTokenAndOwesNothing() async throws {
+        // Given
+        let scope = try await makeBlikWait()
+        AppState.current.clientToken = TestData.Tokens.valid
+        show(PrimerSwiftUIBridgeViewController(swiftUIView: makeCheckout(scope)))
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // When
+        window?.isHidden = true
+        window?.rootViewController = nil
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // Then
+        XCTAssertNil(AppState.current.clientToken)
+        XCTAssertFalse(scope.checkoutNavigator.checkoutCoordinator.owesOutcome)
+    }
+
     func test_screenPushedOverTheCheckout_whileTheShopperApprovesInTheirApp_keepsTheWaitAndReportsNothing() async throws {
         // Given
         var dismissals = 0

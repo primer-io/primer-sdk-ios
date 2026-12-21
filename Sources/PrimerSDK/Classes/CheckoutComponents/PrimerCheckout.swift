@@ -278,9 +278,11 @@ struct InternalCheckout: View, LogReporter {
 
   /// Stops the running method and releases what the closed checkout holds. The scope keeps analytics alive until sent.
   private static func end(_ scope: DefaultCheckoutScope?, _ initializer: CheckoutSDKInitializer?) {
+    // A wait the close stops leaves the screen on processing, so it is read before.
+    let isPayingElsewhere = scope?.isPayingElsewhere == true
     scope?.checkoutDidClose()
     Task { await scope?.trackFlowExit() }
-    initializer?.cleanup(keepingClientToken: scope?.outlivesClose == true)
+    initializer?.cleanup(keepingClientToken: !isPayingElsewhere && scope?.outlivesClose == true)
   }
 
   // MARK: - Design Token Management
