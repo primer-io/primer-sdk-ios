@@ -71,7 +71,7 @@ final class MultibancoRepositoryImplTests: XCTestCase {
         let payment = try Self.voucherPayment()
         payments.onCreatePayment = { _ in payment }
 
-        let result = try await sut.pay()
+        let result = try await sut.pay().voucherResult()
 
         XCTAssertEqual(result.paymentId, "pay_1")
         XCTAssertEqual(result.status, .pending)
@@ -90,7 +90,7 @@ final class MultibancoRepositoryImplTests: XCTestCase {
         let payment = try Self.voucherPayment(expiresAt: nil, entity: nil, reference: nil)
         payments.onCreatePayment = { _ in payment }
 
-        let result = try await sut.pay()
+        let result = try await sut.pay().voucherResult()
 
         let voucher = try XCTUnwrap(result.additionalInfo as? MultibancoCheckoutAdditionalInfo)
         XCTAssertNil(voucher.expiresAt)
@@ -98,17 +98,43 @@ final class MultibancoRepositoryImplTests: XCTestCase {
         XCTAssertNil(voucher.reference)
     }
 
-    func test_pay_withoutARequiredAction_throws() async {
-        payments.onCreatePayment = { _ in Response.Body.Payment(id: "pay_1", status: .pending) }
+    func test_pay_withoutARequiredAction_completesWithThePaymentId() async throws {
+        payments.onCreatePayment = { _ in Response.Body.Payment(id: "pay_1", amount: 1000, currencyCode: "EUR", status: .success) }
 
-        await assertThrowsInvalidValue(key: "paymentResponse.requiredAction")
+        let result = try await sut.pay().completedResult()
+
+        XCTAssertEqual(result.paymentId, "pay_1")
+        XCTAssertEqual(result.status, .success)
+        XCTAssertEqual(result.amount, 1000)
+        XCTAssertEqual(result.currencyCode, "EUR")
+        XCTAssertEqual(result.paymentMethodType, "ADYEN_MULTIBANCO")
+        XCTAssertNil(result.additionalInfo)
     }
 
-    func test_pay_withAnotherRequiredAction_throws() async throws {
+    func test_pay_withoutARequiredAction_keepsTheStatusOfADeclinedPayment() async throws {
+        payments.onCreatePayment = { _ in Response.Body.Payment(id: "pay_1", status: .failed) }
+
+        let result = try await sut.pay().completedResult()
+
+        XCTAssertEqual(result.paymentId, "pay_1")
+        XCTAssertEqual(result.status, .failed)
+    }
+
+    func test_pay_withAnotherRequiredAction_failsWithTheCreatedPayment() async throws {
         let payment = try Self.voucherPayment(intent: "ADYEN_MULTIBANCO_REDIRECTION")
         payments.onCreatePayment = { _ in payment }
 
-        await assertThrowsInvalidValue(key: "decodedJWTToken.intent")
+        do {
+            _ = try await sut.pay()
+            XCTFail("Expected a payment failure")
+        } catch let failure as PaymentFailure {
+            guard case let .invalidValue(key, _, _, _) = failure.error else { return XCTFail("Unexpected error \(failure.error)") }
+            XCTAssertEqual(key, "decodedJWTToken.intent")
+            XCTAssertEqual(failure.checkoutData?.payment?.id, "pay_1")
+            XCTAssertEqual(failure.checkoutData?.payment?.status, "PENDING")
+        } catch {
+            XCTFail("Unexpected error \(error)")
+        }
     }
 
     func test_pay_methodNotInTheSession_throwsBeforeTokenizing() async {
@@ -186,5 +212,20 @@ final class MultibancoRepositoryImplTests: XCTestCase {
             requiredAction: .init(clientToken: JWTFactory().create(payload: payload), name: .paymentMethodVoucher, description: nil),
             status: .pending
         )
+    }
+}
+
+private struct UnexpectedOutcome: Error {}
+
+@available(iOS 15.0, *)
+private extension CreatedPayment<PaymentResult> {
+    func voucherResult() throws -> PaymentResult {
+        guard case let .requiresAction(result) = self else { throw UnexpectedOutcome() }
+        return result
+    }
+
+    func completedResult() throws -> PaymentResult {
+        guard case let .completed(result) = self else { throw UnexpectedOutcome() }
+        return result
     }
 }

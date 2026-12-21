@@ -22,11 +22,20 @@ final class MockMultibancoRepository: MultibancoRepository {
         additionalInfo: voucher
     )
 
-    var payResults: [Result<PaymentResult, Error>] = [.success(voucherResult)]
+    static let completedResult = PaymentResult(
+        paymentId: "pay_2",
+        status: .success,
+        token: "token",
+        amount: 1000,
+        currencyCode: "EUR",
+        paymentMethodType: "ADYEN_MULTIBANCO"
+    )
+
+    var payResults: [Result<CreatedPayment<PaymentResult>, Error>] = [.success(.requiresAction(voucherResult))]
 
     private(set) var payCallCount = 0
 
-    func pay() async throws -> PaymentResult {
+    func pay() async throws -> CreatedPayment<PaymentResult> {
         payCallCount += 1
         let result = payResults.count > 1 ? payResults.removeFirst() : payResults[0]
         return try result.get()

@@ -60,6 +60,38 @@ final class DefaultMultibancoScopeTests: XCTestCase {
         XCTAssertEqual((result.additionalInfo as? MultibancoCheckoutAdditionalInfo)?.reference, "123 456 789")
     }
 
+    func test_submit_paymentCompletedAtCreation_endsOnTheSuccessRouteWithoutAVoucher() async throws {
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        repository.payResults = [.success(.completed(MockMultibancoRepository.completedResult))]
+
+        sut.submit()
+
+        _ = try await awaitValue(sut.state, matching: { $0.status == .success })
+        guard case let .success(result) = checkoutScope.navigationState else {
+            return XCTFail("Expected the success route, got \(checkoutScope.navigationState)")
+        }
+        XCTAssertEqual(result.paymentId, "pay_2")
+        XCTAssertNil(result.additionalInfo)
+    }
+
+    func test_submit_failureWithAPayment_reportsThePaymentToTheMerchant() async throws {
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        let payment = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(id: "pay_1", orderId: nil, paymentFailureReason: nil, status: "PENDING"))
+        repository.payResults = [.failure(PaymentFailure(error: .invalidValue(key: "decodedJWTToken.intent"), checkoutData: payment))]
+
+        sut.submit()
+
+        _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
+        guard case let .failure(_, checkoutData) = checkoutScope.navigationState else {
+            return XCTFail("Expected the failure route, got \(checkoutScope.navigationState)")
+        }
+        XCTAssertEqual(checkoutData?.payment?.id, "pay_1")
+    }
+
     func test_submit_twiceWhilePaying_paysOnce() async throws {
         sut.submit()
         sut.submit()
@@ -69,7 +101,7 @@ final class DefaultMultibancoScopeTests: XCTestCase {
     }
 
     func test_submit_afterAFailure_paysAgain() async throws {
-        repository.payResults = [.failure(PrimerError.unknown(message: "declined")), .success(MockMultibancoRepository.voucherResult)]
+        repository.payResults = [.failure(PrimerError.unknown(message: "declined")), .success(.requiresAction(MockMultibancoRepository.voucherResult))]
         sut.submit()
         _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
 
@@ -80,7 +112,7 @@ final class DefaultMultibancoScopeTests: XCTestCase {
     }
 
     func test_submit_failure_letsRetryPayAgain() async throws {
-        repository.payResults = [.failure(PrimerError.unknown(message: "declined")), .success(MockMultibancoRepository.voucherResult)]
+        repository.payResults = [.failure(PrimerError.unknown(message: "declined")), .success(.requiresAction(MockMultibancoRepository.voucherResult))]
         sut.submit()
         _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
 

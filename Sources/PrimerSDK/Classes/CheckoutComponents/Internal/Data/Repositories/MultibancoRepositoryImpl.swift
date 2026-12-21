@@ -36,7 +36,7 @@ final class MultibancoRepositoryImpl: MultibancoRepository {
     self.settings = settings
   }
 
-  func pay() async throws -> PaymentResult {
+  func pay() async throws -> CreatedPayment<PaymentResult> {
     guard let configId = PrimerAPIConfigurationModule.apiConfiguration?.paymentMethods?
       .first(where: { $0.type == paymentMethodType })?.id
     else {
@@ -59,18 +59,29 @@ final class MultibancoRepositoryImpl: MultibancoRepository {
     guard let paymentId = payment.id else {
       throw handled(primerError: .invalidValue(key: "payment.id"))
     }
+    // Without a required action the backend has finished the payment, so there is no voucher, as in Drop-in.
     guard let requiredAction = payment.requiredAction else {
-      throw handled(primerError: .invalidValue(key: "paymentResponse.requiredAction"))
+      return .completed(PaymentResult(
+        paymentId: paymentId,
+        status: PaymentStatus(from: payment.status),
+        token: token,
+        amount: payment.amount,
+        currencyCode: payment.currencyCode,
+        paymentMethodType: paymentMethodType
+      ))
     }
 
     try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
     guard let voucher = PrimerAPIConfigurationModule.decodedJWTToken,
           voucher.intent == RequiredActionName.paymentMethodVoucher.rawValue
     else {
-      throw handled(primerError: .invalidValue(key: "decodedJWTToken.intent"))
+      throw PaymentFailure(
+        error: handled(primerError: .invalidValue(key: "decodedJWTToken.intent")),
+        checkoutData: PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: payment))
+      )
     }
 
-    return PaymentResult(
+    return .requiresAction(PaymentResult(
       paymentId: paymentId,
       status: .pending,
       token: token,
@@ -82,6 +93,6 @@ final class MultibancoRepositoryImpl: MultibancoRepository {
         entity: voucher.entity,
         reference: voucher.reference
       )
-    )
+    ))
   }
 }

@@ -6,6 +6,7 @@
 
 @available(iOS 15.0, *)
 protocol MultibancoRepository {
-  /// Ends in `.pending` with the voucher in `additionalInfo`, as the shopper pays at an ATM or online later.
-  func pay() async throws -> PaymentResult
+  /// `.requiresAction` ends in `.pending` with the voucher in `additionalInfo`, as the shopper pays at an ATM or online later.
+  /// `.completed` is a payment the backend finished at creation, without a voucher.
+  func pay() async throws -> CreatedPayment<PaymentResult>
 }

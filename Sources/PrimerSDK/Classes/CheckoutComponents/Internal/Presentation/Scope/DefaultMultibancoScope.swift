@@ -103,7 +103,10 @@ final class DefaultMultibancoScope: PrimerPaymentMethodScope, ObservableObject, 
             await analyticsInteractor?.trackProcessingStarted(paymentMethodType)
             await analyticsInteractor?.trackSubmitted(paymentMethodType)
 
-            let result = try await repository.pay()
+            let result: PaymentResult = switch try await repository.pay() {
+            case let .requiresAction(voucher): voucher
+            case let .completed(created): created
+            }
 
             internalState.status = .success
             checkoutScope.handlePaymentSuccess(result)
