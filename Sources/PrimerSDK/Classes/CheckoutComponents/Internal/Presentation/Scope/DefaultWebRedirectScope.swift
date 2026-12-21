@@ -168,9 +168,6 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
     }
 
     private func extractUserFriendlyErrorMessage(from error: Error) -> String {
-        if let primerError = error as? PrimerError {
-            return primerError.localizedDescription
-        }
-        return error.localizedDescription
+        ((error as? PaymentFailure)?.cause ?? error).localizedDescription
     }
 }

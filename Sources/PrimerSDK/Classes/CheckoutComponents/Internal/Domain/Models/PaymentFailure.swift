@@ -11,6 +11,8 @@ import Foundation
 struct PaymentFailure: LocalizedError {
   let error: PrimerError
   let checkoutData: PrimerCheckoutData?
+  /// The original error when it was not a `PrimerError`, for UI text that should not show the wrapped form.
+  var cause: Error?
 
   var errorDescription: String? { error.errorDescription }
 }
@@ -47,7 +49,7 @@ extension PaymentFailure {
       let failure = PaymentFailure(unwrapping: error)
       if case .cancelled = failure.error { throw error }
       guard !(error is PaymentFailure), created?.payment?.id != nil else { throw error }
-      throw PaymentFailure(error: failure.error, checkoutData: created)
+      throw PaymentFailure(error: failure.error, checkoutData: created, cause: error is PrimerError ? nil : error)
     }
   }
 }
