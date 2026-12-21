@@ -379,10 +379,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     private func deliverOwedOutcome(_ state: PrimerCheckoutState, _ owed: OwedOutcome) {
         switch state {
         case let .success(result):
-            owed.isReported = true
             delegate?.primerCheckoutPresenterDidCompleteWithSuccess(result)
         case let .failure(error, checkoutData):
-            owed.isReported = true
             delegate?.primerCheckoutPresenterDidFailWithError(error, checkoutData: checkoutData)
         // The close stopped the payment, so there is no outcome to report.
         case .dismissed: break
@@ -436,8 +434,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         owed.map { owedOutcomes.append($0) }
 
         dismissDirectly { [weak self] in
-            // An outcome that arrived while the sheet closed already told the delegate how the checkout ended.
-            if owed?.isReported != true { self?.reportClose(on: route) }
+            self?.reportClose(on: route)
             completion?()
         }
     }
@@ -552,12 +549,11 @@ extension PrimerCheckoutPresenter {
 
 // MARK: - Owed Outcome
 
-/// The payment of a checkout `dismiss()` closed. Its success or failure replaces `didDismiss` until the sheet is gone.
+/// The payment of a checkout `dismiss()` closed. Its success or failure still reaches the delegate.
 @available(iOS 15.0, *)
 @MainActor
 private final class OwedOutcome {
     let navigator: CheckoutNavigator
-    var isReported = false
 
     init(navigator: CheckoutNavigator) {
         self.navigator = navigator

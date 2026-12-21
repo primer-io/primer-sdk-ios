@@ -159,7 +159,7 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
         XCTAssertEqual(delegate.didDismissCallCount, 1)
     }
 
-    func test_dismissWhileAPaymentRuns_itsSuccessBeforeTheSheetIsGone_isTheOnlyReport() {
+    func test_dismissWhileAPaymentRuns_itsSuccessBeforeTheSheetIsGone_alsoReportsTheDismiss() {
         // Given
         let closingSheet = AnimatedSheet()
         let navigator = present(showing: .processing, in: closingSheet)
@@ -172,7 +172,7 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
 
         // Then
         XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 1)
-        XCTAssertEqual(delegate.didDismissCallCount, 0)
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
     }
 
     func test_dismissWhileAPaymentRuns_presentingAgain_thenItsSuccess_keepsTheNewCheckout() throws {
