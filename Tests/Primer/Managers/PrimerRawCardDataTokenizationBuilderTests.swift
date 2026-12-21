@@ -337,6 +337,8 @@ extension PrimerCardNumberEntryMetadata {
 final class StubCardValidationService: CardValidationService {
     var stubbedMetadata: PrimerCardNumberEntryMetadata?
     var lookupStillRunning = false
+    /// Makes `remoteMetadata` hang without ever answering, and without reacting to cancellation, like a stalled request.
+    var remoteMetadataNeverAnswers = false
     private let lock = NSLock()
     private var recordedLookupRequests: [String] = []
     private var recordedRemoteMetadataRequests: [String] = []
@@ -365,10 +367,12 @@ final class StubCardValidationService: CardValidationService {
         }
     }
 
-    func remoteMetadata(forCardNumber cardNumber: String) -> PrimerCardNumberEntryMetadata? {
-        lock.withLock {
+    func remoteMetadata(forCardNumber cardNumber: String) async -> PrimerCardNumberEntryMetadata? {
+        let (stubbed, neverAnswers) = lock.withLock {
             recordedRemoteMetadataRequests.append(cardNumber)
-            return stubbedMetadata
+            return (stubbedMetadata, remoteMetadataNeverAnswers)
         }
+        if neverAnswers { await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in } }
+        return stubbed
     }
 }

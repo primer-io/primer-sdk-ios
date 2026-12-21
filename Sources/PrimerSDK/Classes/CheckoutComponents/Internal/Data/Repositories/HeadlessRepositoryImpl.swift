@@ -75,6 +75,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   private let rawDataManagerFactory: RawDataManagerFactoryProtocol
   private let vaultManagerFactory: (() -> any VaultManagerProtocol)?
   private let binLookup: CardValidationService?
+  /// Longest a submit waits for the BIN lookup; past it the card's leading digits decide.
+  var binLookupTimeout: TimeInterval = 3
 
   init(
     clientSessionActionsFactory: @escaping () -> ClientSessionActionsProtocol = {
@@ -205,10 +207,29 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   private func rejectUnsupportedCard(_ cardNumber: String) async throws {
     // The form can still show the networks of a number pasted over, so this number's own are looked up.
     let lookup = binLookup ?? (rawDataManager?.rawDataTokenizationBuilder as? PrimerRawCardDataTokenizationBuilder)?.cardValidationService
-    let networks = await lookup?.remoteMetadata(forCardNumber: cardNumber)?.detectedCardNetworks.items.map(\.network) ?? []
+    let networks = await detectedNetworks(forCardNumber: cardNumber, using: lookup)
     let result = CardNumberRule().validate(cardNumber, detectedNetworks: networks)
     guard result.errorCode == "unsupported-card-type", let message = result.errorMessage else { return }
     throw PrimerError.underlyingErrors(errors: [PrimerValidationError.invalidCardType(message: message)])
+  }
+
+  // Unstructured on purpose: a stalled lookup that ignores cancellation must not hold the payment.
+  private func detectedNetworks(forCardNumber cardNumber: String, using lookup: CardValidationService?) async -> [CardNetwork] {
+    guard let lookup else { return [] }
+    let timeout = UInt64(binLookupTimeout * 1_000_000_000)
+    let metadata = try? await withCheckedThrowingContinuation { (continuation: CheckedContinuation<PrimerCardNumberEntryMetadata?, Error>) in
+      let oneShot = OneShotContinuation(continuation)
+      let timer = Task {
+        try? await Task.sleep(nanoseconds: timeout)
+        oneShot.resume(returning: nil)
+      }
+      Task {
+        let metadata = await lookup.remoteMetadata(forCardNumber: cardNumber)
+        timer.cancel()
+        oneShot.resume(returning: metadata)
+      }
+    }
+    return metadata?.detectedCardNetworks.items.map(\.network) ?? []
   }
 
   private func createCardData(
