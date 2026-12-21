@@ -22,6 +22,7 @@ final class AdyenKlarnaCloseTests: XCTestCase {
     private let repository = MockAdyenKlarnaRepository()
     private let actions = MockClientSessionActionsModule()
     private let page = NetworkSelectionGate()
+    private let repositories = KlarnaRepositoryFactory()
     private let option = AdyenKlarnaPaymentOption(id: "pay_now", name: "Pay now")
     private var integrationType: PrimerSDKIntegrationType?
     private var window: UIWindow?
@@ -111,9 +112,40 @@ final class AdyenKlarnaCloseTests: XCTestCase {
         try await assertNoPollAfterThePage(checkoutScope)
     }
 
+    // The container builds a new repository on each resolve, so the close must reach the one the payment runs on.
+    func test_scopeTheContainerBuilt_closeWhileThePageIsOpen_reachesTheRepositoryThePaymentRunsOn() async throws {
+        let (_, scope) = try await makeScopesThroughTheContainer()
+        scope.selectOption(option)
+        try await waitForHeldSelections(1, on: page)
+
+        scope.checkoutDidClose()
+
+        XCTAssertEqual(repositories.made.count, 1, "The scope and the payment use different repositories")
+        XCTAssertEqual(repositories.running?.cancelPollingCallCount, 1)
+    }
+
     // MARK: - Helpers
 
-    private func makeScopes(navigator: CheckoutNavigator? = nil) async throws -> (DefaultCheckoutScope, DefaultAdyenKlarnaScope) {
+    /// Builds the scope as the checkout does, from a container that makes a new repository on each resolve.
+    private func makeScopesThroughTheContainer(navigator: CheckoutNavigator? = nil) async throws -> (DefaultCheckoutScope, DefaultAdyenKlarnaScope) {
+        let container = try await ContainerTestHelpers.createTestContainer()
+        _ = try await container.register(AdyenKlarnaRepository.self).asTransient().with { [repositories, page] _ in
+            repositories.make { $0.onOpenWebAuthentication = { await page.wait() } }
+        }
+        // As the SDK registers it, so the old wiring resolves a repository of its own for the interactor.
+        _ = try await container.register(ProcessAdyenKlarnaPaymentInteractor.self).asTransient().with { resolver in
+            try await ProcessAdyenKlarnaPaymentInteractorImpl(repository: resolver.resolve(AdyenKlarnaRepository.self))
+        }
+        let checkoutScope = try await makeCheckoutScope(navigator: navigator)
+        let created = try await AdyenKlarnaPaymentMethod.createScope(checkoutScope: checkoutScope, diContainer: container)
+        let scope = try XCTUnwrap(created as? DefaultAdyenKlarnaScope)
+        checkoutScope.paymentMethodScopeCache[scope.paymentMethodType] = scope
+        checkoutScope.updateNavigationState(.paymentMethodSelection)
+        checkoutScope.updateNavigationState(.paymentMethod(scope.paymentMethodType))
+        return (checkoutScope, scope)
+    }
+
+    private func makeCheckoutScope(navigator: CheckoutNavigator?) async throws -> DefaultCheckoutScope {
         let checkoutScope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
@@ -123,6 +155,11 @@ final class AdyenKlarnaCloseTests: XCTestCase {
         _ = try await awaitValue(checkoutScope.navigationStateStream, matching: {
             if case .failure = $0 { true } else { false }
         })
+        return checkoutScope
+    }
+
+    private func makeScopes(navigator: CheckoutNavigator? = nil) async throws -> (DefaultCheckoutScope, DefaultAdyenKlarnaScope) {
+        let checkoutScope = try await makeCheckoutScope(navigator: navigator)
         let scope = DefaultAdyenKlarnaScope(
             checkoutScope: checkoutScope,
             interactor: ProcessAdyenKlarnaPaymentInteractorImpl(repository: repository) { [actions] in actions },
@@ -137,8 +174,7 @@ final class AdyenKlarnaCloseTests: XCTestCase {
     /// A checkout whose Adyen Klarna payment waits on the open Klarna page.
     private func makeCheckoutOnTheKlarnaPage() async throws -> (InternalCheckout, DefaultCheckoutScope) {
         let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
-        let (checkoutScope, scope) = try await makeScopes(navigator: navigator)
-        repository.onOpenWebAuthentication = { [page] in await page.wait() }
+        let (checkoutScope, scope) = try await makeScopesThroughTheContainer(navigator: navigator)
         scope.selectOption(option)
         try await waitForHeldSelections(1, on: page)
         let checkout = InternalCheckout(
@@ -160,8 +196,10 @@ final class AdyenKlarnaCloseTests: XCTestCase {
         await page.release()
         try await waitUntil { checkoutScope.navigationState != .processing }
 
-        XCTAssertEqual(repository.pollCallCount, 0, "Klarna polled after the checkout closed", line: line)
-        XCTAssertEqual(repository.resumePaymentCallCount, 0, line: line)
+        let running = try XCTUnwrap(repositories.running, line: line)
+        XCTAssertGreaterThan(running.cancelPollingCallCount, 0, "The close did not reach the repository the payment runs on", line: line)
+        XCTAssertEqual(running.pollCallCount, 0, "Klarna polled after the checkout closed", line: line)
+        XCTAssertEqual(running.resumePaymentCallCount, 0, line: line)
     }
 
     /// A stopped run leaves the method, so the checkout is back on the list instead of reporting a payment.
@@ -182,5 +220,21 @@ final class AdyenKlarnaCloseTests: XCTestCase {
         while !condition(), Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
+    }
+}
+
+/// Makes a new repository on each resolve, as the SDK's transient registration does, and keeps every one it made.
+@available(iOS 15.0, *)
+private final class KlarnaRepositoryFactory {
+    private(set) var made: [MockAdyenKlarnaRepository] = []
+
+    /// The repository the payment runs on: the one that opened the Klarna page.
+    var running: MockAdyenKlarnaRepository? { made.first { $0.openWebAuthCallCount > 0 } }
+
+    func make(_ configure: (MockAdyenKlarnaRepository) -> Void) -> MockAdyenKlarnaRepository {
+        let repository = MockAdyenKlarnaRepository()
+        configure(repository)
+        made.append(repository)
+        return repository
     }
 }
