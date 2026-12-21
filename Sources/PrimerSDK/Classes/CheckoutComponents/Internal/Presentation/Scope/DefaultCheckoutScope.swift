@@ -208,6 +208,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
     }
+    // The presenter reads only the coordinator.
+    navigator.checkoutCoordinator.paymentOutlivesClose = { [weak self] in self?.outlivesClose == true }
 
     registerPaymentMethods()
 

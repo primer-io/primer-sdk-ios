@@ -111,6 +111,22 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
     }
 
+    // The payment ends while the sheet still closes, before any relay starts, so dismiss() itself owes it.
+    func test_presenterDismiss_whileTheFlowHoldsTheShopper_thenItsSuccessBeforeTheSheetIsGone_reportsBoth() async throws {
+        let settings = PrimerSettings(uiOptions: PrimerUIOptions(isSuccessScreenEnabled: false))
+        try await presentInPresenterSheet(startHeldFlow(), settings: settings)
+        sheet?.closesWhenTold = true
+
+        PrimerCheckoutPresenter.dismiss()
+        provider.answer(with: .success(paid))
+        try await Task.sleep(nanoseconds: 300_000_000)
+        sheet?.finishClosing()
+
+        try await waitUntil { self.callbacks.count == 2 }
+        XCTAssertEqual(callbacks.filter { $0 == "success" }.count, 1)
+        XCTAssertEqual(callbacks.filter { $0 == "dismiss" }.count, 1)
+    }
+
     // MARK: - Helpers
 
     /// A checkout whose backend-driven flow sent its pay request and waits for the answer, holding the shopper.
@@ -144,9 +160,8 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
     }
 
     /// Presents the checkout as `presentCheckout` does.
-    private func presentInPresenterSheet(_ scope: DefaultCheckoutScope) async throws {
+    private func presentInPresenterSheet(_ scope: DefaultCheckoutScope, settings: PrimerSettings = PrimerSettings()) async throws {
         let navigator = scope.checkoutNavigator
-        let settings = PrimerSettings()
         let checkout = makeCheckout(scope, settings: settings, onCompletion: presenter.onCompletion(for: navigator, settings: settings))
         let sheet = PresenterSheet(content: PrimerSwiftUIBridgeViewController(swiftUIView: checkout))
         self.sheet = sheet
@@ -245,11 +260,22 @@ private final class PresenterSheet: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    /// When set, a dismissal waits for `finishClosing()`, as the close animation does.
+    var closesWhenTold = false
+    private var closeCompletion: (() -> Void)?
+
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
         // The window dismisses its old root's presentations too, when it lets it go.
         guard !isClosed else { return super.dismiss(animated: flag, completion: completion) }
+        guard !closesWhenTold else { return closeCompletion = closeCompletion ?? completion }
         close()
         completion?()
+    }
+
+    func finishClosing() {
+        close()
+        closeCompletion?()
+        closeCompletion = nil
     }
 
     func close() {

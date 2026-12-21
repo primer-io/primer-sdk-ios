@@ -388,8 +388,9 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
     /// A payment under way, which `dismiss()` does not stop.
     private func isPaying(_ navigator: CheckoutNavigator) -> Bool {
-        if case .processing = navigator.checkoutCoordinator.currentRoute { return true }
-        return navigator.checkoutCoordinator.isCompletingPayment
+        let coordinator = navigator.checkoutCoordinator
+        if case .processing = coordinator.currentRoute { return true }
+        return coordinator.isCompletingPayment || coordinator.paymentOutlivesClose()
     }
 
     // MARK: - Direct Dismissal

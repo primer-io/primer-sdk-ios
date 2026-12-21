@@ -17,6 +17,8 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
   @Published var isCompletingPayment = false
   /// The presenter's sheet closed while the payment ran on, so the presenter still owes its outcome to the delegate.
   var owesOutcome = false
+  /// Whether a close leaves the payment running, such as a backend-driven one past its pay request. Set by the scope.
+  var paymentOutlivesClose: () -> Bool = { false }
   private(set) var lastPaymentMethodRoute: CheckoutRoute?
 
   var currentRoute: CheckoutRoute {
