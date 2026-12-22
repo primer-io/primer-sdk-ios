@@ -88,7 +88,7 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
         sut.start(paymentInstrumentTokenId: "tok_1")
 
         _ = try await awaitSuccess()
-        XCTAssertEqual(provider.paidWithTokenIds, ["tok_1"])
+        XCTAssertEqual(provider.paidWithTokenIds, ["tok_once"])
         XCTAssertEqual(provider.setupFlowFetches, 0)
     }
 
@@ -117,7 +117,8 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
                 BackendDrivenCheckoutFlow(
                     config: config,
                     makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator()) },
-                    makeInstructionProvider: { _ in provider }
+                    makeInstructionProvider: { _ in provider },
+                    tokenizationService: MockTokenizationService.exchanging(["tok_1": "tok_once"])
                 )
             }
         )
