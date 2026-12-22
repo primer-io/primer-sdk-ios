@@ -13,10 +13,13 @@
 
 enum ClientRequirements {
     private static var logger: PrimerLogger { PrimerLogging.shared.logger }
+    private static let notBackendDriven =
+        "It will not run backend-driven in this checkout; its native implementation is used where the SDK has one."
 
     @MainActor
     static func checkConfiguration() async {
         let methods = PrimerAPIConfiguration.paymentMethodConfigs
+        methods?.forEach { $0.runsNatively = false }
         guard let methods, methods.contains(where: \.isBackendDriven) else { return }
 
         await PrimerUIComponentRegistry.shared.declarePrimitives()
@@ -24,27 +27,44 @@ enum ClientRequirements {
         await KlarnaWidgetComponent.register()
         #endif
 
+        var failure: Error?
         let verdicts: ClientRequirementsVerdicts
-        
+
         do {
             verdicts = try await check(methods.filter(\.isBackendDriven))
         } catch {
-            logger.warn(message: "Client requirements check failed: \(error)")
+            failure = error
             verdicts = [:]
         }
-        
-        for method in methods {
-            guard let verdict = method.id.flatMap({ verdicts[$0] }), !verdict.satisfied else { continue }
-            await reportUnmet(verdict.unmet, for: method)
+
+        for method in methods where method.isBackendDriven {
+            let verdict = method.id.flatMap { verdicts[$0] }
+            if let failure {
+                logger.warn(message: "\(method.type) could not be checked against this SDK's capabilities. \(notBackendDriven) \(failure)")
+            } else if let verdict {
+                guard !verdict.satisfied else { continue }
+                await reportUnmet(verdict.unmet, for: method)
+            } else {
+                logger.warn(message: "\(method.type) is not in the checked configuration. \(notBackendDriven)")
+            }
         }
-        
-        let available = methods.filter { method in
-            !method.isBackendDriven || method.id.flatMap { verdicts[$0]?.satisfied } == true
-        }
-        
+
+        let available = fallingBackToNative(methods, verdicts: verdicts)
+        let native = available.filter(\.runsNatively).map(\.type)
         let hidden = methods.filter { method in !available.contains { $0 === method } }.map(\.type)
-        logger.info(message: "Client requirements checked, hidden: \(hidden)")
+        logger.info(message: "Client requirements checked, running natively: \(native), hidden: \(hidden)")
         PrimerAPIConfigurationModule.apiConfiguration?.paymentMethods = available
+    }
+
+    static func fallingBackToNative(
+        _ methods: [PrimerPaymentMethod],
+        verdicts: ClientRequirementsVerdicts
+    ) -> [PrimerPaymentMethod] {
+        let unmet = methods.filter { method in
+            method.isBackendDriven && method.id.flatMap { verdicts[$0]?.satisfied } != true
+        }
+        unmet.forEach { $0.runsNatively = true }
+        return methods.filter { !$0.runsNatively || $0.implementationType != .backendDriven }
     }
 
     @MainActor
@@ -92,7 +112,7 @@ enum ClientRequirements {
         guard let unmetJSON else { return }
         
         let message = "Client requirements not met for \(method.type)"
-        logger.warn(message: "\(message): \(unmetJSON)")
+        logger.warn(message: "\(message): \(unmetJSON). \(notBackendDriven)")
 
         let context: [String: String] = ["paymentMethodType": method.type, "unmet": unmetJSON]
         let type: Analytics.Event.Property.MessageType = .backendDrivenClientRequirementsNotMet
