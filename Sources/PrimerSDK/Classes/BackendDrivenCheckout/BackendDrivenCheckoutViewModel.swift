@@ -41,7 +41,7 @@ final class BackendDrivenCheckoutViewModel: PaymentMethodTokenizationViewModel {
         tokenizationService: TokenizationServiceProtocol,
         paymentService: CreateResumePaymentServiceProtocol,
         makeOrchestrator: @escaping OrchestratorFactory = BackendDrivenCheckoutOrchestrator.init,
-        makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init,
+        makeInstructionProvider: @escaping InstructionProviderFactory = { NetworkClientInstructionProvider(paymentMethod: $0) },
         remoteLog: BDCRemoteLog = BDCRemoteLog()
     ) {
         flow = BackendDrivenCheckoutFlow(
