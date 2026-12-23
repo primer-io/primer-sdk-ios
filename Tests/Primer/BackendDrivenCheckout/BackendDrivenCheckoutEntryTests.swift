@@ -75,7 +75,7 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
     func testSetupIsNotScopedToTheClientSessionUnlikePay() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
         let setup = BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1")
-        let pay = BackendDrivenCheckoutEndpoint.pay(paymentMethod: paymentMethod)
+        let pay = BackendDrivenCheckoutEndpoint.pay(paymentMethod: paymentMethod, idempotencyKey: "key-1")
 
         XCTAssertFalse(setup.path.contains("client-session"), "Setups are a top-level collection, got \(setup.path)")
         XCTAssertTrue(pay.path.contains("client-session"), "Pay stays on the client session, got \(pay.path)")
@@ -84,8 +84,8 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
 
     func testPayWithATokenPostsTheTokenToPay() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
-        let pay = BackendDrivenCheckoutEndpoint.pay(paymentMethod: paymentMethod)
-        let payWithToken = BackendDrivenCheckoutEndpoint.payWithToken(paymentInstrumentTokenId: "token-1")
+        let pay = BackendDrivenCheckoutEndpoint.pay(paymentMethod: paymentMethod, idempotencyKey: "key-1")
+        let payWithToken = BackendDrivenCheckoutEndpoint.payWithToken(paymentInstrumentTokenId: "token-1", idempotencyKey: "key-1")
 
         XCTAssertEqual(payWithToken.path, pay.path)
         XCTAssertEqual(payWithToken.method, .post)
@@ -112,7 +112,10 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
     func testOnlyTheCallsThatCreateCarryAnIdempotencyKey() throws {
         let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
         XCTAssertNotNil(BackendDrivenCheckoutEndpoint.setup(paymentMethod: paymentMethod, idempotencyKey: "key-1").headers?["X-Idempotency-Key"])
-        XCTAssertNotNil(BackendDrivenCheckoutEndpoint.payWithToken(paymentInstrumentTokenId: "t").headers?["X-Idempotency-Key"])
+        let pay = BackendDrivenCheckoutEndpoint.pay(paymentMethod: paymentMethod, idempotencyKey: "key-2")
+        let payWithToken = BackendDrivenCheckoutEndpoint.payWithToken(paymentInstrumentTokenId: "t", idempotencyKey: "key-3")
+        XCTAssertEqual(pay.headers?["X-Idempotency-Key"], "key-2")
+        XCTAssertEqual(payWithToken.headers?["X-Idempotency-Key"], "key-3")
         XCTAssertNil(BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1", fingerprint: nil).headers?["X-Idempotency-Key"])
         XCTAssertNil(BackendDrivenCheckoutEndpoint.expandClientSession.headers?["X-Idempotency-Key"])
     }
@@ -123,6 +126,32 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
 
         XCTAssertEqual(setup.headers?["X-Idempotency-Key"], "key-1")
         XCTAssertEqual(setup.headers?["X-Idempotency-Key"], "key-1")
+    }
+
+    func testAPaymentSendsTheMerchantKeyWhenThereIsOne() throws {
+        PrimerInternal.shared.currentIdempotencyKey = "merchant-key"
+        defer { PrimerInternal.shared.currentIdempotencyKey = nil }
+        let provider = NetworkClientInstructionProvider(paymentMethod: try decodePaymentMethod(entry: "\"ON_SELECT\""))
+
+        XCTAssertEqual(provider.payIdempotencyKey, "merchant-key")
+    }
+
+    func testAPaymentWithNoMerchantKeyKeepsOneGeneratedKey() throws {
+        PrimerInternal.shared.currentIdempotencyKey = nil
+        let provider = NetworkClientInstructionProvider(paymentMethod: try decodePaymentMethod(entry: "\"ON_SELECT\""))
+
+        XCTAssertFalse(provider.payIdempotencyKey.isEmpty)
+        XCTAssertEqual(provider.payIdempotencyKey, provider.payIdempotencyKey)
+    }
+
+    func testEachPaymentAttemptGeneratesItsOwnKey() throws {
+        PrimerInternal.shared.currentIdempotencyKey = nil
+        let paymentMethod = try decodePaymentMethod(entry: "\"ON_SELECT\"")
+
+        XCTAssertNotEqual(
+            NetworkClientInstructionProvider(paymentMethod: paymentMethod).payIdempotencyKey,
+            NetworkClientInstructionProvider(paymentMethod: paymentMethod).payIdempotencyKey
+        )
     }
 
     func testPollTargetsTheSetupCreatedByTheCollection() throws {

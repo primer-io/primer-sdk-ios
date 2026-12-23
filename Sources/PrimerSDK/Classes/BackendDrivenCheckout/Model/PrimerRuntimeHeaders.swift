@@ -18,10 +18,6 @@ enum PrimerRuntimeHeaders {
         ].compactMapValues(\.self)
     }
 
-    static var idempotent: [String: String] {
-        idempotent(key: UUID().uuidString)
-    }
-
     static func idempotent(key: String) -> [String: String] {
         `default`.merging(["X-Idempotency-Key": key]) { $1 }
     }
