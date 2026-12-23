@@ -16,5 +16,6 @@ public struct PrimerServerError: Codable {
     public var errorId: String
     public var `description`: String
     public var diagnosticsId: String
+    public var paymentReference: String?
     var validationErrors: [String]?
 }

@@ -16,12 +16,13 @@ enum BackendDrivenCheckoutEndpoint {
     case setup(paymentMethod: PrimerPaymentMethod, idempotencyKey: String)
     case pollSetup(setupId: String, fingerprint: String?)
     case expandClientSession
+    case payment(id: String)
 }
 
 extension BackendDrivenCheckoutEndpoint: Endpoint {
     var baseURL: String? {
         switch self {
-        case .expandClientSession, .pay, .payWithToken, .setup, .pollSetup: PrimerAPIConfiguration.current?.pciUrl
+        case .expandClientSession, .pay, .payWithToken, .setup, .pollSetup, .payment: PrimerAPIConfiguration.current?.pciUrl
         case .manifest: "https://sdk.primer.io/"
         }
     }
@@ -33,13 +34,14 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
         case .setup: "/payment-method-setups"
         case let .pollSetup(setupId, _): "/payment-method-setups/\(setupId)"
         case .expandClientSession: "client-session/\(PrimerAPIConfigurationModule.clientSessionId)"
+        case let .payment(id): "payments/\(id)"
         }
     }
     
     var method: HTTPMethod {
         switch self {
         case .pay, .payWithToken, .setup: .post
-        case .expandClientSession, .manifest, .pollSetup: .get
+        case .expandClientSession, .manifest, .pollSetup, .payment: .get
         }
     }
     
@@ -48,6 +50,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
         case let .setup(_, idempotencyKey), let .pay(_, idempotencyKey), let .payWithToken(_, idempotencyKey):
             PrimerRuntimeHeaders.idempotent(key: idempotencyKey)
         case .manifest, .pollSetup, .expandClientSession: PrimerRuntimeHeaders.default
+        case .payment: PrimerRuntimeHeaders.default.merging(["X-Api-Version": PrimerApiVersion.V2_4.rawValue]) { $1 }
         }
     }
     
@@ -56,12 +59,13 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
         case .manifest, .pay, .payWithToken, .setup: nil
         case let .pollSetup(_, fingerprint): fingerprint.map { ["fingerprint": $0] }
         case .expandClientSession: ["expand" : "clientInstruction"]
+        case .payment: ["expand": "requiredAction"]
         }
     }
     
     var body: Data? {
         switch self {
-        case .manifest, .expandClientSession, .pollSetup: return nil
+        case .manifest, .expandClientSession, .pollSetup, .payment: return nil
         case let .payWithToken(paymentInstrumentTokenId, _):
             return try? TokenPayBody(paymentInstrumentTokenId: paymentInstrumentTokenId).data()
         case let .setup(paymentMethod: method, _):
@@ -79,7 +83,7 @@ extension BackendDrivenCheckoutEndpoint: Endpoint {
     
     var paymentMethod: PrimerPaymentMethod? {
         switch self {
-        case .manifest, .expandClientSession, .pollSetup, .payWithToken: nil
+        case .manifest, .expandClientSession, .pollSetup, .payWithToken, .payment: nil
         case let .pay(paymentMethod, _), let .setup(paymentMethod, _):
             PrimerAPIConfigurationModule.paymentMethods?.first(where: { $0.type == paymentMethod.type })
         }
