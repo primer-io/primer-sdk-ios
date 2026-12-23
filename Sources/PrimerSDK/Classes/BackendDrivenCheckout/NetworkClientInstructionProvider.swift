@@ -12,18 +12,25 @@ import Foundation
 struct NetworkClientInstructionProvider: ClientInstructionProvider {
 
     let paymentMethod: PrimerPaymentMethod
+    let networkService: NetworkServiceProtocol
     let generatedIdempotencyKey = UUID().uuidString
 
     private static let defaultPollDelayMilliseconds = 1000
+    private static let payAttempts = 4
     private static let startAttempts = 3
     private static let pollAttempts = 4
     private static let retryDelayMilliseconds = 250
 
     var payIdempotencyKey: String { PrimerInternal.shared.currentIdempotencyKey ?? generatedIdempotencyKey }
 
+    init(paymentMethod: PrimerPaymentMethod, networkService: NetworkServiceProtocol = defaultNetworkService) {
+        self.paymentMethod = paymentMethod
+        self.networkService = networkService
+    }
+
     func fetchPayInstruction() async throws -> ClientInstruction {
         let endpoint: BackendDrivenCheckoutEndpoint = .pay(paymentMethod: paymentMethod, idempotencyKey: payIdempotencyKey)
-        let response: ClientSessionInstructionResponse = try await request(endpoint)
+        let response: ClientSessionInstructionResponse = try await request(endpoint, attempts: Self.payAttempts)
         return response.clientInstruction.toClientInstruction(response: response)
     }
 
@@ -32,7 +39,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
             paymentInstrumentTokenId: paymentInstrumentTokenId,
             idempotencyKey: payIdempotencyKey
         )
-        let response: ClientSessionInstructionResponse = try await request(endpoint)
+        let response: ClientSessionInstructionResponse = try await request(endpoint, attempts: Self.payAttempts)
         return response.clientInstruction.toClientInstruction(response: response)
     }
 
@@ -77,7 +84,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
         var attempt = 1
         while true {
             do {
-                return try await defaultNetworkService.request(endpoint)
+                return try await networkService.request(endpoint)
             } catch where attempt < attempts && Self.isTransient(error) {
                 attempt += 1
                 try await Task.sleep(nanoseconds: UInt64(Self.retryDelayMilliseconds) * 1_000_000)

@@ -64,7 +64,7 @@ final class BackendDrivenCheckoutFlow {
     nonisolated init(
         config: PrimerPaymentMethod,
         makeOrchestrator: @escaping OrchestratorFactory = BackendDrivenCheckoutOrchestrator.init,
-        makeInstructionProvider: @escaping InstructionProviderFactory = NetworkClientInstructionProvider.init,
+        makeInstructionProvider: @escaping InstructionProviderFactory = { NetworkClientInstructionProvider(paymentMethod: $0) },
         tokenizationService: TokenizationServiceProtocol = TokenizationService(),
         remoteLog: BDCRemoteLog = BDCRemoteLog()
     ) {
