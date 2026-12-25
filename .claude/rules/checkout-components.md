@@ -1,170 +1,37 @@
 ---
 paths:
-  - "Sources/PrimerSDK/Classes/CheckoutComponents/**/*.swift"
+  - "Sources/PrimerSDK/Classes/CheckoutComponents/**"
+  - "Tests/Primer/CheckoutComponents/**"
+  - "Debug App/Sources/View Controllers/CheckoutComponents/**"
 ---
 
-# CheckoutComponents (iOS 15+)
+# CheckoutComponents rules
 
-Payment checkout framework with SwiftUI, async/await, and UI customization through composable views. Mirrors Android v3's slot-based API.
+These rules apply to the CheckoutComponents code under `Sources/PrimerSDK/Classes/CheckoutComponents/`, and to its tests and demos.
 
-> Full API signatures: `Sources/PrimerSDK/Classes/CheckoutComponents/API_REFERENCE.md`
+- **CC1** Theme CheckoutComponents UI with `PrimerCheckoutTheme` and its token overrides, never with `PrimerTheme`. The nested `PrimerTheme.BaseImage` and `PrimerTheme.BaseColors` payment-method asset types are not theming and may stay.
+- **CC2** Mark every `Primer*Scope` protocol, every `*ScopeInternal` protocol and every `Default*Scope` class with both `@MainActor` and `@available(iOS 15.0, *)` or a later iOS version. The DI `DependencyScope` protocol is exempt.
+- **CC3** Register CheckoutComponents dependencies in the `register*` functions of `ComposableContainer` and resolve them with `await container.resolve(_:)`. Use `resolveSync` only where async resolution is not possible.
+- **CC4** Pass a slot override to `PrimerCardForm`, `PrimerPaymentMethods` or `PrimerVaultedPaymentMethods` as a labeled argument, never as a bare trailing closure, which picks a slot implicitly.
+- **CC5** Declare `onShippingAddressChange` and `onShippingOptionChange` as the last two parameters of the public `PrimerCheckout` and `PrimerCheckoutSession` initializers and the public `PrimerCheckoutPresenter.presentCheckout` methods.
+- **CC6** Call `PrimerSelectionSession.selectVaulted(_:)` from a pay or submit button, never from a row tap, because it starts the payment. Callers keep track of which saved-method row is highlighted themselves.
+- **CC7** Register every new payment method by calling its static registration method (`register()`, `registerAll`, or `register(types:)`) from `DefaultCheckoutScope.registerPaymentMethods()`; that method adds it to `PaymentMethodRegistry.shared`. `#if DEBUG` test types may register from their parent's `register()` instead.
+- **CC8** Keep every CheckoutComponents `Primer*Scope` protocol internal, and do not add a public view for one alternative payment method. Among payment methods, only the card has public views: `PrimerCardForm` and its `CardFormDefaults` building blocks.
+- **CC9** In CheckoutComponents, keep the recaptured CVV of a saved card out of `PrimerPaymentMethodSelectionScope` and its state. The view holds it in `@State` and passes it to `payWithVaultedPaymentMethodAndCvv(_:)`.
+- **CC10** Pass information from the shared core to CheckoutComponents through an injected protocol called in the flow, as `RequiredActionObserver` does. Do not add `NotificationCenter` posts for it.
+- **CC11** When CheckoutComponents views need scope members that the scope protocol does not declare, add an internal `*ScopeInternal` protocol that refines it and make the default scope and its mocks conform. Do not downcast with `as? Default*Scope`.
 
-## Entry Points
+## Preferences
 
-- **SwiftUI (managed modal)**: `PrimerCheckout(clientToken:primerSettings:primerTheme:onCompletion:onShippingAddressChange:onShippingOptionChange:)` — renders the SDK's default screens, no customization slots
-- **SwiftUI (composable/inline)**: a `PrimerCheckoutSession` (held as `@StateObject`) wired in with the `.primerCheckoutSession(_:theme:onCompletion:)` modifier, plus the composable views `PrimerCardForm`, `PrimerPaymentMethods`, `PrimerVaultedPaymentMethods`
-- **UIKit**: `PrimerCheckoutPresenter.presentCheckout(clientToken:from:primerSettings:primerTheme:completion:onShippingAddressChange:onShippingOptionChange:)` (+ convenience overloads)
-- **UIKit Delegate**: `PrimerCheckoutPresenterDelegate` — success, failure, dismiss, optional 3DS callbacks
+Conventions from code review that need judgment. Follow them when you write or change code. A reviewer may ask for them. No automated gate depends on them.
 
-## Public Surface
-
-The scope protocols (`PrimerCheckoutScope`, `PrimerCardFormScope`, the per-method `Primer*Scope`, etc.) are **internal** — they are no longer part of the public API. Merchants integrate through:
-
-- **Entry**: `PrimerCheckout` (modal) or `PrimerCheckoutSession` + `.primerCheckoutSession(_:theme:onCompletion:)` (composable/inline)
-- **Composable views**: `PrimerCardForm`, `PrimerPaymentMethods`, `PrimerVaultedPaymentMethods` — each exposes `@ViewBuilder` section slots and resolves its session from the environment
-- **Observable sessions** (injected by the modifier): `PrimerCardFormSession`, `PrimerSelectionSession` — each bridges its scope's `AsyncStream<State>` into a `@Published state` and exposes the mutation surface (e.g. `updateCardNumber`, `submit`, `select`)
-- **Defaults namespaces**: `CardFormDefaults`, `PaymentMethodsDefaults`, `VaultedPaymentMethodsDefaults` — default slot bodies plus per-field recomposition building blocks
-
-This mirrors Android v3: the only public payment-method components are the card form and payment-method selection (incl. vaulted). The APM/aux scopes (Klarna, ApplePay, PayPal, Ach, WebRedirect, FormRedirect, QRCode, AdyenKlarna, BillingAddressRedirect, SelectCountry) are internal and rendered by the SDK; there are no public per-APM views.
-
-## Internal Scope Hierarchy
-
-Internal architecture (not public API), reached via `PrimerCheckoutSession`:
-
-```
-PrimerCheckoutScope (top-level, internal)
-├── paymentMethodSelection: PrimerPaymentMethodSelectionScope
-└── getPaymentMethodScope<T>() → per-method scopes:
-    ├── PrimerCardFormScope          → PrimerCardFormState
-    │   └── selectCountry: PrimerSelectCountryScope → PrimerSelectCountryState
-    ├── PrimerApplePayScope          → PrimerApplePayState
-    ├── PrimerPayPalScope            → PrimerPayPalState
-    ├── PrimerKlarnaScope            → PrimerKlarnaState
-    ├── PrimerAchScope               → PrimerAchState
-    ├── PrimerWebRedirectScope       → PrimerWebRedirectState
-    ├── PrimerFormRedirectScope      → PrimerFormRedirectState
-    └── PrimerQRCodeScope            → PrimerQRCodeState
-```
-
-All payment method scopes extend `PrimerPaymentMethodScope` (base protocol with `start()`, `submit()`, `cancel()`, `onBack()`, `onDismiss()` and `state: AsyncStream<State>`). The public `PrimerCardFormSession` / `PrimerSelectionSession` wrap the card-form and selection scopes respectively.
-
-## State Flows
-
-**Checkout**: `initializing → ready(totalAmount, currencyCode) → success(PaymentResult) | failure(PrimerError, checkoutData:) → dismissed`
-
-**Per-method flows**:
-- **Card**: Field-level state (`PrimerCardFormState`) with validation, co-badged networks, surcharge
-- **Apple Pay**: `default → available | unavailable | loading`
-- **PayPal**: `idle → loading → redirecting → processing → success | failure`
-- **Klarna**: `loading → categorySelection → viewReady → authorizationStarted → awaitingFinalization`
-- **ACH**: `loading → userDetailsCollection → bankAccountCollection → mandateAcceptance → processing`
-- **Web Redirect**: `idle → loading → redirecting → polling → success | failure`
-- **Form Redirect**: `ready → submitting → awaitingExternalCompletion → success | failure`
-- **QR Code**: `loading → displaying → success | failure`
-
-## Features
-
-### Vaulting (Saved Payment Methods)
-Via `PrimerPaymentMethodSelectionScope`:
-- `requiresCvvInput` — whether the selected saved method needs its CVV again; `VaultSection` then opens the CVV field inside the saved card on the payment list
-- `payWithVaultedPaymentMethod()` — pay with the selected saved method; routes to the CVV recapture screen first when the client session asks for it (the merchant path, `selectVaulted(_:)`)
-- `payWithVaultedPaymentMethodAndCvv(_ cvv:)` — pay with a recaptured CVV; called by `VaultSection` and `VaultedCardCvvRecaptureScreen`
-- `validateCvv(_ cvv:)` — validate against the selected card's scheme; the view owns the text, the scope owns the rule
-- `showAllVaultedPaymentMethods()` — navigate to the saved-cards list; works inline and in the modal (all three vault states are in `presentsInlineFlowSheet`). It is the only route to deleting a saved method from the SDK's own UI, so `VaultedPaymentMethodsDefaults.header` wires it in by default
-- State: `selectedVaultedPaymentMethod`, `isVaultPaymentLoading`. **No CVV state.** The code lives in the view's own `@State` (`VaultSection` or the recapture screen) for as long as that view does, so it is never readable from outside and cannot outlive the payment
-- Public pay verb: `PrimerSelectionSession.selectVaulted(_:)`, which marks then charges, matching Android's `PrimerVaultedPaymentMethodsController.select(method)`. Merchants keep their own highlight
-
-### Surcharging
-Per-payment-method and per-card-network surcharge amounts:
-- `CheckoutPaymentMethod`: `surcharge: Int?` (minor units), `hasUnknownSurcharge`, `formattedSurcharge: String?`
-- `PrimerCardFormState`: `surchargeAmountRaw: Int?`, `surchargeAmount: String?` (updates per selected network)
-- `PrimerPayPalState`, `PrimerWebRedirectState`, `PrimerFormRedirectState`: `surchargeAmount: String?`
-
-### Co-Badged Cards
-- `PrimerCardFormState`: `selectedNetwork: PrimerCardNetwork?`, `availableNetworks: [PrimerCardNetwork]`
-- `PrimerCardFormSession.selectCardNetwork(_ network:)` — select network
-- `CardFormDefaults.cardNetwork(_:)` — standalone network selector building block (renders only when >1 network); the default `cardDetails` section already renders the selector
-
-### Dynamic Billing Address
-- `CardFormConfiguration.requiresBillingAddress` — API-driven
-- Billing fields, in the order `DefaultCardFormScope.buildBillingAddressFields()` emits them: countryCode, firstName, lastName, addressLine1, addressLine2, postalCode, city, state. That list is the whole set: the backend's `BILLING_ADDRESS` module (`PrimerAPIConfiguration.CheckoutModule.PostalCodeOptions`) also carries a `phoneNumber` flag, which the Dashboard stopped setting in 2022 (primer-dashboard#2452) and the card form ignores, so no other `PrimerInputElementType` can ever reach a card form's `billingFields`
-- A billing field shows only when its option is `true`. Pay needs every shown billing field filled and free of errors, except `addressLine2` (`optionalBillingAddressFields`), labelled "Address Line 2 (optional)"
-- `CardFormDefaults.billingAddress(_:)` renders only when the configuration requires billing fields; each `CardFormDefaults.*` building block self-hides unless its field is in `CardFormConfiguration.cardFields`/`billingFields`
-
-### 3DS
-- Automatic handling; a failed challenge arrives as a failure, with no separate 3DS callbacks (Android parity)
-- Configurable via `PrimerSettings.debugOptions.is3DSSanityCheckEnabled`
-
-### BIN Detection
-- `PrimerCardFormState.binData: PrimerBinData?` — network info from card BIN lookup
-
-## Theming — `PrimerCheckoutTheme`
-
-**NOT** `PrimerTheme`. Token-based system with optional overrides (nil = SDK defaults):
-
-| Category | Type | Tokens |
-|----------|------|--------|
-| Colors | `ColorOverrides` | brand, onBrand, background (primary, secondary, outlined 6 states, transparent 5 states), text (primary/secondary/placeholder/disabled/negative/link/outlinedDefault), borders (outlined 7 states, transparent 5 states), icons (primary/disabled/negative/positive), focus, loader |
-| Radius | `RadiusOverrides` | xsmall(2), small(4), medium(8), large(12), base(4) |
-| Spacing | `SpacingOverrides` | xxsmall(2), xsmall(4), small(8), medium(12), large(16), xlarge(20), xxlarge(24), base(4) |
-| Sizes | `SizeOverrides` | small(16), medium(20), large(24), xlarge(32), xxlarge(40), xxxlarge(56), base(4) |
-| Typography | `TypographyOverrides` | brand (family for every style), titleXlarge, titleLarge, bodyLarge, bodyMedium, bodySmall, error — each with font, weight, size, letterSpacing, lineHeight |
-| Width | `WidthOverrides` | default(1), focus(2), error(2), selected(2) |
-
-Colours are per scheme: `colors` applies in light mode and `darkColors` in dark mode. Dark mode does not fall back to `colors`; anything `darkColors` leaves nil takes Primer's dark default.
-
-Internal source: `DesignTokens`, decoded from `base.json` (light) or `base.json` + `dark.json` merged (dark) by `DesignTokensManager`.
-
-## Customization (slot-based)
-
-Customize by overriding a composable view's `@ViewBuilder` section slots, composing around the `*Defaults` building blocks. There is no field-config, section-closure, or screen-closure customization on scopes anymore — those properties were removed.
-
-- **`PrimerCardForm`** — three slots: `cardDetails`, `billingAddress`, `submitButton` (each `(PrimerCardFormSession) -> some View`). Defaults: `CardFormDefaults.cardDetails/billingAddress/submitButton`. Recompose with the 13 field building blocks `CardFormDefaults.cardNumber/expiryDate/cvv/cardholderName/cardNetwork/countryCode/firstName/lastName/addressLine1/addressLine2/city/state/postalCode`.
-- **`PrimerPaymentMethods`** — three slots: `header`, `method (CheckoutPaymentMethod, onSelect)`, `emptyState`. Defaults: `PaymentMethodsDefaults.header/method/emptyState`.
-- **`PrimerVaultedPaymentMethods`** — three `AnyView`-erased slots: `header`, `item (method, isSelected, onSelect)`, `submitButton (isLoading, isEnabled, onSubmit)`. Defaults: `VaultedPaymentMethodsDefaults.header/item/submitButton`. Renders the selected method only (not the whole vault) and hides itself when nothing is saved; the full list lives behind the header's "Show all".
-
-Override a single slot with a **labeled** argument (a bare trailing closure binds to the last slot, `submitButton`):
-```swift
-PrimerCardForm(submitButton: { session in
-    MyPayButton(isLoading: session.state.isLoading) { session.submit() }
-})
-```
-`PrimerCheckout` (the managed modal) renders SDK defaults only — to customize, embed the composable views inline under `.primerCheckoutSession(_:)`.
-
-Visual styling is theme-driven via `PrimerCheckoutTheme` (above), not per-field styling structs.
-
-## Payment Methods (internal scopes)
-
-Internal scope/state used by the SDK's own renderers (reached via `PrimerCheckoutSession`). Card and selection are surfaced publicly through the composable views above; the rest are internal-only.
-
-| Directory | Scope (internal) | State | Key Actions |
-|-----------|-------|-------|-------------|
-| `Card/` | `PrimerCardFormScope` | `PrimerCardFormState` | ~19 field update methods, co-badged network selection; public via `PrimerCardForm` + `PrimerCardFormSession` |
-| `ApplePay/` | `PrimerApplePayScope` | `PrimerApplePayState` | SDK-rendered Apple Pay button |
-| `PayPal/` | `PrimerPayPalScope` | `PrimerPayPalState` | Submit button, redirect flow |
-| `Klarna/` | `PrimerKlarnaScope` | `PrimerKlarnaState` | `selectPaymentCategory(_:)`, `authorizePayment()`, `finalizePayment()`, `paymentView: UIView?` |
-| `Ach/` | `PrimerAchScope` | `PrimerAchState` | `updateFirstName/LastName/EmailAddress`, `submitUserDetails()`, `acceptMandate()`, `declineMandate()`, `bankCollectorViewController: UIViewController?` |
-| `WebRedirect/` | `PrimerWebRedirectScope` | `PrimerWebRedirectState` | Submit + auto-redirect + polling (Twint, etc.) |
-| `FormRedirect/` | `PrimerFormRedirectScope` | `PrimerFormRedirectState` | `updateField(_:value:)` for OTP/phone (BLIK, MBWay) |
-| `QRCode/` | `PrimerQRCodeScope` | `PrimerQRCodeState` | Auto-polling after display (PromptPay, Xfers) |
-
-## Architecture
-
-- **DI**: `actor Container` provides async resolution and transient/singleton/weak retention (`ContainerRetainPolicy`), wrapped by the `final class ComposableContainer`
-- **Navigation**: `CheckoutCoordinator` + `CheckoutNavigator` (state-driven via AsyncStream)
-- **Registry**: `PaymentMethodRegistry.shared` — dynamic registration via `PaymentMethodProtocol`, three scope access patterns (metatype, enum, string)
-- **Clean Architecture**: Domain (Interactors) → Data (Repositories, Mappers) → Presentation (Scopes, Views)
-- **Validation**: `ValidationService` with `ValidationRule` protocol, `RulesFactory` creates per-field rules
-
-## Conventions
-
-- All scopes: `@MainActor`, `@available(iOS 15.0, *)`
-- State observation: `for await state in scope.state { ... }` (AsyncStream)
-- Use `func make...() -> some View` for extracted view pieces
-- Register dependencies in container setup, resolve via `await container.resolve()`
-- Scope access: `checkoutScope.getPaymentMethodScope(PrimerCardFormScope.self)`
-- Payment handling: `.auto` (default) or `.manual` via `PrimerCheckoutScope.paymentHandling`
-- Before-payment hook: `checkoutScope.onBeforePaymentCreate` — provides `PrimerCheckoutPaymentMethodData` and decision handler
-- Express Checkout shipping (Apple Pay): `onShippingAddressChange` / `onShippingOptionChange` on all three entry points, as the last parameters so trailing closures keep binding to the completion closure, taking `PrimerShippingAddressChange` / `PrimerShippingOptionChange` and returning `[PrimerShippingOption]` / nothing. 20s budget per handler, the merchant's backend PATCHes `order.shipping`, and the SDK verifies the commit before it lets Apple Pay authorize. A SHIPPING module without `callbackMode` always wins. The handlers alone pick the mode, and the Apple Pay shipping settings are not read: both handlers give options and a commit (`.callbacks`), only the address handler gives address updates (`.addressOnly`). In both modes the request adds `.postalAddress` to the settings' contact fields. Mirrors Android's `PrimerCheckoutController.onShippingAddressChange` / `onShippingOptionChange`
-- Presentation context: `.direct` (cancel button) vs `.fromPaymentSelection` (back button)
-- Dismissal: `[DismissalMechanism]` — `.gestures`, `.closeButton`
+- In CheckoutComponents tests, take shared test constants from `TestData` (files named `TestData+{Domain}.swift`), except expected values in assertions and analytics error messages.
+- Use the shared CheckoutComponents test helpers: `ContainerTestHelpers` for a DI container with mocks, the `XCTestCase+Async` helpers `collect()`, `awaitFirst()`, `awaitValue()` and `withTimeout()` for `AsyncStream` state, and `TestError` for error assertions.
+- Observe scope state with `for await state in scope.state`.
+- Do not add per-field styling structs. Visual styling goes through `PrimerCheckoutTheme` tokens.
+- When an async handler can finish after the checkout was dismissed, check for the dismissed state before writing state, as `DefaultCheckoutScope` does in `updateState(_:)` and `updateNavigationState(_:)`.
+- Customize a composable view by overriding one slot and composing around the matching `CardFormDefaults`, `PaymentMethodsDefaults` or `VaultedPaymentMethodsDefaults` building blocks, instead of rebuilding the whole view.
+- `PrimerCheckout` takes no slot parameters. To customize the layout, embed `PrimerCardForm`, `PrimerPaymentMethods` or `PrimerVaultedPaymentMethods` under `.primerCheckoutSession(_:theme:onCompletion:)`.
+- Inside CheckoutComponents, reach a payment-method scope through `getPaymentMethodScope(_:)` or its `for:` overloads on the checkout scope.
+- To debug navigation, observe `CheckoutNavigator.navigationEvents` or `CheckoutCoordinator.navigationStack`.
+- To debug dependency injection, read the container health log that `ComposableContainer.configure()` writes in DEBUG builds, or call `getDiagnostics()` or `performHealthCheck()` on `ComposableContainer.diContainer`.
