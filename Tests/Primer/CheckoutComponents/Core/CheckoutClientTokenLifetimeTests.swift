@@ -15,6 +15,7 @@ final class CheckoutClientTokenLifetimeTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        PrimerInternal.shared.checkoutSessionId = nil
         AppState.current.clientToken = clientToken
     }
 
