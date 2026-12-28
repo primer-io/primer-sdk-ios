@@ -88,15 +88,15 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     }
     let otherCheckouts = Container()
     await DIContainer.setContainer(otherCheckouts)
+    PrimerInternal.shared.checkoutSessionId = "other-checkout"
 
     // When
     gate.finishSetup()
     await start.value
 
     // Then
-    let current = await DIContainer.current
-    XCTAssertTrue((current as? Container) === otherCheckouts)
-    XCTAssertTrue((DIContainer.currentSync as? Container) === otherCheckouts)
+    await assertCurrentContainer(is: otherCheckouts)
+    XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "other-checkout")
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
   }
 
@@ -131,6 +131,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     XCTAssertEqual(restartedScope?.checkoutNavigator.checkoutCoordinator.navigationStack, [.paymentMethodSelection])
     XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === sut)
     XCTAssertNotNil(DIContainer.currentSync)
+    XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid)
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
 
     second.cancel()
@@ -296,6 +297,8 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     XCTAssertNil(sut.initializer, file: file, line: line)
     XCTAssertNil(PrimerDelegateProxy.clientSessionObserver, file: file, line: line)
     XCTAssertNil(DIContainer.currentSync, file: file, line: line)
+    XCTAssertNil(AppState.current.clientToken, "The late setup left its client token", file: file, line: line)
+    XCTAssertNil(PrimerInternal.shared.checkoutSessionId, file: file, line: line)
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)", file: file, line: line)
   }
 }
@@ -329,9 +332,11 @@ private final class HeldConfigurationModule: PrimerAPIConfigurationModuleProtoco
     setupStarted.yield()
     // A cancelled task stops waiting and the setup succeeds.
     for await error in answers {
+      AppState.current.clientToken = error == nil ? clientToken : nil
       if let error { throw error }
       return
     }
+    AppState.current.clientToken = clientToken
   }
 
   func updateSession(withActions actionsRequest: ClientSessionUpdateRequest) async throws {}

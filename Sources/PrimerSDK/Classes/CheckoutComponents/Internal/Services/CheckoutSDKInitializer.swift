@@ -124,7 +124,7 @@ final class CheckoutSDKInitializer {
   }
 
   /// Clears the DI container only while it is the one `initialize()` installed, never another checkout's.
-  func clearInstalledContainer() async {
+  private func clearInstalledContainer() async {
     guard let installedContainer else { return }
     await DIContainer.clearContainer(ifCurrent: installedContainer)
   }

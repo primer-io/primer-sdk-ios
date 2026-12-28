@@ -433,6 +433,7 @@ final class PrimerCheckoutSessionTests: XCTestCase {
 
       // Then
       XCTAssertEqual(sut.phase, .initializing, "reload fails: \(reloadFails)")
+      XCTAssertNil(AppState.current.clientToken, "reload fails: \(reloadFails)")
       XCTAssertTrue(completions.isEmpty, "reload fails: \(reloadFails), got \(completions)")
     }
   }
@@ -662,6 +663,7 @@ private final class InterruptedConfigurationModule: PrimerAPIConfigurationModule
     requestVaultedPaymentMethods: Bool
   ) async throws {
     await whileReloading()
+    AppState.current.clientToken = fails ? nil : clientToken
     if fails { throw PrimerError.unknown(message: "reload failed") }
   }
 

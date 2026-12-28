@@ -20,6 +20,8 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   private enum Host { case swiftUI, presenter }
 
   private let clientToken = MockAppState.mockClientToken
+  /// No other test uses it, so a checkout an earlier test left cannot take it for its own and clear it.
+  private let newerClientToken = "newer-checkout-token"
   private let model = Model()
   private let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
   private var host: UIViewController?
@@ -112,7 +114,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     try await rebuild()
     let newerContainer = Container()
     await DIContainer.setContainer(newerContainer)
-    AppState.current.clientToken = TestData.Tokens.valid
+    AppState.current.clientToken = newerClientToken
     PrimerInternal.shared.checkoutSessionId = "newer-checkout"
 
     // When
@@ -123,7 +125,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     // Then
     let current = await DIContainer.current
     XCTAssertTrue((current as? Container) === newerContainer)
-    XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid)
+    XCTAssertEqual(AppState.current.clientToken, newerClientToken)
     XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "newer-checkout")
   }
 

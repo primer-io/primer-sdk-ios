@@ -110,9 +110,10 @@ public final class PrimerCheckoutSession: ObservableObject {
 
   /// Builds the SDK and drives the session to `.ready`. Calling it again while the session starts or
   /// runs is safe: there is still one checkout and one outcome, so a view that appears again after a
-  /// tab switch keeps the running session. A call after a failed start builds a new checkout, whose
-  /// outcome arrives as usual. Readiness is gated on the checkout scope's own `.ready` emission, which
-  /// only fires after the payment-method scope cache is populated. When the calling task is already
+  /// tab switch keeps the running session. If another checkout has taken over meanwhile, the session
+  /// starts again from the beginning. A call after a failed start builds a new checkout, whose outcome
+  /// arrives as usual. Readiness is gated on the checkout scope's own `.ready` emission, which only
+  /// fires after the payment-method scope cache is populated. When the calling task is already
   /// cancelled, it returns at once and builds nothing.
   public func start() async {
     // A failed initialization ended the session, so a new start builds a new one.
@@ -160,13 +161,13 @@ public final class PrimerCheckoutSession: ObservableObject {
     self.initializer === initializer && !Task.isCancelled
   }
 
-  /// Drops what a stopped `start()` built, without an outcome. A newer `start()` owns the container.
+  /// Drops what a stopped `start()` or `refresh()` built, without an outcome. A newer `start()` owns the shared state.
   private func discard(_ initializer: CheckoutSDKInitializer, scope: DefaultCheckoutScope? = nil) async {
     scope?.onDismiss()
     guard self.initializer == nil || self.initializer === initializer else { return }
     self.initializer = nil
-    // `configure()` can install the container after `cancel()` cleared it; another checkout may own it by now.
-    await initializer.clearInstalledContainer()
+    // The container and the client token can arrive after `cancel()` cleared them; another checkout's stay.
+    await initializer.cleanup().value
   }
 
   /// Wires the checkout scope and forwards its lifecycle: `.ready` flips `phase`, `.failure` is
@@ -238,6 +239,7 @@ public final class PrimerCheckoutSession: ObservableObject {
 
     phase = .initializing
     sessionCache.removeAll()
+    let initializer = initializer
 
     do {
       try await initializer?.refreshConfiguration()
@@ -255,7 +257,11 @@ public final class PrimerCheckoutSession: ObservableObject {
     // The lifetime `start()` state loop flips phase back to `.ready` once the scope re-emits its
     // own `.ready` after reload. A reload that ends in `.failure` forwards the outcome but does not
     // re-emit `.ready`, so restore `.ready` here to keep sub-sessions reachable for a retry.
-    guard self.checkoutScope === checkoutScope else { return }
+    guard self.checkoutScope === checkoutScope else {
+      // A payment that outlives the `cancel()` still reads the client token.
+      if let initializer, !checkoutScope.outlivesClose { await discard(initializer) }
+      return
+    }
     await checkoutScope.reload()
     if self.checkoutScope === checkoutScope, case .initializing = phase { phase = .ready }
   }
