@@ -203,7 +203,7 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// `onCompletion`. A `cancel()` during the reload leaves the cancelled session alone.
   public func refresh() async {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
-    guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.isPaymentInProgress,
+    guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.outlivesClose,
           !checkoutScope.isAwaitingPaymentDecision else { return }
     isRefreshing = true
     defer { isRefreshing = false }
@@ -241,15 +241,16 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// session running. Resetting `phase`/`hasCompleted`/`initializer` lets the next `start()` rebuild
   /// the session when the view is added again.
   public func cancel() {
-    let isPaymentInProgress = checkoutScope?.isPaymentInProgress == true
-    if isPaymentInProgress, let checkoutScope {
+    // A success already ended the session, so nothing more is reported after it.
+    let outlivesClose = !hasCompleted && checkoutScope?.outlivesClose == true
+    if outlivesClose, let checkoutScope {
       // The payment cannot be stopped, so its scope is not dismissed, and its outcome goes straight to the app.
       checkoutScope.checkoutDidClose()
       checkoutScope.relayOutcome { [weak self] in self?.onCompletion?($0) }
     } else {
       checkoutScope?.onDismiss()
     }
-    initializer?.cleanup(keepingClientToken: isPaymentInProgress)
+    initializer?.cleanup(keepingClientToken: outlivesClose)
     sessionCache.removeAll()
     checkoutScope = nil
     initializer = nil

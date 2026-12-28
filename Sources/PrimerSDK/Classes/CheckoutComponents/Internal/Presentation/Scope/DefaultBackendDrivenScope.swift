@@ -120,7 +120,9 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         }
     }
 
-    func stop() {
+    /// A payment past its pay request runs on, and its outcome still reaches the app, as in the Drop-in.
+    func checkoutDidClose() {
+        guard !holdsShopper else { return }
         isStopped = true
         flowTask?.cancel()
         resumeSchemaWaiter()
@@ -155,6 +157,8 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         let host = BackendDrivenCheckoutFlow.Host(
             willCreatePayment: { [paymentMethodType] in
                 try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+                // The pay request goes out even from a cancelled task, so a closed checkout stops here.
+                try Task.checkCancellation()
             },
             presentUI: { [weak self] in await self?.presentSchema() ?? false },
             dismissUI: { [weak self] in self?.internalState = .loading }

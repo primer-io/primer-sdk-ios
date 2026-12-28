@@ -92,7 +92,9 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
         XCTAssertEqual(provider.setupFlowFetches, 0)
     }
 
-    func testDismissingTheCheckoutStopsARunningFlow() async throws {
+    // The payment may already exist, so the flow follows it to its end. A close before the pay request does stop the flow,
+    // see BackendDrivenCloseOutcomeTests.
+    func testDismissingTheCheckoutKeepsAFlowPastItsPayRequestRunning() async throws {
         let provider = MockBDCInstructionProvider([])
         let sut = makeSUT(provider)
         checkoutScope.paymentMethodScopeCache[config.type] = sut
@@ -102,7 +104,12 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
         }
 
         checkoutScope.onDismiss()
+        let fetchesAtDismiss = provider.fetchCount
 
+        try await withTimeout(3.0) {
+            while provider.fetchCount < fetchesAtDismiss + 3 { await Task.yield() }
+        }
+        provider.error = CancellationError()
         try await withTimeout(3.0) {
             while sut.internalState != .idle { await Task.yield() }
         }

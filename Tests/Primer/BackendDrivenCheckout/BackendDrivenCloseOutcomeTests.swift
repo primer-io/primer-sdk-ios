@@ -23,7 +23,9 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         processorConfigId: "pid", surcharge: nil, options: nil, displayMetadata: nil
     )
     private let paid = ClientInstruction.end(outcome: .complete, payment: PaymentInfo(id: "pay_1", orderId: "ord_1", status: "SUCCESS"))
+    private let declined = ClientInstruction.end(outcome: .failure, payment: PaymentInfo(id: "pay_1", orderId: "ord_1", status: "DECLINED"))
     private let provider = HeldPayInstructionProvider()
+    private let engine = EngineGate()
     private var presenter: PrimerCheckoutPresenter!
     private var delegate: MockPrimerCheckoutPresenterDelegate!
     private var sheet: PresenterSheet?
@@ -40,10 +42,12 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         delegate = MockPrimerCheckoutPresenterDelegate()
         delegate.onDidDismiss = { [unowned self] in callbacks.append("dismiss") }
         delegate.onDidSucceed = { [unowned self] in callbacks.append("success") }
+        delegate.onDidFail = { [unowned self] in callbacks.append("failure") }
         presenter.delegate = delegate
     }
 
     override func tearDown() async throws {
+        engine.open()
         provider.answer(with: .failure(CancellationError()))
         sheet?.close()
         sheet = nil
@@ -127,10 +131,140 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         XCTAssertEqual(callbacks.filter { $0 == "dismiss" }.count, 1)
     }
 
+    func test_presenterDismiss_whileTheFlowHoldsTheShopper_thenAFailure_reportsTheDismissThenTheFailure() async throws {
+        try await presentInPresenterSheet(startHeldFlow())
+
+        PrimerCheckoutPresenter.dismiss()
+        try await waitUntil { self.callbacks == ["dismiss"] }
+        provider.answer(with: .success(declined))
+
+        try await waitUntil { self.callbacks.count == 2 }
+        XCTAssertEqual(callbacks, ["dismiss", "failure"])
+    }
+
+    func test_modalClose_whileTheFlowHoldsTheShopper_thenAFailure_reportsTheFailureOnce() async throws {
+        let sheet = try await showInModalSheet(startHeldFlow())
+
+        sheet.close()
+        closeWindow()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        provider.answer(with: .success(declined))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .failure = outcomes.first else { return XCTFail("Expected the failure, got \(outcomes)") }
+    }
+
+    // A pay request sent after the close would charge a shopper who already left.
+    func test_modalClose_beforeThePayRequest_sendsNone() async throws {
+        let sheet = try await showInModalSheet(startFlowBeforeItsPayRequest())
+
+        sheet.close()
+        closeWindow()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        engine.open()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertFalse(provider.isWaiting, "The closed checkout sent its pay request")
+    }
+
+    func test_presenterDismiss_beforeThePayRequest_sendsNoneAndReportsTheDismissOnly() async throws {
+        try await presentInPresenterSheet(startFlowBeforeItsPayRequest())
+
+        PrimerCheckoutPresenter.dismiss()
+        try await waitUntil { self.callbacks == ["dismiss"] }
+        engine.open()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertFalse(provider.isWaiting, "The closed checkout sent its pay request")
+        XCTAssertEqual(callbacks, ["dismiss"])
+    }
+
+    func test_sessionCancel_whileTheFlowHoldsTheShopper_reportsTheSuccessOnceAndKeepsTheClientToken() async throws {
+        let session = try await makeSession(for: startHeldFlow())
+
+        session.cancel()
+        XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The payment lost its client token")
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
+    // The shopper swiped the inline sheet away and opened another method, which a backend-driven payment does not block.
+    func test_sessionCancel_whileAnotherMethodIsOpen_stillReportsTheHeldPayment() async throws {
+        let scope = try await startHeldFlow()
+        let session = try await makeSession(for: scope)
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+
+        session.cancel()
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
+    func test_sessionCancel_beforeThePayRequest_sendsNoneAndClearsTheClientToken() async throws {
+        let scope = try await startFlowBeforeItsPayRequest()
+        let session = try await makeSession(for: scope)
+
+        session.cancel()
+        XCTAssertNil(AppState.current.clientToken)
+        XCTAssertEqual(scope.navigationState, .dismissed)
+        engine.open()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertFalse(provider.isWaiting, "The cancelled session sent its pay request")
+        XCTAssertTrue(outcomes.isEmpty, "Reported \(outcomes)")
+    }
+
+    func test_sessionRefresh_whileTheFlowHoldsTheShopper_keepsItsScope() async throws {
+        let scope = try await startHeldFlow()
+        let session = try await makeSession(for: scope)
+
+        await session.refresh()
+
+        XCTAssertNotNil(scope.paymentMethodScopeCache[config.type])
+        session.cancel()
+    }
+
     // MARK: - Helpers
+
+    /// A session that observes `scope` as `start()` does.
+    private func makeSession(for scope: DefaultCheckoutScope) async throws -> PrimerCheckoutSession {
+        let session = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
+        session.initializer = CheckoutSDKInitializer(
+            clientToken: TestData.Tokens.valid,
+            primerSettings: PrimerSettings(),
+            navigator: scope.checkoutNavigator,
+            presentationContext: .fromPaymentSelection
+        )
+        session.setCompletionHandler { [weak self] in self?.outcomes.append($0) }
+        AppState.current.clientToken = TestData.Tokens.valid
+        Task { await session.observeCheckoutState(scope) }
+        try await waitUntil { session.phase == .ready }
+        return session
+    }
+
+    /// A checkout whose backend-driven flow still loads its engine, so the pay request comes after `engine` opens.
+    private func startFlowBeforeItsPayRequest() async throws -> DefaultCheckoutScope {
+        engine.close()
+        let scope = try await startFlow()
+        try await waitUntil { self.engine.isWaiting }
+        return scope
+    }
 
     /// A checkout whose backend-driven flow sent its pay request and waits for the answer, holding the shopper.
     private func startHeldFlow() async throws -> DefaultCheckoutScope {
+        let scope = try await startFlow()
+        try await waitUntil { self.provider.isWaiting }
+        return scope
+    }
+
+    private func startFlow() async throws -> DefaultCheckoutScope {
         let scope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(),
@@ -143,10 +277,13 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
             paymentMethodType: config.type,
             checkoutScope: scope,
             presentationContext: .direct,
-            makeFlow: { [provider] config in
+            makeFlow: { [provider, engine] config in
                 BackendDrivenCheckoutFlow(
                     config: config,
-                    makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator()) },
+                    makeOrchestrator: { _ in
+                        await engine.load()
+                        return await BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator())
+                    },
                     makeInstructionProvider: { _ in provider }
                 )
             }
@@ -155,7 +292,6 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         scope.paymentMethodScopeCache[config.type] = backendDriven
         scope.updateNavigationState(.paymentMethod(config.type))
         backendDriven.start()
-        try await waitUntil { self.provider.isWaiting }
         return scope
     }
 
@@ -239,6 +375,27 @@ private final class HeldPayInstructionProvider: ClientInstructionProvider {
     func answer(with result: Result<ClientInstruction, Error>) {
         pending?.resume(with: result)
         pending = nil
+    }
+}
+
+/// Holds a flow while it loads its engine, before it may send anything.
+@MainActor
+private final class EngineGate {
+    private var isOpen = true
+    private var pending: CheckedContinuation<Void, Never>?
+    var isWaiting: Bool { pending != nil }
+
+    func close() { isOpen = false }
+
+    func open() {
+        isOpen = true
+        pending?.resume()
+        pending = nil
+    }
+
+    func load() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { pending = $0 }
     }
 }
 

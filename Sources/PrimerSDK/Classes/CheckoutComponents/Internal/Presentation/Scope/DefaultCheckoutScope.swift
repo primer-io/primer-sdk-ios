@@ -631,6 +631,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// Stops what the running payment method left open, and leaves the checkout state as it is.
   func checkoutDidClose() {
     currentPaymentMethodScope?.checkoutDidClose()
+    // A backend-driven flow blocks no other method, so one can run behind the current method.
+    guard #available(iOS 16.0, *) else { return }
+    paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.checkoutDidClose() }
   }
 
   func onDismiss() {
@@ -642,10 +645,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     checkoutDidClose()
     updateState(.dismissed)
     updateNavigationState(.dismissed)
-
-    if #available(iOS 16.0, *) {
-      paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.stop() }
-    }
 
     cachedPaymentMethodSelection = nil
     currentPaymentMethodScope = nil
@@ -691,7 +690,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   var outlivesClose: Bool {
     guard !isPaymentInProgress else { return true }
     guard #available(iOS 16.0, *) else { return false }
-    return (currentPaymentMethodScope as? DefaultBackendDrivenScope)?.holdsShopper == true
+    return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
