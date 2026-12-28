@@ -60,6 +60,43 @@ final class ModalCloseOutcomeTests: XCTestCase {
         let interactor = MockProcessFormRedirectPaymentInteractor()
         interactor.shouldHold = true
         defer { interactor.release() }
+        let sheet = try await showPayingWithBlik(interactor)
+
+        // When
+        close(sheet)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        interactor.release()
+
+        // Then
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
+    func test_closeWhileABlikPaymentIsCreated_reportsDismissedOnce() async throws {
+        // Given - the run waits on the payment's creation, which the close stops
+        let interactor = MockProcessFormRedirectPaymentInteractor()
+        interactor.shouldHold = true
+        defer { interactor.release() }
+        let sheet = try await showPayingWithBlik(interactor)
+
+        // When - the stopped run ends with a cancel, as the real interactor does
+        close(sheet)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        interactor.executeResult = .failure(PrimerError.cancelled(paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType))
+        interactor.release()
+
+        // Then
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(interactor.executeWasCancelled, true)
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .dismissed = outcomes.first else { return XCTFail("Expected the dismissal, got \(outcomes)") }
+    }
+
+    // MARK: - Helpers
+
+    /// Shows the checkout on BLIK's screen and pays, and returns once the payment runs.
+    private func showPayingWithBlik(_ interactor: MockProcessFormRedirectPaymentInteractor) async throws -> ClosingSheet {
         let (checkout, scope) = try await makeCheckout()
         let blik = DefaultFormRedirectScope(
             paymentMethodType: FormRedirectTestData.Constants.blikPaymentMethodType,
@@ -73,19 +110,8 @@ final class ModalCloseOutcomeTests: XCTestCase {
         _ = try await awaitValue(blik.state, matching: { $0.isSubmitEnabled })
         blik.submit()
         try await waitUntil { interactor.executeCallCount == 1 }
-
-        // When
-        close(sheet)
-        try await Task.sleep(nanoseconds: 200_000_000)
-        interactor.release()
-
-        // Then
-        try await waitUntil { !self.outcomes.isEmpty }
-        XCTAssertEqual(outcomes.count, 1)
-        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+        return sheet
     }
-
-    // MARK: - Helpers
 
     /// A checkout already past initialization, which reports its outcomes to `outcomes`.
     private func makeCheckout() async throws -> (InternalCheckout, DefaultCheckoutScope) {

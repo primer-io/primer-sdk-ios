@@ -332,8 +332,10 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
       let failure = PaymentFailure(unwrapping: error)
       if case .cancelled = failure.error {
         logger.debug(message: "Form redirect payment cancelled by user")
-        // A run this scope stopped has already left the method, and leaving again would undo the shopper's next pick.
-        if !Task.isCancelled { checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton) }
+        // Leaving again would undo the shopper's next pick, but a close before the wait leaves the screen to this run.
+        if !Task.isCancelled || (internalState.status != .ready && checkoutScope?.processingScope === self) {
+          checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
+        }
         return
       }
 
