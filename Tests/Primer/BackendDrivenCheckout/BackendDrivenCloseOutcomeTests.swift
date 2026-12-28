@@ -190,7 +190,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         let session = try await makeSession(for: startHeldFlow(on: makeReadyScope()))
 
         session.cancel()
-        XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The payment lost its client token")
+        XCTAssertEqual(AppState.current.clientToken, MockAppState.mockClientToken, "The payment lost its client token")
         provider.answer(with: .success(paid))
 
         try await waitUntil { !self.outcomes.isEmpty }
@@ -594,15 +594,15 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
 
     /// A session that observes `scope` as `start()` does.
     private func makeSession(for scope: DefaultCheckoutScope) async throws -> PrimerCheckoutSession {
-        let session = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
+        let session = PrimerCheckoutSession(clientToken: MockAppState.mockClientToken)
         session.initializer = CheckoutSDKInitializer(
-            clientToken: TestData.Tokens.valid,
+            clientToken: MockAppState.mockClientToken,
             primerSettings: PrimerSettings(),
             navigator: scope.checkoutNavigator,
             presentationContext: .fromPaymentSelection
         )
         session.setCompletionHandler { [weak self] in self?.outcomes.append($0) }
-        AppState.current.clientToken = TestData.Tokens.valid
+        AppState.current.clientToken = MockAppState.mockClientToken
         observation = Task { await session.observeCheckoutState(scope) }
         try await waitUntil { session.phase == .ready }
         return session
@@ -705,7 +705,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         onCompletion: @escaping (PrimerCheckoutState) -> Void
     ) -> InternalCheckout {
         InternalCheckout(
-            clientToken: TestData.Tokens.valid,
+            clientToken: MockAppState.mockClientToken,
             settings: settings,
             theme: PrimerCheckoutTheme(),
             navigator: scope.checkoutNavigator,
