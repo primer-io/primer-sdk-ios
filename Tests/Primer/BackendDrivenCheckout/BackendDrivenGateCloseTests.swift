@@ -155,7 +155,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
 
         checkoutScope.checkoutWillClose()
         checkoutScope.checkoutDidStay()
-        try await waitUntil { self.analyticsMessages.filter { $0 == "BDC flow started." }.count == 2 }
+        try await waitUntil { self.gate.askCount == 2 && self.analyticsMessages.count == 2 }
 
         XCTAssertEqual(gate.askCount, 2)
         XCTAssertEqual(analyticsMessages, ["BDC flow started.", "BDC flow started."])
@@ -169,7 +169,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
 
         checkoutScope.checkoutWillClose()
         checkoutScope.onDismiss()
-        try await waitUntil { sut.activeRun == nil }
+        try await waitUntil { sut.activeRun == nil && !self.analyticsMessages.isEmpty }
         // Analytics events arrive after the run ended.
         try await Task.sleep(nanoseconds: 200_000_000)
 
