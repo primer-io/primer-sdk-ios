@@ -122,6 +122,25 @@ final class CardNetworkDetectionRestartTests: XCTestCase {
         XCTAssertEqual(scope.structuredState.availableNetworks.map(\.network), [.visa])
     }
 
+    func test_cardPickedAgainAfterAFailedLookup_keepsItsNetworkAndSurcharge() async throws {
+        SDKSessionHelper.updateAllowedCardNetworks(
+            cardNetworks: [.visa],
+            paymentMethodOptions: [["type": "PAYMENT_CARD", "networks": [["type": "VISA", "surcharge": 100]]]]
+        )
+        let (scope, coordinator) = await makeField()
+        paste(TestData.CardNumbers.validVisaAlternate, with: coordinator)
+        // The local fallback reports the network once and caches nothing, so the kept number reports no second time.
+        try await emit([.visa], to: scope)
+        XCTAssertEqual(scope.structuredState.surchargeAmountRaw, 100)
+
+        scope.cancel()
+        scope.start()
+        for _ in 0..<20 { await Task.yield() }
+
+        XCTAssertEqual(scope.structuredState.selectedNetwork?.network, .visa)
+        XCTAssertEqual(scope.structuredState.surchargeAmountRaw, 100)
+    }
+
     // MARK: - Helpers
 
     private func makeField() async -> (DefaultCardFormScope, CardNumberTextField.Coordinator) {
