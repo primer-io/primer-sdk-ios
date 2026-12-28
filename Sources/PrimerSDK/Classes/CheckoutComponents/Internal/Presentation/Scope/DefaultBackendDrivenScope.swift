@@ -71,12 +71,15 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     private var isOnScreen: Bool { checkoutScope?.navigationState == .paymentMethod(paymentMethodType) }
 
-    /// Another payment runs, or another method is open while the checkout is.
+    /// Another payment runs. In an open checkout also: it succeeded, the merchant decides on it, or another method is open.
     private var isScreenTaken: Bool {
         guard let checkoutScope, !checkoutScope.isPaymentInProgress else { return true }
+        // The relay of a closed checkout ends only on a navigation change.
+        guard !hasClosed else { return false }
+        guard !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.isLaunchingPaymentMethod, !checkoutScope.hasPaid else { return true }
         return switch checkoutScope.navigationState {
-        case .cvvRecapture: !hasClosed
-        case let .paymentMethod(type): !hasClosed && type != paymentMethodType
+        case .cvvRecapture: true
+        case let .paymentMethod(type): type != paymentMethodType
         default: false
         }
     }

@@ -404,6 +404,37 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         XCTAssertTrue(scope.isPaymentInProgress)
     }
 
+    // The embedded card form has no screen of its own, so navigation stays on the list while the merchant decides.
+    func test_swipedRunIsDeclined_whileTheMerchantDecidesOnACard_reportsTheFailureOnceAndKeepsThatDecision() async throws {
+        let scope = try await startHeldFlow(on: makeReadyScope(), presentationContext: .fromPaymentSelection)
+        InlineFlowHost(scope: scope).handleSheetDismiss()
+        _ = try await makeSession(for: scope)
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let card = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+        try await waitUntil { decide != nil }
+
+        try await endTheRun(on: scope, with: .success(declined))
+        try await waitUntil { !self.outcomes.isEmpty }
+        decide?(.continuePaymentCreation())
+
+        let gate = await card.result
+        XCTAssertNoThrow(try gate.get(), "The declined run dropped the merchant's decision")
+        XCTAssertEqual(scope.navigationState, .paymentMethodSelection)
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .failure = outcomes.first else { return XCTFail("Expected the failure, got \(outcomes)") }
+    }
+
+    func test_swipedRunIsDeclined_afterACardPaid_keepsTheSuccessScreen() async throws {
+        let scope = try await startSwipedFlowBehindACardPayment()
+        let result = PaymentResult(paymentId: "card", status: .success)
+        scope.handlePaymentSuccess(result)
+
+        try await endTheRun(on: scope, with: .success(declined))
+
+        XCTAssertEqual(scope.navigationState, .success(result))
+    }
+
     // The refusal of the left run came back as a shopper's cancel, which closed the sheet of the method the merchant decides on.
     func test_swipedRunReachesItsGate_whileTheMerchantDecidesOnAnotherMethod_keepsThatDecision() async throws {
         let blik = PrimerPaymentMethodType.adyenBlik.rawValue
@@ -477,7 +508,48 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         }
     }
 
+    func test_sessionCancel_whileABlikWaitCoversTheHeldFlow_thenTheRunIsCancelled_reportsTheDismissal() async throws {
+        try await cancelTheSessionDuringABlikWait(thenAnswerTheHeldFlowWith: .failure(BackendDrivenCheckoutCancellation()))
+
+        XCTAssertEqual(outcomes, [.dismissed])
+    }
+
+    func test_sessionCancel_whileABlikWaitCoversTheHeldFlow_thenThePayAnswerNeedsAScreen_reportsTheDismissal() async throws {
+        try await cancelTheSessionDuringABlikWait(thenAnswerTheHeldFlowWith: .success(screen))
+
+        XCTAssertEqual(outcomes, [.dismissed])
+        XCTAssertEqual(actionCount, 0)
+    }
+
     // MARK: - Helpers
+
+    /// The close stops the BLIK wait, so only the backend-driven payment behind it still owes the app an outcome.
+    private func cancelTheSessionDuringABlikWait(thenAnswerTheHeldFlowWith answer: Result<ClientInstruction, Error>) async throws {
+        let blik = FormRedirectTestData.Constants.blikPaymentMethodType
+        let formRedirect = MockProcessFormRedirectPaymentInteractor()
+        formRedirect.shouldCallOnPollingStarted = true
+        formRedirect.shouldHold = true
+        formRedirect.executeResult = .failure(PrimerError.cancelled(paymentMethodType: blik))
+        defer { formRedirect.release() }
+        let scope = try await startHeldFlow(on: makeReadyScope(), presentationContext: .fromPaymentSelection)
+        InlineFlowHost(scope: scope).handleSheetDismiss()
+        let session = try await makeSession(for: scope)
+        let method = DefaultFormRedirectScope(paymentMethodType: blik, checkoutScope: scope, processPaymentInteractor: formRedirect)
+        scope.paymentMethodScopeCache[blik] = method
+        scope.updateNavigationState(.paymentMethod(blik))
+        method.updateField(.otpCode, value: FormRedirectTestData.Constants.validBlikCode)
+        method.submit()
+        _ = try await awaitValue(method.state, matching: { $0.status == .awaitingExternalCompletion })
+
+        session.cancel()
+        formRedirect.release()
+        try await waitUntil { !scope.isPaymentInProgress }
+        XCTAssertFalse(scope.isPaymentInProgress, "The stopped wait still counts as a payment")
+        XCTAssertTrue(outcomes.isEmpty, "Reported \(outcomes) while the held payment runs")
+        try await endTheRun(on: scope, with: answer)
+
+        try await waitUntil { !self.outcomes.isEmpty }
+    }
 
     /// The shopper swiped the inline sheet of a held flow away and then paid by card.
     private func startSwipedFlowBehindACardPayment() async throws -> DefaultCheckoutScope {

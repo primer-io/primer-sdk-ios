@@ -160,7 +160,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The method whose decision a starting close dropped on its own screen, kept until that method's run reads it.
   private var decisionDroppedByClose: String?
   /// Kept after a later state write, such as a rejected pick, because the session reports nothing after the success.
-  private var hasPaid = false
+  private(set) var hasPaid = false
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
   private var launchGate: Task<Void, Never>? {
     didSet {
