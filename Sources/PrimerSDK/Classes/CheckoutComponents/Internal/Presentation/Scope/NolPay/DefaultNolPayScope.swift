@@ -84,7 +84,8 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
         switch internalState.step {
         case .phoneNumber: run(loadCards)
         case .otp: run(linkCard)
-        case .failure: if let selectedCard { selectCard(selectedCard) }
+        // A retry whose decision a swipe dropped is back on the cards, and the error screen may retry again.
+        case .cards, .failure: if let selectedCard { selectCard(selectedCard) }
         default: break
         }
     }

@@ -135,6 +135,31 @@ final class NolPayCheckoutTests: XCTestCase {
         guard case .ready = sut.currentState else { return XCTFail("Expected no outcome, got \(sut.currentState)") }
     }
 
+    // The error screen stays when the shopper drags the sheet back, so its Retry has to pay again.
+    func test_retry_afterASwipeDroppedTheRetrysDecision_paysAgain() async throws {
+        sut = try await makeSettledScope()
+        let scope = try await showCards()
+        repository.requestPaymentError = PrimerError.nolError(code: "1", message: "declined")
+        scope.selectCard(card)
+        await waitUntil { if case .failure = self.sut.navigationState { true } else { false } }
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        sut.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        sut.retryPayment()
+        _ = try await awaitValue(sut.isAwaitingPaymentDecisionStream, equalTo: true)
+        sut.checkoutWillClose()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .cards })
+        sut.checkoutDidStay()
+        decide = nil
+
+        sut.retryPayment()
+        await waitUntil { decide != nil }
+        repository.requestPaymentError = nil
+        decide?(.continuePaymentCreation())
+
+        await waitUntil { if case .success = self.sut.currentState { true } else { false } }
+        XCTAssertEqual(repository.paidCards, [card, card])
+    }
+
     func test_cancel_beforeTheMerchantIsAsked_returnsToTheListWithoutPaying() async throws {
         let step = try await leaveBeforeTheMerchantIsAsked { $0.cancel() }
 
