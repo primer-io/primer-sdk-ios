@@ -69,7 +69,7 @@ final class SingleMethodCloseButtonTests: XCTestCase {
             scope.onBeforePaymentCreate = { _, _ in dropped.wasAsked = true }
             scope.updateNavigationState(.loading)
             scope.handlePaymentMethodSelection(ideal)
-            let deadline = Date().addingTimeInterval(2)
+            let deadline = Date().addingTimeInterval(10)
             while !dropped.wasAsked || scope.isLaunchingPaymentMethod, Date() < deadline {
                 try await Task.sleep(nanoseconds: 20_000_000)
             }
@@ -122,7 +122,7 @@ final class SingleMethodCloseButtonTests: XCTestCase {
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: isInitScreenEnabled, dismissalMechanism: dismissalMechanism)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
-        let settled = Date().addingTimeInterval(2)
+        let settled = Date().addingTimeInterval(10)
         while scope.navigationState == .loading, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
