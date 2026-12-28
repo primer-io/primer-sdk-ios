@@ -84,7 +84,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     let start = try await startHeld(sut, by: gate)
     sut.cancel()
     try await withTimeout(3) {
-      while await DIContainer.current != nil { await Task.yield() }
+      while await DIContainer.current != nil { try await Task.sleep(nanoseconds: 1_000_000) }
     }
     let otherCheckouts = Container()
     await DIContainer.setContainer(otherCheckouts)
@@ -112,7 +112,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     let second = try await startHeld(sut, by: secondGate)
     secondGate.finishSetup()
     try await withTimeout(3) { [sut] in
-      while sut.phase != .ready { await Task.yield() }
+      while sut.phase != .ready { try await Task.sleep(nanoseconds: 1_000_000) }
     }
     let restartedScope = sut.checkoutScope
 
@@ -148,7 +148,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     let start = try await startHeld(sut, by: gate)
     gate.finishSetup()
     try await withTimeout(3) { [sut] in
-      while sut.phase != .ready { await Task.yield() }
+      while sut.phase != .ready { try await Task.sleep(nanoseconds: 1_000_000) }
     }
     let otherCheckouts = Container()
     await DIContainer.setContainer(otherCheckouts)
@@ -200,7 +200,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     let restart = try await startHeld(sut, by: gate)
     gate.finishSetup()
     try await withTimeout(3) { [sut] in
-      while sut.phase != .ready { await Task.yield() }
+      while sut.phase != .ready { try await Task.sleep(nanoseconds: 1_000_000) }
     }
     sut.checkoutScope?.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
     await restart.value
@@ -313,6 +313,8 @@ private final class HeldConfigurationModule: PrimerAPIConfigurationModuleProtoco
 
   private let (setups, setupStarted) = AsyncStream.makeStream(of: Void.self)
   private let (answers, answer) = AsyncStream.makeStream(of: Error?.self)
+  /// What the test configured, because the cleanup of an earlier start clears it and the real setup fetches it again.
+  private let configuration = AppState.current.apiConfiguration
 
   static func resetSession() {}
 
@@ -333,11 +335,14 @@ private final class HeldConfigurationModule: PrimerAPIConfigurationModuleProtoco
     setupStarted.yield()
     // A cancelled task stops waiting and the setup succeeds.
     for await error in answers {
-      AppState.current.clientToken = error == nil ? clientToken : nil
-      if let error { throw error }
-      return
+      if let error {
+        AppState.current.clientToken = nil
+        throw error
+      }
+      break
     }
     AppState.current.clientToken = clientToken
+    AppState.current.apiConfiguration = configuration
   }
 
   func updateSession(withActions actionsRequest: ClientSessionUpdateRequest) async throws {}
