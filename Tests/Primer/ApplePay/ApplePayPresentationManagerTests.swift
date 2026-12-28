@@ -5,10 +5,10 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import PassKit
+@_spi(PrimerInternal) @testable import PrimerCore
 import PrimerFoundation
 @testable import PrimerSDK
 import XCTest
-@_spi(PrimerInternal) @testable import PrimerCore
 
 final class ApplePayPresentationManagerTests: XCTestCase {
 
@@ -157,10 +157,8 @@ final class ApplePayPresentationManagerTests: XCTestCase {
 
     func registerApplePayOptions() {
         let settings = PrimerSettings(
-            paymentMethodOptions:
-            .init(
-                applePayOptions:
-                .init(merchantIdentifier: "merchant_id", merchantName: "merchant_name", checkProvidedNetworks: true)
+            paymentMethodOptions: .init(
+                applePayOptions: .init(merchantIdentifier: "merchant_id", merchantName: "merchant_name", checkProvidedNetworks: true)
             )
         )
         DependencyContainer.register(settings as PrimerSettingsProtocol)
@@ -295,10 +293,8 @@ final class ApplePayPresentationManagerTests: XCTestCase {
     func testErrorForDisplayWithCheckProvidedNetworksFalse() {
         // First ensure settings without checkProvidedNetworks
         let settings = PrimerSettings(
-            paymentMethodOptions:
-            .init(
-                applePayOptions:
-                .init(
+            paymentMethodOptions: .init(
+                applePayOptions: .init(
                     merchantIdentifier: "merchant_id",
                     
                     merchantName: "merchant_name",
