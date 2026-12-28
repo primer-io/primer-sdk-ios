@@ -272,10 +272,14 @@ final class ModalCheckoutCloseTests: XCTestCase {
     }
 
     func test_sessionRefresh_whileTheShopperApprovesInTheirApp_keepsTheWait() async throws {
-        let scope = try await makeBlikWait()
+        defer { SDKSessionHelper.tearDown() }
+        let readyScope = try await ContainerTestHelpers.createReadyCheckoutScope()
+        try await waitUntil { readyScope.navigationState != .loading }
+        let scope = try await makeBlikWait(on: readyScope)
         let session = PrimerCheckoutSession(clientToken: MockAppState.mockClientToken)
         let loop = Task { await session.observeCheckoutState(scope) }
         try await waitUntil { session.phase == .ready }
+        XCTAssertEqual(session.phase, .ready, "A session that is not ready ignores every refresh")
 
         await session.refresh()
 
@@ -387,8 +391,8 @@ final class ModalCheckoutCloseTests: XCTestCase {
     }
 
     /// A BLIK payment opened from its screen, waiting for the shopper to approve in their app until `formRedirect` is released.
-    private func makeBlikWait() async throws -> DefaultCheckoutScope {
-        let scope = try await makeScope()
+    private func makeBlikWait(on readyScope: DefaultCheckoutScope? = nil) async throws -> DefaultCheckoutScope {
+        let scope = if let readyScope { readyScope } else { try await makeScope() }
         formRedirect.shouldCallOnPollingStarted = true
         formRedirect.shouldHold = true
         let blik = FormRedirectTestData.Constants.blikPaymentMethodType
