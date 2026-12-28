@@ -126,7 +126,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return scope
   }
 
-  private var currentPaymentMethodScope: (any PrimerPaymentMethodScope)?
+  var currentPaymentMethodScope: (any PrimerPaymentMethodScope)?
 
   /// What a retry re-runs.
   private enum PaymentAttempt {
@@ -146,8 +146,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var analyticsTracker: CheckoutAnalyticsTracker?
   private var lastAnalyticsTask: Task<Void, Never>?
   private var analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
-  private var accessibilityAnnouncementService: AccessibilityAnnouncementService?
-  private var selectedPaymentMethodName: String?
+  var accessibilityAnnouncementService: AccessibilityAnnouncementService?
+  var selectedPaymentMethodName: String?
   private let clientToken: String
   private let settings: PrimerSettings
 
@@ -446,44 +446,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
   }
 
-  private func announceScreenChange(for state: CheckoutNavigationState) {
-    guard let service = accessibilityAnnouncementService, let message = announcement(for: state)
-    else { return }
-
-    service.announceScreenChange(message)
-    logger.debug(message: "[A11Y] Screen change announcement: \(message)")
-  }
-
-  private func announcement(for state: CheckoutNavigationState) -> String? {
-    switch state {
-    case .loading:
-      CheckoutComponentsStrings.a11yScreenLoadingPaymentMethods
-    case .paymentMethodSelection:
-      CheckoutComponentsStrings.choosePaymentMethod
-    case .vaultedPaymentMethods:
-      CheckoutComponentsStrings.allSavedPaymentMethods
-    case .deleteVaultedPaymentMethodConfirmation:
-      CheckoutComponentsStrings.deletePaymentMethodConfirmation
-    case .cvvRecapture:
-      CheckoutComponentsStrings.vaultCvvTitle
-    case let .paymentMethod(type):
-      CheckoutComponentsStrings.a11yScreenPaymentMethod(paymentMethodDisplayName(for: type))
-    case .processing:
-      CheckoutComponentsStrings.a11yScreenProcessingPayment
-    case .success:
-      CheckoutComponentsStrings.a11yScreenSuccess
-    case .failure:
-      CheckoutComponentsStrings.a11yScreenError
-    case .dismissed:
-      nil
-    }
-  }
-
-  /// The raw type is only tidied up when the API supplies no display name.
-  private func paymentMethodDisplayName(for type: String) -> String {
-    selectedPaymentMethodName ?? type.replacingOccurrences(of: "_", with: " ").capitalized
-  }
-
   private func observeNavigationEvents() {
     navigationObservationTask = Task { @MainActor [weak self] in
       guard let self else { return }
@@ -518,74 +480,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
   }
 
-  func getPaymentMethodScope<T: PrimerPaymentMethodScope>(
-    for paymentMethodType: String
-  ) -> T? {
-    paymentMethodScopeCache[paymentMethodType] as? T
-  }
-
-  /// Prefers the active payment method, because several cached scopes can share one class.
-  func getPaymentMethodScope<T: PrimerPaymentMethodScope>(_ scopeType: T.Type) -> T? {
-    if let active = currentPaymentMethodScope as? T { return active }
-    return paymentMethodScopeCache.values.first { $0 is T } as? T
-  }
-
-  func getPaymentMethodScope<T: PrimerPaymentMethodScope>(
-    for methodType: PrimerPaymentMethodType
-  ) -> T? {
-    getPaymentMethodScope(for: methodType.rawValue)
-  }
-
-  // MARK: - Per-protocol scope access (existential metatypes)
-  //
-  // The metatype parameter is unused at runtime — it exists only as a type discriminator
-  // for overload resolution at the call site. `findScope<P>()` infers `P` from the return type.
-
-  func getPaymentMethodScope(_: (any PrimerCardFormScope).Type) -> (any PrimerCardFormScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerKlarnaScope).Type) -> (any PrimerKlarnaScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerAdyenKlarnaScope).Type) -> (any PrimerAdyenKlarnaScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerWebRedirectScope).Type) -> (any PrimerWebRedirectScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerFormRedirectScope).Type) -> (any PrimerFormRedirectScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerBillingAddressRedirectScope).Type) -> (any PrimerBillingAddressRedirectScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerApplePayScope).Type) -> (any PrimerApplePayScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerPayPalScope).Type) -> (any PrimerPayPalScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerQRCodeScope).Type) -> (any PrimerQRCodeScope)? {
-    findScope()
-  }
-
-  func getPaymentMethodScope(_: (any PrimerAchScope).Type) -> (any PrimerAchScope)? {
-    findScope()
-  }
-
   /// Returns the scope conforming to the requested protocol existential, preferring the active
   /// payment method. Resolving by the active scope first is deterministic even when several methods
   /// share one scope protocol (e.g. the three QR-code methods all conform to `PrimerQRCodeScope`).
   /// The cache fallback (used before a method is active) stays guarded by the debug assertion.
-  private func findScope<P>() -> P? {
+  func findScope<P>() -> P? {
     if let active = currentPaymentMethodScope as? P { return active }
     let matches = paymentMethodScopeCache.values.filter { $0 is P }
     assert(matches.count <= 1, "Multiple cached scopes conform to \(P.self); match is nondeterministic")
@@ -771,17 +670,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     case .vaultedPaymentMethods, .deleteVaultedPaymentMethodConfirmation: break
     default: vaultManager.setEditing(false)
     }
-  }
-
-  static func validated(from checkoutScope: any PrimerCheckoutScope) throws -> (DefaultCheckoutScope, PresentationContext) {
-    guard let scope = checkoutScope as? DefaultCheckoutScope else {
-      throw PrimerError.invalidArchitecture(
-        description: "Expected DefaultCheckoutScope but received \(type(of: checkoutScope))",
-        recoverSuggestion: "Use the SDK-provided checkout scope"
-      )
-    }
-    let context: PresentationContext = scope.hasAlternativeToCurrentMethod ? .fromPaymentSelection : .direct
-    return (scope, context)
   }
 
 }
