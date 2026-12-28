@@ -169,17 +169,18 @@ struct InternalCheckout: View, LogReporter {
     self.integrationType = integrationType
     self.handlers = handlers
     self.onCompletion = onCompletion
-    // A scope passed in is already initialized, so tests can host a running checkout.
-    _checkoutScope = State(initialValue: checkoutScope)
-    _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
-
-    sdkInitializer = CheckoutSDKInitializer(
+    let sdkInitializer = CheckoutSDKInitializer(
       clientToken: clientToken,
       primerSettings: settings,
       primerTheme: theme,
       navigator: navigator,
       presentationContext: presentationContext
     )
+    self.sdkInitializer = sdkInitializer
+    // A scope passed in is already initialized, so tests can host a running checkout.
+    _checkoutScope = State(initialValue: checkoutScope)
+    _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
+    _activeInitializer = State(initialValue: checkoutScope == nil ? nil : sdkInitializer)
   }
 
   var body: some View {
