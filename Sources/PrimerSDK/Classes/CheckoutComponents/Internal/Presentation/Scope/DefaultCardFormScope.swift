@@ -118,7 +118,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
 
     networkDetectionTask = Task { [weak self] in
       for await networks in interactor.networkDetectionStream {
-        guard let self else { return }
+        guard let self, !Task.isCancelled else { return }
         structuredState.availableNetworks = networks.map { PrimerCardNetwork(network: $0) }
 
         // Drop a manual selection the latest detection no longer offers (card number changed).
@@ -153,7 +153,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
 
     binDataTask = Task { [weak self] in
       for await binData in cardNetworkDetectionInteractor.binDataStream {
-        guard let self else { return }
+        guard let self, !Task.isCancelled else { return }
         structuredState.binData = binData
       }
     }
