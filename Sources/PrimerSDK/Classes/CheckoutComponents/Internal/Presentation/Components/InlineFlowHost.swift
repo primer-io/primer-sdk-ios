@@ -112,6 +112,8 @@ struct InlineFlowHost: View, LogReporter {
   /// is already delivered via the session's state loop, so the host only closes the sheet here,
   /// leaving the merchant's inline content intact.
   private func dismissFlow() {
+    // This runs a step after the outcome shows, when the merchant's next payment may already own the sheet.
+    guard showsNoDecision else { return }
     sheetItem = nil
   }
 
