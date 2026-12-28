@@ -213,6 +213,31 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
     }
 
+    // The close stops the BLIK wait, but not the backend-driven payment behind it.
+    func test_sessionCancel_whileABlikWaitCoversTheHeldFlow_reportsTheHeldPayment() async throws {
+        let formRedirect = MockProcessFormRedirectPaymentInteractor()
+        formRedirect.shouldCallOnPollingStarted = true
+        formRedirect.shouldHold = true
+        defer { formRedirect.release() }
+        let scope = try await startHeldFlow(on: makeReadyScope())
+        let session = try await makeSession(for: scope)
+        let blik = FormRedirectTestData.Constants.blikPaymentMethodType
+        let method = DefaultFormRedirectScope(paymentMethodType: blik, checkoutScope: scope, processPaymentInteractor: formRedirect)
+        scope.paymentMethodScopeCache[blik] = method
+        scope.updateNavigationState(.paymentMethod(blik))
+        method.updateField(.otpCode, value: FormRedirectTestData.Constants.validBlikCode)
+        method.submit()
+        try await waitUntil { scope.isPayingElsewhere }
+
+        session.cancel()
+        XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The payment lost its client token")
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
     // A late answer would pay by card too, after the shopper left.
     func test_sessionCancel_whileTheMerchantDecidesOnACard_dropsThatDecision() async throws {
         let scope = try await startHeldFlow(on: makeReadyScope())

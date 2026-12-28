@@ -689,8 +689,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// pay request on. The backend-driven one is not in progress, so it blocks no new payment.
   /// A wait for the shopper's app is not one: the close stops it.
   var outlivesClose: Bool {
-    guard !isPayingElsewhere else { return false }
-    guard !isPaymentInProgress else { return true }
+    guard !isPaymentInProgress || isPayingElsewhere else { return true }
     guard #available(iOS 16.0, *) else { return false }
     return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
   }
