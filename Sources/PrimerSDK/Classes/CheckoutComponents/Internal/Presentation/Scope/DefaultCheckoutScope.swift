@@ -669,6 +669,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // The merchant is still deciding on the method picked or the payment submitted before.
     // After a success the payment would be refused, so the method's screen would only spin.
     guard launchGate == nil, pendingDecision == nil, !hasPaid else { return }
+    // A failed attempt leaves its method started, so a retry or a new pick from `onCompletion` starts it again.
+    if case .failure = navigationState { paymentMethodScopeCache[method.type]?.prepareForReentry() }
     guard onBeforePaymentCreate != nil, let scope = paymentMethodScopeCache[method.type], launchesOnSelection(scope) else {
       return open(method)
     }
@@ -858,7 +860,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     switch lastPaymentAttempt {
     case let .restart(method):
-      paymentMethodScopeCache[method.type]?.prepareForReentry()
       handlePaymentMethodSelection(method)
     case let .resubmit(scope):
       scope.submit()

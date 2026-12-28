@@ -116,6 +116,35 @@ final class InlineSheetDismissTests: XCTestCase {
         XCTAssertEqual(webRedirect.executeCallCount, 1)
     }
 
+    // Without the status sheet the outcome itself returns to the list, which must not drop the merchant's next payment.
+    func test_failureWithoutTheStatusSheet_keepsAMethodTheMerchantPickedMeanwhile() async throws {
+        let scope = try await makeScope(isErrorScreenEnabled: true)
+        scope.paymentMethodScopeCache[ideal.type] = DefaultWebRedirectScope(
+            paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect
+        )
+        scope.updateNavigationState(.failure(PrimerError.unknown()))
+        scope.handlePaymentMethodSelection(ideal)
+
+        InlineFlowHost(scope: scope, showsPaymentStatusSheet: false).handle(scope.navigationState)
+        try await waitUntil { self.gate.decide != nil }
+        gate.decide?(.continuePaymentCreation())
+        try await waitUntil { self.webRedirect.executeCallCount == 1 }
+
+        XCTAssertEqual(webRedirect.executeCallCount, 1)
+    }
+
+    func test_failureWithoutTheStatusSheet_keepsThePaymentTheMerchantStartedMeanwhile() async throws {
+        let scope = try await makeScope(isErrorScreenEnabled: true)
+        scope.updateNavigationState(.failure(PrimerError.unknown()))
+        let payment = try await startCardGate(on: scope)
+
+        InlineFlowHost(scope: scope, showsPaymentStatusSheet: false).handle(scope.navigationState)
+        gate.decide?(.continuePaymentCreation())
+        let outcome = await payment.result
+
+        XCTAssertNoThrow(try outcome.get())
+    }
+
     // MARK: - Helpers
 
     /// Without a container the scope's own setup ends in `.failure`; waiting keeps it from overwriting the state a test sets.

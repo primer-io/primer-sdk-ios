@@ -95,11 +95,12 @@ struct InlineFlowHost: View, LogReporter {
   /// merchant's inline content, so the sheet stays dismissed. `sheetItem` is the single source of
   /// truth — driving `.sheet(item:)` keeps presentation and content in lockstep, so the first
   /// selection never lands on a stale loading splash.
-  private func handle(_ state: CheckoutNavigationState) {
+  func handle(_ state: CheckoutNavigationState) {
     let presents = state.presentsInlineFlowSheet(isSheetOpen: sheetItem != nil, showsPaymentStatusSheet: showsPaymentStatusSheet)
     sheetItem = presents ? FlowSheetItem(navigationState: state) : nil
     // No sheet closes to send navigation back to the merchant's list, so the outcome does, or Back in a later sheet does nothing.
-    guard !presents, state == scope.currentNavigationState else { return }
+    // A payment the merchant already started from `onCompletion` keeps its decision.
+    guard !presents, state == scope.currentNavigationState, !scope.isAwaitingPaymentDecision, !scope.isLaunchingPaymentMethod else { return }
     switch state {
     case .success, .failure: scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: false)
     default: break

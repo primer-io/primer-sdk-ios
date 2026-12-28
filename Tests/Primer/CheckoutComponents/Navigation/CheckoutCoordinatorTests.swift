@@ -200,6 +200,18 @@ final class CheckoutCoordinatorTests: XCTestCase {
         XCTAssertEqual(sut.currentRoute, .paymentMethodSelection)
     }
 
+    // A payment from the merchant's inline form fails with nothing under the error, and Back still needs the list.
+    func test_navigate_pushAfterAFailureThatStandsAlone_putsTheListUnderIt() {
+        let qrRoute = CheckoutRoute.paymentMethod(PrimerPaymentMethodType.xenditOvo.rawValue, .fromPaymentSelection)
+        sut.navigate(to: .paymentMethodSelection)
+        sut.navigate(to: .processing)
+        sut.handlePaymentFailure(PrimerError.unknown(message: "declined"))
+
+        sut.navigate(to: qrRoute)
+
+        XCTAssertEqual(sut.navigationStack, [.paymentMethodSelection, qrRoute])
+    }
+
     // A merchant abort at selection fails on the list, which a retried method needs under it.
     func test_handlePaymentFailure_onTheList_keepsTheListUnderTheErrorScreen() {
         let error = PrimerError.merchantError(message: "Terms not accepted")
