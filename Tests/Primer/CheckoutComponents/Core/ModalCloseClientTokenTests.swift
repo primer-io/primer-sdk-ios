@@ -15,7 +15,8 @@ import XCTest
 @MainActor
 final class ModalCloseClientTokenTests: XCTestCase {
 
-    private let clientToken = TestData.Tokens.valid
+    /// Any late reader of the client token, such as analytics, clears one that does not decode.
+    private let clientToken = MockAppState.mockClientToken
     private var window: UIWindow?
 
     override func setUp() async throws {
