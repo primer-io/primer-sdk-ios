@@ -17,7 +17,7 @@ public struct PaymentResult: Sendable, Equatable {
   public let amount: Int?
   public let currencyCode: String?
   public let paymentMethodType: String?
-  /// The voucher the shopper pays later: `XenditCheckoutVoucherAdditionalInfo` or `MultibancoCheckoutAdditionalInfo`. `nil` for other methods.
+  /// The voucher the shopper pays later: `XenditCheckoutVoucherAdditionalInfo` or `MultibancoCheckoutAdditionalInfo`. `nil` when the payment has no voucher.
   public let additionalInfo: PrimerCheckoutVoucherAdditionalInfo?
 
   public init(
