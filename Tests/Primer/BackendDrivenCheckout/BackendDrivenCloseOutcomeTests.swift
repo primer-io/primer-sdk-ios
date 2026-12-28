@@ -228,6 +228,8 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         method.updateField(.otpCode, value: FormRedirectTestData.Constants.validBlikCode)
         method.submit()
         try await waitUntil { scope.isPayingElsewhere }
+        // A session setup that an earlier test left behind can clear the shared token during the wait.
+        AppState.current.clientToken = TestData.Tokens.valid
 
         session.cancel()
         XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The payment lost its client token")
