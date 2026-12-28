@@ -117,6 +117,7 @@ final class ApplePayCheckoutCloseTests: XCTestCase {
         applePayDelegate?.paymentAuthorizationController?(sheet.sheet, didAuthorizePayment: SharedMockPKPayment()) { results.append($0) }
         await Task.yield()
 
+        XCTAssertEqual(sheet.presentCallCount, 1, "The screen and the app each started a payment")
         XCTAssertEqual(dismissCountAfterTheClose, 1, "The Apple Pay sheet stayed open under the closed checkout")
         XCTAssertEqual(interactor.executeCount, 0, "An authorization after the presenter closed created a payment")
         XCTAssertEqual(results.map(\.status), [.failure])
