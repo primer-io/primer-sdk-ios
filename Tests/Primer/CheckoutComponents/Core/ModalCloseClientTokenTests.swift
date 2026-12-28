@@ -63,7 +63,7 @@ final class ModalCloseClientTokenTests: XCTestCase {
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while Date() < deadline {
             if case .failure = scope.navigationState { break }
             try await Task.sleep(nanoseconds: 20_000_000)

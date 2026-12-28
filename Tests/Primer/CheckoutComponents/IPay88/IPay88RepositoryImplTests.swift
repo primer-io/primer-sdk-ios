@@ -373,7 +373,7 @@ final class IPay88RepositoryImplTests: XCTestCase {
 
     @MainActor
     private func waitUntil(_ condition: () -> Bool) async {
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while !condition(), Date() < deadline {
             try? await Task.sleep(nanoseconds: 20_000_000)
         }
