@@ -365,6 +365,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func cancel() {
+    // An idle form does not own the decision a saved card or a picked method waits on, so it stays as it is.
+    if !structuredState.isLoading, checkoutScope?.isAwaitingPaymentDecision == true { return }
     guard canLeave else { return }
     networkDetectionTask?.cancel()
     networkDetectionTask = nil
@@ -374,9 +376,6 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     if structuredState.isLoading {
       // A form on the merchant's own page pays from the list, so leaving it changes no screen that would drop the decision.
       checkoutScope?.cancelPaymentDecision()
-    } else if checkoutScope?.isAwaitingPaymentDecision == true {
-      // An idle form does not own the decision a saved card or a picked method waits on, so it leaves that alone.
-      return
     }
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
