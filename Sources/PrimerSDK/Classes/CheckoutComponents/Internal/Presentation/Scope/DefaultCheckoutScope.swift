@@ -615,6 +615,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       // modal flow it re-renders the selection screen. Reset the cached scope's one-shot start guard
       // so re-selecting the same method restarts its flow instead of showing a stale screen.
       currentPaymentMethodScope?.prepareForReentry()
+      // The swipe that dropped a start has finished, so a later sheet that stays restarts nothing.
+      startDroppedByClose = nil
       updateNavigationState(.paymentMethodSelection)
     } else {
       onDismiss()

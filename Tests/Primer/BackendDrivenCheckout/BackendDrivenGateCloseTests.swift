@@ -230,6 +230,21 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         XCTAssertFalse(checkoutScope.isLaunchingPaymentMethod)
     }
 
+    // The inline success sheet reports a drag-back too, and the method the shopper left earlier must not run behind it.
+    func test_theShopperDragsBackTheSuccessSheetAfterLeavingTheMethod_restartsNothing() async throws {
+        let sut = try await waitForTheMerchant(presentationContext: .fromPaymentSelection)
+        checkoutScope.checkoutWillClose()
+        try await waitUntil { sut.activeRun == nil }
+        InlineFlowHost(scope: checkoutScope).handleSheetDismiss()
+        checkoutScope.updateNavigationState(.success(PaymentResult(paymentId: "pay-1", status: .success)))
+
+        checkoutScope.checkoutDidStay()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(analyticsMessages.filter { $0 == "BDC flow started." }.count, 1, "The method the shopper left ran again")
+        guard case .success = checkoutScope.navigationState else { return XCTFail("Moved to \(checkoutScope.navigationState)") }
+    }
+
     // MARK: - Helpers
 
     private var analyticsMessages: [String] {
