@@ -5,5 +5,5 @@ gem 'cocoapods', '~> 1.16.0'
 gem 'activesupport', '~> 7.2.0'
 gem 'openssl', '~> 3.3.0'
 
-plugins_path = File.join(File.dirname(__FILE__), 'fastlane', 'Pluginfile')
-eval_gemfile(plugins_path) if File.exist?(plugins_path)
+# Dependabot can read only a literal path here.
+eval_gemfile 'fastlane/Pluginfile'
