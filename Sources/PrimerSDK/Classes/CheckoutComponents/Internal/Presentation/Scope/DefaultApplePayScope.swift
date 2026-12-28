@@ -49,6 +49,7 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   private let applePayPresentationManager: ApplePayPresenting
   private var authorizationCoordinator: ApplePayAuthorizationCoordinator?
   private(set) var paymentTask: Task<Void, Never>?
+  private var isClosed = false
 
   private let clientSessionActionsFactory: () -> ClientSessionActionsProtocol
   private let applePayRequestFactory: (ApplePayShippingSession.Mode) throws -> ApplePayRequest
@@ -130,6 +131,7 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   }
 
   func checkoutDidClose() {
+    isClosed = true
     stopBeforeAuthorization()
   }
 
@@ -149,8 +151,11 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   }
 
   func submit() {
-    guard structuredState.isAvailable, !structuredState.isLoading else { return }
+    // The screen submits as it appears, which can come after the close.
+    guard !isClosed, structuredState.isAvailable, !structuredState.isLoading else { return }
 
+    // Set before the run starts, so a second call starts no other run and a stop is not undone.
+    structuredState.isLoading = true
     paymentTask = Task { [self] in
       await performPayment()
     }
@@ -164,7 +169,6 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       shippingSession?.finish()
       ExpressCheckoutShippingLog.clearContext()
     }
-    structuredState.isLoading = true
 
     do {
       do {
