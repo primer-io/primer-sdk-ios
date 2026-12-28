@@ -6,6 +6,7 @@
 
 @testable @_spi(PrimerInternal) import PrimerBDCCore
 @_spi(PrimerInternal) @testable import PrimerCore
+@_spi(PrimerInternal) @testable import PrimerNetworking
 @_spi(PrimerInternal) @testable import PrimerSDK
 import XCTest
 
@@ -81,6 +82,32 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
         }
     }
 
+    // Retry goes back to the list, as for every saved method, and the list row must still start the method.
+    func test_retryAfterASavedMethodFails_returnsToTheListWhereTheMethodStartsAgain() async throws {
+        let failed = ClientInstruction.end(outcome: .failure, payment: PaymentInfo(id: "pay_1", orderId: "ord_1", status: "FAILED"))
+        let provider = MockBDCInstructionProvider([failed, failed])
+        let method = InternalPaymentMethod(id: "mock_bdc_id", type: config.type, name: "Mock BDC")
+        let checkoutScope = checkoutScope!
+        checkoutScope.availablePaymentMethods = [method]
+        checkoutScope.paymentMethodScopeCache[config.type] = makeSUT(provider)
+        try checkoutScope.setSelectedVaultedPaymentMethod(savedMethod())
+        let selection = DefaultPaymentMethodSelectionScope(checkoutScope: checkoutScope)
+        selection.syncSelectedVaultedPaymentMethod()
+        await selection.payWithVaultedPaymentMethod()
+        try await withTimeout(3.0) {
+            while checkoutScope.navigationState == .paymentMethod(method.type) { await Task.yield() }
+        }
+
+        checkoutScope.retryPayment()
+
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+        checkoutScope.handlePaymentMethodSelection(method)
+        try await withTimeout(3.0) {
+            while provider.fetchCount < 2 { await Task.yield() }
+        }
+        XCTAssertEqual(provider.paidWithTokenIds, ["tok_once"], "The list row starts the method without the saved token")
+    }
+
     func testASavedMethodPaysWithItsTokenAndSkipsSetup() async throws {
         let provider = MockBDCInstructionProvider([.end(outcome: .complete, payment: payment)])
         let sut = makeSUT(provider)
@@ -121,6 +148,18 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
                     tokenizationService: MockTokenizationService.exchanging(["tok_1": "tok_once"])
                 )
             }
+        )
+    }
+
+    private func savedMethod() throws -> PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {
+        try PrimerHeadlessUniversalCheckout.VaultedPaymentMethod(
+            id: "tok_1",
+            paymentMethodType: config.type,
+            paymentInstrumentType: .unknown,
+            paymentInstrumentData: JSONDecoder().decode(
+                Response.Body.Tokenization.PaymentInstrumentData.self, from: Data(#"{"last4Digits":"4242"}"#.utf8)
+            ),
+            analyticsId: "analytics_tok_1"
         )
     }
 

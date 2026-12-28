@@ -6,6 +6,7 @@
 
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
+@_spi(PrimerInternal) @testable import PrimerNetworking
 @testable import PrimerSDK
 import XCTest
 
@@ -102,6 +103,22 @@ final class DefaultCheckoutScopeRetryTests: XCTestCase {
         XCTAssertEqual(cardScope.submitCallCount, 0)
     }
 
+    // The abort comes before the saved payment starts processing, so the card that failed before must not be charged instead.
+    func test_retryPayment_afterTheMerchantAbortsASavedCardPayment_doesNotResubmitTheEarlierCard() async throws {
+        try sut.setSelectedVaultedPaymentMethod(savedCard())
+        let selection = DefaultPaymentMethodSelectionScope(checkoutScope: sut)
+        selection.syncSelectedVaultedPaymentMethod()
+        sut.startProcessing(payingWith: cardScope)
+        sut.handlePaymentError(PrimerError.unknown(message: "declined"))
+        sut.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation(withErrorMessage: "blocked")) }
+        await selection.payWithVaultedPaymentMethod()
+
+        sut.retryPayment()
+
+        XCTAssertEqual(cardScope.submitCallCount, 0)
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+    }
+
     func test_retryPayment_afterSuccess_doesNothing() {
         sut.startProcessing(payingWith: cardScope)
         sut.updateNavigationState(.success(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)))
@@ -195,5 +212,17 @@ final class DefaultCheckoutScopeRetryTests: XCTestCase {
 
         XCTAssertEqual(qrScope.startCallCount, 2)
         XCTAssertEqual(qrScope.prepareForReentryCallCount, 1)
+    }
+
+    private func savedCard() throws -> PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {
+        try PrimerHeadlessUniversalCheckout.VaultedPaymentMethod(
+            id: "vault_1",
+            paymentMethodType: card.type,
+            paymentInstrumentType: .paymentCard,
+            paymentInstrumentData: JSONDecoder().decode(
+                Response.Body.Tokenization.PaymentInstrumentData.self, from: Data(#"{"last4Digits":"4242"}"#.utf8)
+            ),
+            analyticsId: "analytics_vault_1"
+        )
     }
 }

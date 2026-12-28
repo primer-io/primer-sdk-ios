@@ -847,6 +847,11 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await analyticsTracker?.trackFlowExited()
   }
 
+  /// For a saved payment that can fail without `startProcessing`, so its Retry goes back to the list too.
+  func recordVaultedAttempt() {
+    lastPaymentAttempt = .vaulted
+  }
+
   func retryPayment() {
     guard let lastPaymentAttempt else {
       return logger.warn(message: "Retry tapped with no recorded payment attempt, ignoring")
@@ -864,6 +869,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     case let .resubmit(scope):
       scope.submit()
     case .vaulted:
+      // A saved backend-driven method ran in the scope that its list row starts.
+      currentPaymentMethodScope?.prepareForReentry()
       updateNavigationState(.paymentMethodSelection)
     }
   }

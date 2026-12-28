@@ -267,7 +267,9 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
        let scope: DefaultBackendDrivenScope = checkoutScope.getPaymentMethodScope(for: vaultedMethod.paymentMethodType) {
       scope.prepareForReentry()
       scope.start(paymentInstrumentTokenId: vaultedMethod.id)
-      return checkoutScope.updateNavigationState(.paymentMethod(vaultedMethod.paymentMethodType))
+      checkoutScope.updateNavigationState(.paymentMethod(vaultedMethod.paymentMethodType))
+      // After the navigation, which records an attempt that would restart without the saved token.
+      return checkoutScope.recordVaultedAttempt()
     }
 
     internalState.isVaultPaymentLoading = true
@@ -307,6 +309,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
       logger.error(message: "[Vault] Payment failed: \(error.localizedDescription)")
 
       let failure = PaymentFailure(unwrapping: error)
+      // An abort comes before `startProcessing`, so Retry would still pay with the method that failed before.
+      checkoutScope?.recordVaultedAttempt()
       checkoutScope?.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
     }
   }
