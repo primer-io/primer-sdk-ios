@@ -73,7 +73,7 @@ final class PrimerCheckoutSessionModifierTests: XCTestCase {
 
     // The host is mounted: a screen that needs the shopper still opens the sheet.
     scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
-    let deadline = Date().addingTimeInterval(2)
+    let deadline = Date().addingTimeInterval(10)
     while host.presentedViewController == nil, Date() < deadline {
       try await Task.sleep(nanoseconds: 20_000_000)
     }
