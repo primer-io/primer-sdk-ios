@@ -281,6 +281,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
         await session.refresh()
 
         XCTAssertTrue(scope.isPayingElsewhere, "The refresh dropped the wait")
+        XCTAssertTrue(scope.isPayingOrOver, "A checkout shown again would start again and drop the wait")
         XCTAssertEqual(scope.navigationState, .processing)
         loop.cancel()
         await loop.value

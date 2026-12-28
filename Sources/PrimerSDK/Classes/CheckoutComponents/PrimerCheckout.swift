@@ -197,6 +197,8 @@ struct InternalCheckout: View, LogReporter {
             theme: theme,
             onCompletion: { outcomeRelay.deliver($0, to: onCompletion) }
           )
+          // The observer follows the scope it appeared with, so a new scope needs a new one.
+          .id(ObjectIdentifier(checkoutScope))
         } else {
           splashContent
         }
@@ -347,6 +349,7 @@ struct InternalCheckout: View, LogReporter {
   private func initializeSDK(isRetry: Bool = false) async {
     switch initializationState {
     case .idle, .failed: break
+    case .initialized: guard await endReplacedCheckout() else { return }
     default: return
     }
 
@@ -365,6 +368,21 @@ struct InternalCheckout: View, LogReporter {
       outcomeRelay.deliver(.failure(primerError), to: onCompletion)
     }
   }
+
+  /// Ends, without an outcome, a checkout whose payments would run on the one that replaced its setup while it was hidden.
+  /// - Returns: true when the checkout must set itself up again.
+  private func endReplacedCheckout() async -> Bool {
+    // Only an initializer that installed a container can have lost it.
+    guard let scope = checkoutScope, let initializer = activeInitializer, initializer.installedContainer != nil,
+          await !initializer.isInstalled, !Task.isCancelled, checkoutScope === scope,
+          !outcomeRelay.hasEnded, !scope.isPayingOrOver else { return false }
+    checkoutScope = nil
+    initializationState = .idle
+    scope.end(reportsDismissal: false)
+    // Awaited, because the same initializer may install its next container right after.
+    await initializer.cleanup().value
+    return !Task.isCancelled
+  }
 }
 
 /// Gives `PrimerCheckout` the session's completion contract: `.failure` once per failed attempt, then
@@ -372,7 +390,7 @@ struct InternalCheckout: View, LogReporter {
 @available(iOS 15.0, *)
 @MainActor
 final class CheckoutOutcomeRelay {
-  private var hasEnded = false
+  private(set) var hasEnded = false
   private var lastFailureId: String?
 
   func deliver(_ state: PrimerCheckoutState, to onCompletion: ((PrimerCheckoutState) -> Void)?) {
@@ -394,6 +412,9 @@ final class CheckoutOutcomeRelay {
 
 @available(iOS 15.0, *)
 extension DefaultCheckoutScope {
+  /// A payment of its own runs, also in the shopper's app, or the checkout is over, so it must not start again.
+  var isPayingOrOver: Bool { outlivesClose || isPayingElsewhere || hasPaid || currentState == .dismissed }
+
   /// Reports the outcome of a payment a close did not stop, or `.dismissed` when it did. Holds the scope until then,
   /// because the payment method holds it weakly.
   /// - Parameter reportedFailureId: the failure the app already heard, so the payment that runs behind it is still owed.

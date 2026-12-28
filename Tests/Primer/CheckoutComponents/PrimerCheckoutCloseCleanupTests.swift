@@ -13,11 +13,12 @@ import XCTest
 
 /// A close releases what the initializer that ran `initialize()` set up, although a parent update built a new view value
 /// with a new initializer since: the close probe for a SwiftUI host, `onDisappear` for the presenter's sheet.
+/// A tab switch is no close, so a checkout that lost its setup to a newer one sets itself up again when its tab shows.
 @available(iOS 15.0, *)
 @MainActor
 final class PrimerCheckoutCloseCleanupTests: XCTestCase {
 
-  private enum Host { case swiftUI, presenter }
+  private enum Host { case swiftUI, presenter, tab }
 
   private let clientToken = MockAppState.mockClientToken
   /// No other test uses it, so a checkout an earlier test left cannot clear it. It must decode, or any read of the token clears it.
@@ -26,6 +27,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   private let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
   private var host: UIViewController?
   private var window: UIWindow?
+  private var outcomes: [PrimerCheckoutState] = []
 
   override func setUp() async throws {
     try await super.setUp()
@@ -78,6 +80,77 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     try await assertCloseLeavesWhatANewerCheckoutSet(in: .presenter)
   }
 
+  // MARK: - Shown again after a tab switch
+
+  func test_tabShownAgain_whileANewerCheckoutIsOpen_setsItsCheckoutUpAgainAndReportsNoDismissal() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    let newerContainer = await installNewerCheckout()
+
+    // When
+    tabs.selectedIndex = 0
+
+    // Then - its session has no payment methods, so each setup ends in one failure
+    let isSetUpAgain = await waitUntil { self.outcomes.count == 2 }
+    XCTAssertTrue(isSetUpAgain, "The checkout kept running on the newer one's setup")
+    let current = await DIContainer.current as? Container
+    XCTAssertNotNil(current)
+    XCTAssertFalse(current === newerContainer)
+    XCTAssertEqual(AppState.current.clientToken, clientToken)
+    XCTAssertNotEqual(PrimerInternal.shared.checkoutSessionId, "newer-checkout")
+    XCTAssertFalse(outcomes.contains(.dismissed))
+  }
+
+  func test_tabShownAgain_afterANewerCheckoutClosed_setsItsCheckoutUpAgain() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    await DIContainer.clearContainer()
+    PrimerAPIConfigurationModule.resetSession()
+    PrimerInternal.shared.checkoutSessionId = nil
+
+    // When
+    tabs.selectedIndex = 0
+
+    // Then
+    let isSetUpAgain = await waitUntil { self.outcomes.count == 2 }
+    XCTAssertTrue(isSetUpAgain, "The checkout has no setup to pay with")
+    XCTAssertEqual(AppState.current.clientToken, clientToken)
+    XCTAssertNotNil(PrimerInternal.shared.checkoutSessionId)
+    XCTAssertNotNil(DIContainer.currentSync)
+  }
+
+  func test_tabShownAgain_whileItsOwnPaymentRuns_keepsTheCheckout() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    navigator.checkoutCoordinator.isCompletingPayment = true
+    let newerContainer = await installNewerCheckout()
+
+    // When
+    tabs.selectedIndex = 0
+    // why: asserting that nothing is set up again, so give the setup time to run
+    try await Task.sleep(nanoseconds: 300_000_000)
+
+    // Then
+    let current = await DIContainer.current as? Container
+    XCTAssertTrue(current === newerContainer)
+    XCTAssertEqual(AppState.current.clientToken, newerClientToken)
+  }
+
+  func test_tabShownAgain_withoutANewerCheckout_keepsTheCheckout() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    let checkoutSessionId = PrimerInternal.shared.checkoutSessionId
+
+    // When
+    tabs.selectedIndex = 0
+    // why: asserting that nothing is set up again, so give the setup time to run
+    try await Task.sleep(nanoseconds: 300_000_000)
+
+    // Then
+    XCTAssertNotNil(checkoutSessionId)
+    XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, checkoutSessionId)
+  }
+
   // MARK: - Cases
 
   private func assertCloseReleasesWhatItsInitializerSet(in host: Host) async throws {
@@ -112,10 +185,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     // Given
     try await showInitializedCheckout(in: host)
     try await rebuild()
-    let newerContainer = Container()
-    await DIContainer.setContainer(newerContainer)
-    AppState.current.clientToken = newerClientToken
-    PrimerInternal.shared.checkoutSessionId = "newer-checkout"
+    let newerContainer = await installNewerCheckout()
 
     // When
     try await close(host)
@@ -132,10 +202,23 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   // MARK: - Helpers
 
   private func showInitializedCheckout(in host: Host) async throws {
-    let root = Root(model: model, clientToken: clientToken, navigator: navigator, integrationType: host == .swiftUI ? .swiftUI : .uiKit)
-    let controller: UIViewController = switch host {
-    case .swiftUI: UIHostingController(rootView: root)
-    case .presenter: PrimerSwiftUIBridgeViewController(swiftUIView: root)
+    let root = Root(
+      model: model,
+      clientToken: clientToken,
+      navigator: navigator,
+      integrationType: host == .presenter ? .uiKit : .swiftUI,
+      onCompletion: { [weak self] in self?.outcomes.append($0) }
+    )
+    let controller: UIViewController
+    switch host {
+    case .swiftUI:
+      controller = UIHostingController(rootView: root)
+    case .presenter:
+      controller = PrimerSwiftUIBridgeViewController(swiftUIView: root)
+    case .tab:
+      let tabs = UITabBarController()
+      tabs.viewControllers = [UIHostingController(rootView: root), UIViewController()]
+      controller = tabs
     }
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
     window.rootViewController = controller
@@ -155,6 +238,26 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     XCTAssertNotNil(DIContainer.currentSync)
   }
 
+  /// Its loading is over before the tab switch, so what the test sets for a newer checkout stays.
+  private func showSettledCheckoutThenAnotherTab() async throws -> UITabBarController {
+    try await showInitializedCheckout(in: .tab)
+    let isSettled = await waitUntil { self.outcomes.count == 1 }
+    XCTAssertTrue(isSettled, "The checkout never finished loading")
+    let tabs = try XCTUnwrap(host as? UITabBarController)
+    tabs.selectedIndex = 1
+    try await Task.sleep(nanoseconds: 300_000_000)
+    return tabs
+  }
+
+  /// What the `initialize()` of a second checkout replaces.
+  private func installNewerCheckout() async -> Container {
+    let container = Container()
+    await DIContainer.setContainer(container)
+    AppState.current.clientToken = newerClientToken
+    PrimerInternal.shared.checkoutSessionId = "newer-checkout"
+    return container
+  }
+
   /// A parent update builds a new checkout value, and with it a new initializer that never ran; it renders before the close.
   private func rebuild() async throws {
     model.generation += 1
@@ -166,7 +269,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     switch host {
     case .swiftUI:
       model.isShown = false
-    case .presenter:
+    case .presenter, .tab:
       window?.isHidden = true
       window?.rootViewController = nil
     }
@@ -193,6 +296,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     let clientToken: String
     let navigator: CheckoutNavigator
     let integrationType: CheckoutComponentsIntegrationType
+    let onCompletion: (PrimerCheckoutState) -> Void
 
     var body: some View {
       if model.isShown {
@@ -204,7 +308,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
           presentationContext: .direct,
           integrationType: integrationType,
           handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
-          onCompletion: nil
+          onCompletion: onCompletion
         )
       }
     }

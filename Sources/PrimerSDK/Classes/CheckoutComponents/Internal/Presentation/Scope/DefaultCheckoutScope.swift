@@ -639,15 +639,20 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.checkoutDidClose() }
   }
 
-  func onDismiss() {
+  func onDismiss() { end(reportsDismissal: true) }
+
+  /// - Parameter reportsDismissal: false when the checkout starts again, because the dismissed screen reports `.dismissed`.
+  func end(reportsDismissal: Bool) {
+    // A new scope may use the navigator by now, so a late step of the ended one must not empty it.
+    if case .dismissed = internalState { return }
     // An unanswered gate would keep the payment task waiting after the checkout is gone.
-    pendingDecision?.cancel()
+    cancelPendingLaunch()
     // A sheet that stays after this restarts nothing; closeDroppedDecision stays, as the finished close reads it.
     startDroppedByClose = nil
     decisionDroppedByClose = nil
     checkoutDidClose()
     updateState(.dismissed)
-    updateNavigationState(.dismissed)
+    if reportsDismissal { updateNavigationState(.dismissed) }
 
     cachedPaymentMethodSelection = nil
     currentPaymentMethodScope = nil
