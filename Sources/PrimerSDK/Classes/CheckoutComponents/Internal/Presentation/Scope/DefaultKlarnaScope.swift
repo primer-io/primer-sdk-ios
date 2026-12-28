@@ -117,6 +117,11 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
+  // Called by the checkout's close hook, which merges separately, so there is no caller here yet.
+  func checkoutDidClose() {
+    sessionTask?.cancel()
+  }
+
   func selectPaymentCategory(_ categoryId: String) {
     guard internalState.categories.contains(where: { $0.id == categoryId }) else {
       logger.warn(message: "Invalid category ID: \(categoryId)")
@@ -266,8 +271,8 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
   }
 
   private func authorizeOnlyCategory() {
-    // The shopper may have left Klarna while its view loaded; picking it again starts a new session.
-    guard checkoutScope?.navigationState == .paymentMethod(PrimerPaymentMethodType.klarna.rawValue) else {
+    // A close or the shopper may have ended this load; picking Klarna again starts a new session.
+    guard !Task.isCancelled, checkoutScope?.navigationState == .paymentMethod(PrimerPaymentMethodType.klarna.rawValue) else {
       hasStarted = false
       return
     }

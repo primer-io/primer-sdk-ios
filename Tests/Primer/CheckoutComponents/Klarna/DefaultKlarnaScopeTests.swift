@@ -162,6 +162,29 @@ final class DefaultKlarnaScopeTests: XCTestCase {
         XCTAssertEqual(authorizeCallCount, 0)
     }
 
+    // A modal close keeps the Klarna route, so only the cancel stops the automatic start.
+    @MainActor
+    func test_start_withOneCategory_checkoutClosedWhileItLoads_doesNotAuthorize() async throws {
+        // Given
+        mockInteractor.sessionResultToReturn = KlarnaTestData.singleCategorySessionResult
+        mockInteractor.paymentViewToReturn = UIView()
+        mockInteractor.holdsConfigureForCategory = true
+        let scope = try await makeScopeShowingKlarna()
+        scope.start()
+        try await awaitHeldCall()
+
+        // When
+        scope.checkoutDidClose()
+        mockInteractor.release()
+        try await withTimeout(2.0) {
+            while scope.paymentView == nil { await Task.yield() }
+        }
+        await scope.activeRun?.value
+
+        // Then
+        XCTAssertEqual(mockInteractor.authorizeCallCount, 0)
+    }
+
     @MainActor
     func test_start_withSeveralCategories_waitsForTheChoice() async throws {
         // Given
