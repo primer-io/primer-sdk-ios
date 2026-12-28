@@ -54,7 +54,8 @@ public struct PrimerCheckout: View {
   ///   - onBeforePaymentCreate: Called before each payment is created. Answer the decision handler to continue,
   ///     optionally with an idempotency key, or to abort. Until you answer, the sheet can be swiped away only with `.gestures`
   ///     in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. A swipe the shopper drags back
-  ///     drops it too, so the next pay tap asks you again; while the sheet opens its only method, it asks you again at once.
+  ///     drops it too, so the next pay tap asks you again; while the sheet opens its only method, and for a backend-driven
+  ///     method, which asks as it opens, it asks you again at once.
   ///     Default: `nil`
   public init(
     clientToken: String,
