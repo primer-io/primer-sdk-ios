@@ -34,6 +34,12 @@ struct CheckoutCloseProbe: UIViewControllerRepresentable {
       view.isUserInteractionEnabled = false
     }
 
+    /// An app can present the same hosting controller again after a close, and the next close counts too.
+    override func viewDidAppear(_ animated: Bool) {
+      super.viewDidAppear(animated)
+      isClosed = false
+    }
+
     /// The container starts to close before SwiftUI removes the view, so the payment stops as the close starts.
     override func viewWillDisappear(_ animated: Bool) {
       super.viewWillDisappear(animated)
