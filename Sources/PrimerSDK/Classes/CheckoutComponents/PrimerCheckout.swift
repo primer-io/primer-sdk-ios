@@ -132,6 +132,8 @@ struct InternalCheckout: View, LogReporter {
   @StateObject private var designTokensManager = DesignTokensManager()
 
   private let sdkInitializer: CheckoutSDKInitializer
+  /// The one that ran `initialize()`: every new view value builds a fresh `sdkInitializer`.
+  @State private var activeInitializer: CheckoutSDKInitializer?
 
   enum InitializationState {
     case idle
@@ -223,7 +225,7 @@ struct InternalCheckout: View, LogReporter {
     .onDisappear {
       // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
-      sdkInitializer.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
+      activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
     }
   }
 
@@ -284,6 +286,7 @@ struct InternalCheckout: View, LogReporter {
     }
 
     initializationState = isRetry ? .retrying : .initializing
+    activeInitializer = sdkInitializer
 
     do {
       let result = try await sdkInitializer.initialize()
