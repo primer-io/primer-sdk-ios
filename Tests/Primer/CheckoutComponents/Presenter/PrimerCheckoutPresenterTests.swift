@@ -183,6 +183,27 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 0)
     }
 
+    func test_close_whileANewerCheckoutStarts_keepsItsLegacySession() {
+        defer { PrimerInternal.shared.checkoutSessionId = nil }
+        let closes: [@MainActor () -> Void] = [{ PrimerCheckoutPresenter.dismiss() }, { PrimerCheckoutPresenter.shared.closeWithDismiss() }]
+        for close in closes {
+            // Given
+            sut.hasDeliveredResult = false
+            PrimerInternal.shared.checkoutSessionId = "closing"
+            let sheet = ClosingSheetController()
+            sut.activeCheckoutController = sheet
+
+            // When
+            close()
+            PrimerInternal.shared.checkoutSessionId = "newer"
+            sheet.finishDismissal()
+
+            // Then
+            XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "newer")
+        }
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 2)
+    }
+
     // MARK: - dismissDirectly
 
     func test_dismissDirectly_withNoController_callsCompletionImmediately() {

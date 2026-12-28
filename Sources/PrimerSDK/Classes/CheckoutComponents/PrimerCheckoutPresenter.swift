@@ -251,17 +251,19 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         }
     }
 
-    func handleCheckoutDismiss() {
+    /// - Parameter sessionId: The closing checkout's, so one that started during the close animation keeps its own.
+    func handleCheckoutDismiss(endingSession sessionId: String? = PrimerInternal.shared.checkoutSessionId) {
         guard !hasDeliveredResult else { return }
         hasDeliveredResult = true
         // Ended before the callback, as Drop-in does before primerDidDismiss.
-        PrimerInternal.shared.checkoutSessionId = nil
+        if PrimerInternal.shared.checkoutSessionId == sessionId { PrimerInternal.shared.checkoutSessionId = nil }
         delegate?.primerCheckoutPresenterDidDismiss()
     }
 
     /// Reported once the sheet is gone, so the delegate can present a new checkout from the callback.
     func closeWithDismiss() {
-        dismissDirectly { [weak self] in self?.handleCheckoutDismiss() }
+        let sessionId = PrimerInternal.shared.checkoutSessionId
+        dismissDirectly { [weak self] in self?.handleCheckoutDismiss(endingSession: sessionId) }
     }
 
     /// A payment under way cannot be stopped, so the sheet stays until its outcome, as in the Drop-in.
@@ -277,13 +279,13 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         let route = activeNavigator?.checkoutCoordinator.currentRoute
         clearActiveCheckout()
         isPresentingCheckout = false
-        reportClose(on: route)
+        reportClose(on: route, endingSession: PrimerInternal.shared.checkoutSessionId)
     }
 
     /// A finished payment is a success; anything else is a dismiss, because a decline on the error screen
     /// already reached the delegate when it happened.
-    private func reportClose(on route: CheckoutRoute?) {
-        guard case let .success(result) = route else { return handleCheckoutDismiss() }
+    private func reportClose(on route: CheckoutRoute?, endingSession sessionId: String?) {
+        guard case let .success(result) = route else { return handleCheckoutDismiss(endingSession: sessionId) }
         logger.info(message: "Checkout dismissed on the success screen, reporting the success")
         deliverSuccess(result)
     }
@@ -428,11 +430,12 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         // Read now: closing the sheet clears the navigator.
         let navigator = activeNavigator
         let route = navigator?.checkoutCoordinator.currentRoute
+        let sessionId = PrimerInternal.shared.checkoutSessionId
         // As in the Drop-in, the close does not stop the payment, so its outcome still reaches the delegate.
         if let navigator, isPaying(navigator) { navigator.checkoutCoordinator.owesOutcome = true }
 
         dismissDirectly { [weak self] in
-            self?.reportClose(on: route)
+            self?.reportClose(on: route, endingSession: sessionId)
             completion?()
         }
     }
