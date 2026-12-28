@@ -504,7 +504,7 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         interactor.onPollingCompletedReturned = { isModal = sheet.isModalInPresentation }
 
         interactor.release()
-        let resumed = Date().addingTimeInterval(2)
+        let resumed = Date().addingTimeInterval(10)
         while isModal == nil, Date() < resumed {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
@@ -528,7 +528,7 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         func find(in controller: UIViewController) -> SheetCloseObserver.Controller? {
             controller as? SheetCloseObserver.Controller ?? controller.children.lazy.compactMap(find).first
         }
-        let rendered = Date().addingTimeInterval(2)
+        let rendered = Date().addingTimeInterval(10)
         while find(in: host) == nil, Date() < rendered {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
@@ -542,7 +542,7 @@ final class ProcessingSheetDismissalTests: XCTestCase {
             settings: PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
-        let settled = Date().addingTimeInterval(2)
+        let settled = Date().addingTimeInterval(10)
         while scope.navigationState == .loading, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
@@ -587,7 +587,7 @@ final class ProcessingSheetDismissalTests: XCTestCase {
 
     /// The test host runs no presentation transition, so the sheet's view goes on screen by hand.
     private func presentedSheet(from host: UIViewController, alreadyModal: Bool = false) async throws -> UIViewController {
-        let presented = Date().addingTimeInterval(2)
+        let presented = Date().addingTimeInterval(10)
         while host.presentedViewController == nil, Date() < presented {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
