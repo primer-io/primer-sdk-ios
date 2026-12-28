@@ -624,6 +624,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func onDismiss() {
     // An unanswered gate would keep the payment task waiting after the checkout is gone.
     pendingDecision?.cancel()
+    // A sheet that stays after this restarts nothing; closeDroppedDecision stays, as the finished close reads it.
+    startDroppedByClose = nil
+    decisionDroppedByClose = nil
     updateState(.dismissed)
     updateNavigationState(.dismissed)
 

@@ -207,6 +207,29 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
     }
 
+    // A record left behind would make a later cancel of this method count as dropped by a swipe.
+    func test_theCheckoutEndsWhileASwipeCloses_forgetsTheDroppedDecision() async throws {
+        _ = try await waitForTheMerchant()
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.onDismiss()
+
+        XCTAssertFalse(checkoutScope.takeDecisionDroppedByClose(of: config.type))
+    }
+
+    func test_theCheckoutEndsWhileASwipeCloses_restartsNothingWhenTheSheetStays() async throws {
+        let sut = try await waitForTheMerchant()
+        checkoutScope.checkoutWillClose()
+        try await waitUntil { sut.activeRun == nil }
+
+        checkoutScope.onDismiss()
+        checkoutScope.checkoutDidStay()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(analyticsMessages.filter { $0 == "BDC flow started." }.count, 1, "The method ran again after the checkout ended")
+        XCTAssertFalse(checkoutScope.isLaunchingPaymentMethod)
+    }
+
     // MARK: - Helpers
 
     private var analyticsMessages: [String] {
