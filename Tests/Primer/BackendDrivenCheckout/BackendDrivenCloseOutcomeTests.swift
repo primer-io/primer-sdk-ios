@@ -32,6 +32,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
     private var window: UIWindow?
     private var outcomes: [PrimerCheckoutState] = []
     private var callbacks: [String] = []
+    private var observation: Task<Void, Never>?
 
     override func setUp() async throws {
         try await super.setUp()
@@ -181,7 +182,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
     }
 
     func test_sessionCancel_whileTheFlowHoldsTheShopper_reportsTheSuccessOnceAndKeepsTheClientToken() async throws {
-        let session = try await makeSession(for: startHeldFlow())
+        let session = try await makeSession(for: startHeldFlow(on: makeReadyScope()))
 
         session.cancel()
         XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The payment lost its client token")
@@ -195,7 +196,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
 
     // The shopper swiped the inline sheet away and opened another method, which a backend-driven payment does not block.
     func test_sessionCancel_whileAnotherMethodIsOpen_stillReportsTheHeldPayment() async throws {
-        let scope = try await startHeldFlow()
+        let scope = try await startHeldFlow(on: makeReadyScope())
         let session = try await makeSession(for: scope)
         scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
 
@@ -207,8 +208,70 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
     }
 
+    // A late answer would pay by card too, after the shopper left.
+    func test_sessionCancel_whileTheMerchantDecidesOnACard_dropsThatDecision() async throws {
+        let scope = try await startHeldFlow(on: makeReadyScope())
+        let session = try await makeSession(for: scope)
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let card = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+        try await waitUntil { decide != nil }
+
+        session.cancel()
+        decide?(.continuePaymentCreation())
+
+        let gate = await card.result
+        XCTAssertThrowsError(try gate.get(), "The cancelled session let the card payment through") { XCTAssertTrue($0 is CancellationError) }
+    }
+
+    func test_sessionCancel_thenTheSessionIsReleased_stillReportsTheSuccess() async throws {
+        var session: PrimerCheckoutSession? = try await makeSession(for: startHeldFlow(on: makeReadyScope()))
+        weak var released = session
+
+        // As when the view that owns the session goes.
+        session?.cancel()
+        observation?.cancel()
+        session = nil
+        try await waitUntil { released == nil }
+        XCTAssertNil(released)
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
+    func test_sessionCancel_afterACardFailedInFrontOfTheHeldFlow_reportsTheFailureOnceThenTheSuccess() async throws {
+        let scope = try await startHeldFlow(on: makeReadyScope())
+        let session = try await makeSession(for: scope)
+        scope.handlePaymentError(.unknown(message: "The card was declined"))
+        try await waitUntil { !self.outcomes.isEmpty }
+
+        session.cancel()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { self.outcomes.count == 2 }
+        XCTAssertEqual(outcomes.count, 2)
+        guard case .failure = outcomes.first, case .success = outcomes.last else {
+            return XCTFail("Expected the failure, then the success, got \(outcomes)")
+        }
+    }
+
+    func test_selectionCancel_whileTheFlowHoldsTheShopper_isIgnored() async throws {
+        let scope = try await startHeldFlow(on: makeReadyScope())
+        let session = try await makeSession(for: scope)
+
+        session.selection?.cancel()
+        XCTAssertNotEqual(scope.navigationState, .dismissed)
+        provider.answer(with: .success(paid))
+
+        try await waitUntil { !self.outcomes.isEmpty }
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .success = outcomes.first else { return XCTFail("Expected the success, got \(outcomes)") }
+    }
+
     func test_sessionCancel_beforeThePayRequest_sendsNoneAndClearsTheClientToken() async throws {
-        let scope = try await startFlowBeforeItsPayRequest()
+        let scope = try await startFlowBeforeItsPayRequest(on: makeReadyScope())
         let session = try await makeSession(for: scope)
 
         session.cancel()
@@ -222,7 +285,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
     }
 
     func test_sessionRefresh_whileTheFlowHoldsTheShopper_keepsItsScope() async throws {
-        let scope = try await startHeldFlow()
+        let scope = try await startHeldFlow(on: makeReadyScope())
         let session = try await makeSession(for: scope)
 
         await session.refresh()
@@ -244,28 +307,35 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         )
         session.setCompletionHandler { [weak self] in self?.outcomes.append($0) }
         AppState.current.clientToken = TestData.Tokens.valid
-        Task { await session.observeCheckoutState(scope) }
+        observation = Task { await session.observeCheckoutState(scope) }
         try await waitUntil { session.phase == .ready }
         return session
     }
 
     /// A checkout whose backend-driven flow still loads its engine, so the pay request comes after `engine` opens.
-    private func startFlowBeforeItsPayRequest() async throws -> DefaultCheckoutScope {
+    private func startFlowBeforeItsPayRequest(on readyScope: DefaultCheckoutScope? = nil) async throws -> DefaultCheckoutScope {
         engine.close()
-        let scope = try await startFlow()
+        let scope = try await startFlow(on: readyScope)
         try await waitUntil { self.engine.isWaiting }
         return scope
     }
 
     /// A checkout whose backend-driven flow sent its pay request and waits for the answer, holding the shopper.
-    private func startHeldFlow() async throws -> DefaultCheckoutScope {
-        let scope = try await startFlow()
+    private func startHeldFlow(on readyScope: DefaultCheckoutScope? = nil) async throws -> DefaultCheckoutScope {
+        let scope = try await startFlow(on: readyScope)
         try await waitUntil { self.provider.isWaiting }
         return scope
     }
 
-    private func startFlow() async throws -> DefaultCheckoutScope {
-        let scope = DefaultCheckoutScope(
+    /// A scope in `.ready`, as a session needs it; without a container a scope reports a failure at once.
+    private func makeReadyScope() async throws -> DefaultCheckoutScope {
+        let scope = try await ContainerTestHelpers.createReadyCheckoutScope()
+        SDKSessionHelper.setUp(withPaymentMethods: [config])
+        return scope
+    }
+
+    private func startFlow(on readyScope: DefaultCheckoutScope?) async throws -> DefaultCheckoutScope {
+        let scope = readyScope ?? DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())

@@ -245,8 +245,11 @@ public final class PrimerCheckoutSession: ObservableObject {
     let outlivesClose = !hasCompleted && checkoutScope?.outlivesClose == true
     if outlivesClose, let checkoutScope {
       // The payment cannot be stopped, so its scope is not dismissed, and its outcome goes straight to the app.
+      // Another method may wait for the merchant meanwhile, and a late answer must not pay with it too.
+      checkoutScope.cancelPendingLaunch()
       checkoutScope.checkoutDidClose()
-      checkoutScope.relayOutcome { [weak self] in self?.onCompletion?($0) }
+      // The handler itself, because a closed view may own the session.
+      checkoutScope.relayOutcome(after: lastFailureId) { [onCompletion] in onCompletion?($0) }
     } else {
       checkoutScope?.onDismiss()
     }

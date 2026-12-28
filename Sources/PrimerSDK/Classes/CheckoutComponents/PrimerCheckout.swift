@@ -389,13 +389,15 @@ final class CheckoutOutcomeRelay {
 extension DefaultCheckoutScope {
   /// Reports the outcome of a payment a close did not stop, or `.dismissed` when it did. Holds the scope until then,
   /// because the payment method holds it weakly.
-  func relayOutcome(to deliver: @escaping (PrimerCheckoutState) -> Void) {
+  /// - Parameter reportedFailureId: the failure the app already heard, so the payment that runs behind it is still owed.
+  func relayOutcome(after reportedFailureId: String? = nil, to deliver: @escaping (PrimerCheckoutState) -> Void) {
     Task {
       // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
       for await _ in navigationStateStream {
         switch currentNavigationState {
         case let .success(result): return deliver(.success(result))
-        case let .failure(error, checkoutData): return deliver(.failure(error, checkoutData: checkoutData))
+        case let .failure(error, checkoutData) where error.diagnosticsId != reportedFailureId:
+          return deliver(.failure(error, checkoutData: checkoutData))
         default: if !outlivesClose { return deliver(.dismissed) }
         }
       }

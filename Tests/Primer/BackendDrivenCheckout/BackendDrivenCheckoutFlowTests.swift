@@ -50,6 +50,22 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
         XCTAssertEqual(provider.paidWithTokenIds, ["tok_setup"])
     }
 
+    // Nobody closes a setup screen that never shows, so the flow would wait for it for good.
+    func testAFlowCancelledWhileItsEngineLoadsEndsWithoutTheSetupScreen() async throws {
+        let sut = try makeSUT()
+        var showedSetup = false
+        let running = Task { await sut.run(host: host(presentUI: { showedSetup = true; return true })) }
+
+        running.cancel()
+
+        let outcome = await running.value
+        guard case let .failed(error) = outcome, case .cancelled = error as? PrimerError else {
+            return XCTFail("Expected the cancellation, got \(outcome)")
+        }
+        XCTAssertFalse(showedSetup)
+        XCTAssertEqual(provider.setupFlowFetches, 0)
+    }
+
     func testASavedTokenIsExchangedBeforeTheMerchantIsAskedAndPaysWithoutSetup() async throws {
         let sut = try makeSUT(tokenizationService: .exchanging(["vault_1": "tok_once"]))
         var exchangesWhenAsked: Int?
@@ -243,9 +259,10 @@ final class BackendDrivenCheckoutFlowTests: XCTestCase {
     }
 
     private func host(
-        willCreatePayment: @escaping @MainActor () async throws -> Void = {}
+        willCreatePayment: @escaping @MainActor () async throws -> Void = {},
+        presentUI: @escaping @MainActor () async -> Bool = { true }
     ) -> BackendDrivenCheckoutFlow.Host {
-        BackendDrivenCheckoutFlow.Host(willCreatePayment: willCreatePayment, presentUI: { true }, dismissUI: {})
+        BackendDrivenCheckoutFlow.Host(willCreatePayment: willCreatePayment, presentUI: presentUI, dismissUI: {})
     }
 }
 

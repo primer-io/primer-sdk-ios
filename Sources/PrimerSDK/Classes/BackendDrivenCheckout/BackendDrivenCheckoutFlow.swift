@@ -157,6 +157,8 @@ final class BackendDrivenCheckoutFlow {
     }
 
     private func runSetup(in session: Session, host: Host) async throws -> String {
+        // A checkout closed while the engine loaded shows no setup screen, so nothing would end the wait for it.
+        try Task.checkCancellation()
         _ = await host.presentUI()
         let token = try await session.orchestrator.runSetup(
             pciUrl: session.pciUrl,
