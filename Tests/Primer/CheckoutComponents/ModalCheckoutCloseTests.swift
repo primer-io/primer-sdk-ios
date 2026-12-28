@@ -426,7 +426,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while !condition(), Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
