@@ -203,8 +203,9 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// `onCompletion`. A `cancel()` during the reload leaves the cancelled session alone.
   public func refresh() async {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
-    guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.outlivesClose,
-          !checkoutScope.isAwaitingPaymentDecision else { return }
+    // A wait for the shopper's app is in progress, but does not outlive a close.
+    guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.isPaymentInProgress,
+          !checkoutScope.outlivesClose, !checkoutScope.isAwaitingPaymentDecision else { return }
     isRefreshing = true
     defer { isRefreshing = false }
 

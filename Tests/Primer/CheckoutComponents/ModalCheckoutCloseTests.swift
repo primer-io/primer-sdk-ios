@@ -271,6 +271,20 @@ final class ModalCheckoutCloseTests: XCTestCase {
         XCTAssertEqual(dismissals, 0)
     }
 
+    func test_sessionRefresh_whileTheShopperApprovesInTheirApp_keepsTheWait() async throws {
+        let scope = try await makeBlikWait()
+        let session = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
+        let loop = Task { await session.observeCheckoutState(scope) }
+        try await waitUntil { session.phase == .ready }
+
+        await session.refresh()
+
+        XCTAssertTrue(scope.isPayingElsewhere, "The refresh dropped the wait")
+        XCTAssertEqual(scope.navigationState, .processing)
+        loop.cancel()
+        await loop.value
+    }
+
     func test_sheetStartingToClose_whileTheQRCodeShows_stopsItAndReportsDismissedOnce() async throws {
         // Given
         var dismissals = 0
