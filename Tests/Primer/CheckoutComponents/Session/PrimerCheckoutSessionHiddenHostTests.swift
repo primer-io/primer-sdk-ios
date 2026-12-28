@@ -220,6 +220,27 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     XCTAssertTrue(sut.initializer === first, "A running payment was rebuilt")
   }
 
+  // The other checkout's payment reads the client token they share, so a rebuild would move it to this session's.
+  func test_start_whileTheOtherCheckoutPays_leavesItsSetup() async throws {
+    let (sut, observing) = try await driveToReady()
+    let first = try await install(on: sut)
+    let other = try await install(on: PrimerCheckoutSession(clientToken: "other_client_token"), clientToken: "other_client_token")
+    let otherScope = try await ContainerTestHelpers.createReadyCheckoutScope()
+    otherScope.startProcessing(payingWith: MockPaymentMethodScope())
+    CheckoutSDKInitializer.latestScope = otherScope
+    await DIContainer.setContainer(try XCTUnwrap(other.installedContainer))
+    observing.cancel()
+    await observing.value
+
+    let shownAgain = Task { await sut.start() }
+    defer { shownAgain.cancel() }
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    XCTAssertTrue(sut.initializer === first)
+    let current = await DIContainer.current as? Container
+    XCTAssertTrue(current === other.installedContainer, "The session took the setup from a checkout that pays")
+  }
+
   // MARK: - Helpers
 
   /// Drives a session to `.ready`, leaving the observation running as the modifier's task does while the host shows.

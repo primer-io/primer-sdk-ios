@@ -122,10 +122,10 @@ public final class PrimerCheckoutSession: ObservableObject {
     if let running = checkoutScope, !hasCompleted {
       // Another checkout may have replaced the container and session id this one runs on, so it ends and builds again.
       // A payment under way keeps them, because its 3DS or redirect step reads them.
-      var isInstalled = true
-      if !running.isPaymentInProgress, let initializer { isInstalled = await initializer.isInstalled }
+      var mustSetUpAgain = false
+      if !running.isPaymentInProgress, let initializer { mustSetUpAgain = await initializer.mustSetUpAgain }
       if checkoutScope === running, !hasCompleted {
-        if isInstalled { return await observeCheckoutState(running) }
+        if !mustSetUpAgain { return await observeCheckoutState(running) }
         cancel()
       }
     }

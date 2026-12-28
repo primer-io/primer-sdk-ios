@@ -136,6 +136,29 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     XCTAssertEqual(AppState.current.clientToken, newerClientToken)
   }
 
+  func test_tabShownAgain_whileTheNewerCheckoutPays_leavesItsClientToken() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    let newerContainer = await installNewerCheckout()
+    let newerScope = DefaultCheckoutScope(
+      clientToken: newerClientToken,
+      settings: PrimerSettings(),
+      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+    )
+    newerScope.isCompletingPayment = true
+    CheckoutSDKInitializer.latestScope = newerScope
+
+    // When
+    tabs.selectedIndex = 0
+    // why: asserting that nothing is set up again, so give the setup time to run
+    try await Task.sleep(nanoseconds: 300_000_000)
+
+    // Then
+    let current = await DIContainer.current as? Container
+    XCTAssertTrue(current === newerContainer)
+    XCTAssertEqual(AppState.current.clientToken, newerClientToken)
+  }
+
   func test_tabShownAgain_withoutANewerCheckout_keepsTheCheckout() async throws {
     // Given
     let tabs = try await showSettledCheckoutThenAnotherTab()

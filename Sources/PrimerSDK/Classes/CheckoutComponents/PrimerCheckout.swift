@@ -374,7 +374,7 @@ struct InternalCheckout: View, LogReporter {
   private func endReplacedCheckout() async -> Bool {
     // Only an initializer that installed a container can have lost it.
     guard let scope = checkoutScope, let initializer = activeInitializer, initializer.installedContainer != nil,
-          await !initializer.isInstalled, !Task.isCancelled, checkoutScope === scope,
+          await initializer.mustSetUpAgain, !Task.isCancelled, checkoutScope === scope,
           !outcomeRelay.hasEnded, !scope.isPayingOrOver else { return false }
     checkoutScope = nil
     initializationState = .idle
