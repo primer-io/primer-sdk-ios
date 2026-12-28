@@ -20,8 +20,8 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   private enum Host { case swiftUI, presenter }
 
   private let clientToken = MockAppState.mockClientToken
-  /// No other test uses it, so a checkout an earlier test left cannot take it for its own and clear it.
-  private let newerClientToken = "newer-checkout-token"
+  /// No other test uses it, so a checkout an earlier test left cannot clear it. It must decode, or any read of the token clears it.
+  private let newerClientToken = IPay88TestData.requiredActionToken(["accessToken": "newer-checkout"])
   private let model = Model()
   private let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
   private var host: UIViewController?
