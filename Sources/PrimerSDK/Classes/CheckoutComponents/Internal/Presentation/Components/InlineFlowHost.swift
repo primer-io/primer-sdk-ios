@@ -31,6 +31,7 @@ struct InlineFlowHost: View, LogReporter {
   private let appearanceMode: PrimerAppearanceMode
   private let showsPaymentStatusSheet: Bool
   @State private var sheetItem: FlowSheetItem?
+  @State private var sheetClose = SheetClose()
   @Environment(\.bridgeController) private var bridgeController
   @StateObject private var designTokensManager = DesignTokensManager()
   @Environment(\.colorScheme) private var colorScheme
@@ -120,13 +121,15 @@ struct InlineFlowHost: View, LogReporter {
   /// already pops), which emptied it and left "back" doing nothing.
   /// A payment in flight still ends in success or failure, so swiping its sheet away does not abandon it.
   func handleSheetDismiss() {
-    // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
-    if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
+    defer { sheetClose.hidesOutcome = false }
+    // This runs after the sheet animated away, when the merchant may already decide on or run the next payment from `onCompletion`.
+    if showsNoDecision ? scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod : sheetClose.hidesOutcome { return }
     scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: scope.currentNavigationState != .processing)
   }
 
   /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
   func handleSheetWillClose() {
+    sheetClose.hidesOutcome = showsNoDecision
     // A sheet the SDK closes for an outcome or a screen change is not the shopper leaving a decision.
     let isSheetState = scope.currentNavigationState.presentsInlineFlowSheet(isSheetOpen: sheetItem != nil, showsPaymentStatusSheet: showsPaymentStatusSheet)
     guard isSheetState, !showsNoDecision else { return }
@@ -159,6 +162,11 @@ struct InlineFlowHost: View, LogReporter {
   private struct FlowSheetItem: Identifiable {
     let navigationState: CheckoutNavigationState
     let id = "inline-flow"
+  }
+
+  /// A class, so noting what the closing sheet showed renders nothing during the close.
+  private final class SheetClose {
+    var hidesOutcome = false
   }
 }
 

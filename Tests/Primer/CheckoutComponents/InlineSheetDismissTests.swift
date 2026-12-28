@@ -59,6 +59,42 @@ final class InlineSheetDismissTests: XCTestCase {
         XCTAssertEqual(webRedirect.executeCallCount, 1)
     }
 
+    // The answer can come while the failure sheet still animates away, and then the new payment owns the screen.
+    func test_lateDismissOfAFailureWithoutTheErrorScreen_keepsAPaymentTheMerchantApprovedDuringTheClose() async throws {
+        let scope = try await makeScope(isErrorScreenEnabled: false)
+        webRedirect.shouldHold = true
+        scope.paymentMethodScopeCache[ideal.type] = DefaultWebRedirectScope(
+            paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect
+        )
+        scope.updateNavigationState(.failure(PrimerError.unknown()))
+        scope.handlePaymentMethodSelection(ideal)
+        try await waitUntil { self.gate.decide != nil }
+        let host = InlineFlowHost(scope: scope)
+
+        host.handleSheetWillClose()
+        gate.decide?(.continuePaymentCreation())
+        try await waitUntil { self.webRedirect.executeCallCount == 1 }
+        host.handleSheetDismiss()
+
+        XCTAssertEqual(webRedirect.executeCallCount, 1)
+        XCTAssertEqual(scope.navigationState, .processing)
+    }
+
+    func test_swipeOfAMethodScreenAfterAnOutcomeSheetClosed_returnsToTheList() async throws {
+        let scope = try await makeScope(isErrorScreenEnabled: false)
+        let host = InlineFlowHost(scope: scope)
+        scope.updateNavigationState(.failure(PrimerError.unknown()))
+        host.handleSheetWillClose()
+        scope.updateNavigationState(.paymentMethod(card))
+        host.handleSheetDismiss()
+        XCTAssertEqual(scope.navigationState, .paymentMethod(card))
+
+        host.handleSheetWillClose()
+        host.handleSheetDismiss()
+
+        XCTAssertEqual(scope.navigationState, .paymentMethodSelection)
+    }
+
     // The SDK error screen stays up, so a decision waiting there is the shopper's Retry, and the swipe leaves it.
     func test_swipeOfTheErrorScreenWhileItsRetryWaits_dropsTheDecision() async throws {
         let scope = try await makeScope(isErrorScreenEnabled: true)
