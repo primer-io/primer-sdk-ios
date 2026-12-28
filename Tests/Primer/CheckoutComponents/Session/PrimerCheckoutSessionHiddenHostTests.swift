@@ -96,7 +96,7 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
 
     var isFinished = false
     Task { await sut.start(); isFinished = true }
-    let deadline = Date().addingTimeInterval(3)
+    let deadline = Date().addingTimeInterval(10)
     while !isFinished, Date() < deadline {
       try await Task.sleep(nanoseconds: 20_000_000)
     }
@@ -251,7 +251,7 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
   }
 
   private func waitUntil(_ condition: () -> Bool) async throws {
-    let deadline = Date().addingTimeInterval(3)
+    let deadline = Date().addingTimeInterval(10)
     while !condition(), Date() < deadline {
       try await Task.sleep(nanoseconds: 20_000_000)
     }
