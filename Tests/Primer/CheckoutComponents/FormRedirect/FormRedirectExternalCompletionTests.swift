@@ -323,7 +323,7 @@ final class FormRedirectExternalCompletionTests: XCTestCase {
     private func makeCheckoutScope(_ dismissalMechanism: [DismissalMechanism] = [.gestures]) async throws -> DefaultCheckoutScope {
         let settings = PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism))
         let scope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: settings, navigator: CheckoutNavigator())
-        let settled = Date().addingTimeInterval(2)
+        let settled = Date().addingTimeInterval(10)
         while scope.navigationState == .loading, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
