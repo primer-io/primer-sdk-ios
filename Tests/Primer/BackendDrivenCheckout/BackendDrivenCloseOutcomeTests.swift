@@ -629,7 +629,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         return scope
     }
 
-    /// A scope in `.ready`, as a session needs it; without a container a scope reports a failure at once.
+    /// A scope in `.ready`; without a container a scope reports a failure of its own, which can come after the close.
     private func makeReadyScope() async throws -> DefaultCheckoutScope {
         let scope = try await ContainerTestHelpers.createReadyCheckoutScope()
         SDKSessionHelper.setUp(withPaymentMethods: [config])
@@ -640,11 +640,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         on readyScope: DefaultCheckoutScope?,
         presentationContext: PresentationContext = .direct
     ) async throws -> DefaultCheckoutScope {
-        let scope = readyScope ?? DefaultCheckoutScope(
-            clientToken: TestData.Tokens.valid,
-            settings: PrimerSettings(),
-            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
-        )
+        let scope = if let readyScope { readyScope } else { try await makeReadyScope() }
         try await withTimeout(3.0) {
             while scope.navigationState == .loading { await Task.yield() }
         }
