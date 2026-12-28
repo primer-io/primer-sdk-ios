@@ -71,6 +71,16 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     private var isOnScreen: Bool { checkoutScope?.navigationState == .paymentMethod(paymentMethodType) }
 
+    /// Another payment runs, or another method is open while the checkout is.
+    private var isScreenTaken: Bool {
+        guard let checkoutScope, !checkoutScope.isPaymentInProgress else { return true }
+        return switch checkoutScope.navigationState {
+        case .cvvRecapture: !hasClosed
+        case let .paymentMethod(type): !hasClosed && type != paymentMethodType
+        default: false
+        }
+    }
+
     private var config: PrimerPaymentMethod? {
         PrimerAPIConfiguration.paymentMethodConfigs?.first { $0.type == paymentMethodType }
     }
@@ -184,9 +194,14 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
                 guard !isStopped else { return }
                 // A swipe can still be dragged back, so only a finished close ends the checkout; the next start asks again.
                 if checkoutScope.takeDecisionDroppedByClose(of: paymentMethodType) { return prepareForReentry() }
+                // The shopper may pay on another screen by now. After a close this change only tells the relay that nothing is owed.
+                guard isOnScreen || hasClosed && !checkoutScope.isPaymentInProgress else { return prepareForReentry() }
                 return returnToSelection()
             }
-            checkoutScope.handlePaymentError(error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription))
+            checkoutScope.handlePaymentError(
+                error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription),
+                keepsScreen: isScreenTaken
+            )
         }
     }
 

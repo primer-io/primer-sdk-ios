@@ -391,7 +391,16 @@ extension DefaultCheckoutScope {
   /// because the payment method holds it weakly.
   /// - Parameter reportedFailureId: the failure the app already heard, so the payment that runs behind it is still owed.
   func relayOutcome(after reportedFailureId: String? = nil, to deliver: @escaping (PrimerCheckoutState) -> Void) {
+    // A failure behind another running payment does not move navigation, so it comes from the checkout's state.
+    let failuresOffScreen = Task {
+      for await value in state {
+        guard case let .failure(error, checkoutData) = value, error.diagnosticsId != reportedFailureId,
+              currentNavigationState != .failure(error, checkoutData: checkoutData) else { continue }
+        deliver(value)
+      }
+    }
     Task {
+      defer { failuresOffScreen.cancel() }
       // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
       for await _ in navigationStateStream {
         switch currentNavigationState {

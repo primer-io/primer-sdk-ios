@@ -536,7 +536,8 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .paymentMethod(card.type), line: line)
 
         held.end()
-        try await waitForTheFailure()
+        try await waitUntil { if case .failure = self.sut.currentState { true } else { false } }
+        XCTAssertEqual(sut.navigationState, .paymentMethod(card.type), "The left method's failure replaced the new one's screen", line: line)
     }
 
     private func waitForTheFailure() async throws {

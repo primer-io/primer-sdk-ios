@@ -851,12 +851,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     updateNavigationState(.success(result))
   }
 
-  /// - Parameter checkoutData: the payment the headless layer created before failing, if any.
-  func handlePaymentError(_ error: PrimerError, checkoutData: PrimerCheckoutData? = nil) {
+  /// - Parameters:
+  ///   - checkoutData: the payment the headless layer created before failing, if any.
+  ///   - keepsScreen: true when another payment or method is on screen, so only the app hears of this failure.
+  func handlePaymentError(_ error: PrimerError, checkoutData: PrimerCheckoutData? = nil, keepsScreen: Bool = false) {
     // The decline error carries the freshest status, so it wins over the create-time snapshot.
     let checkoutData = error.failedPaymentCheckoutData ?? checkoutData
     analyticsTracker?.logPaymentFailed(error, checkoutData: checkoutData)
     updateState(.failure(error, checkoutData: checkoutData))
+    guard !keepsScreen else { return }
     // Note: Error callback is invoked via navigateToError in updateNavigationState
     updateNavigationState(.failure(error, checkoutData: checkoutData))
   }
