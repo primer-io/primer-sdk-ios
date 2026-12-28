@@ -222,7 +222,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
     func test_checkoutViewGoingAway_whileTheShopperApprovesInTheirApp_clearsTheClientToken() async throws {
         // Given
         let scope = try await makeBlikWait()
-        AppState.current.clientToken = TestData.Tokens.valid
+        AppState.current.clientToken = MockAppState.mockClientToken
         show(UIHostingController(rootView: makeCheckout(scope)))
         try await Task.sleep(nanoseconds: 300_000_000)
 
@@ -238,7 +238,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
     func test_presenterSheetGoingAway_whileTheShopperApprovesInTheirApp_clearsTheClientTokenAndOwesNothing() async throws {
         // Given
         let scope = try await makeBlikWait()
-        AppState.current.clientToken = TestData.Tokens.valid
+        AppState.current.clientToken = MockAppState.mockClientToken
         show(PrimerSwiftUIBridgeViewController(swiftUIView: makeCheckout(scope)))
         try await Task.sleep(nanoseconds: 300_000_000)
 
@@ -273,7 +273,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
 
     func test_sessionRefresh_whileTheShopperApprovesInTheirApp_keepsTheWait() async throws {
         let scope = try await makeBlikWait()
-        let session = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
+        let session = PrimerCheckoutSession(clientToken: MockAppState.mockClientToken)
         let loop = Task { await session.observeCheckoutState(scope) }
         try await waitUntil { session.phase == .ready }
 
@@ -363,7 +363,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
 
     private func makeCheckout(_ scope: DefaultCheckoutScope, onCompletion: ((PrimerCheckoutState) -> Void)? = nil) -> InternalCheckout {
         InternalCheckout(
-            clientToken: TestData.Tokens.valid,
+            clientToken: MockAppState.mockClientToken,
             settings: PrimerSettings(),
             theme: PrimerCheckoutTheme(),
             navigator: scope.checkoutNavigator,
@@ -378,7 +378,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
     /// Without a container the scope's own setup ends in `.failure`; waiting keeps it from overwriting the state a test sets.
     private func makeScope() async throws -> DefaultCheckoutScope {
         let scope = DefaultCheckoutScope(
-            clientToken: TestData.Tokens.valid,
+            clientToken: MockAppState.mockClientToken,
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
