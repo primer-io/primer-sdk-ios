@@ -77,7 +77,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     assertDiscarded(sut)
   }
 
-  func test_cancelledInitializeReturningLate_keepsTheContainerAnotherCheckoutInstalled() async throws {
+  func test_cancelledInitializeReturningLate_keepsWhatAnotherCheckoutWithTheSameTokenSet() async throws {
     // Given: the cancelled start's cleanup has run, then another checkout installs its container.
     let gate = HeldConfigurationModule()
     let sut = makeSession()
@@ -97,6 +97,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     // Then
     await assertCurrentContainer(is: otherCheckouts)
     XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "other-checkout")
+    XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The other checkout lost its client token")
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
   }
 

@@ -116,8 +116,8 @@ final class CheckoutSDKInitializer {
     // Ends the session Primer.shared.checkoutSessionIsActive() reports, as Drop-in dismiss and Headless cleanUp() do,
     // unless another checkout started its own since.
     if PrimerInternal.shared.checkoutSessionId == checkoutSessionId { PrimerInternal.shared.checkoutSessionId = nil }
-    // Only this checkout's token goes, so a checkout started since keeps its own.
-    if !keepingClientToken, AppState.current.clientToken == clientToken {
+    // Only this checkout's token goes, and none once another checkout started: it may use the same token.
+    if !keepingClientToken, PrimerInternal.shared.checkoutSessionId == nil, AppState.current.clientToken == clientToken {
       PrimerAPIConfigurationModule.resetSession()
     }
     return Task { await clearInstalledContainer() }
