@@ -16,6 +16,7 @@ final class MultibancoRepositoryImplTests: XCTestCase {
     private var tokenization: MockTokenizationService!
     private var payments: MockCreateResumePaymentService!
     private var clientSessionActions: MockClientSessionActionsModule!
+    private var configuration: MockPrimerAPIConfigurationModule!
     private var sut: MultibancoRepositoryImpl!
 
     override func setUp() {
@@ -25,7 +26,7 @@ final class MultibancoRepositoryImplTests: XCTestCase {
         tokenization.onTokenize = { _ in .success(Self.tokenData) }
         payments = MockCreateResumePaymentService()
         clientSessionActions = MockClientSessionActionsModule()
-        let configuration = MockPrimerAPIConfigurationModule()
+        configuration = MockPrimerAPIConfigurationModule()
         configuration.mockedNetworkDelay = 0
         sut = MultibancoRepositoryImpl(
             tokenizationService: tokenization,
@@ -40,6 +41,7 @@ final class MultibancoRepositoryImplTests: XCTestCase {
         tokenization = nil
         payments = nil
         clientSessionActions = nil
+        configuration = nil
         SDKSessionHelper.tearDown()
         super.tearDown()
     }
@@ -132,6 +134,22 @@ final class MultibancoRepositoryImplTests: XCTestCase {
             XCTAssertEqual(key, "decodedJWTToken.intent")
             XCTAssertEqual(failure.checkoutData?.payment?.id, "pay_1")
             XCTAssertEqual(failure.checkoutData?.payment?.status, "PENDING")
+        } catch {
+            XCTFail("Unexpected error \(error)")
+        }
+    }
+
+    func test_pay_storingTheVoucherTokenFails_failsWithTheCreatedPayment() async throws {
+        let payment = try Self.voucherPayment()
+        payments.onCreatePayment = { _ in payment }
+        configuration.storeRequiredActionClientTokenError = PrimerError.invalidClientToken()
+
+        do {
+            _ = try await sut.pay()
+            XCTFail("Expected a payment failure")
+        } catch let failure as PaymentFailure {
+            guard case .invalidClientToken = failure.error else { return XCTFail("Unexpected error \(failure.error)") }
+            XCTAssertEqual(failure.checkoutData?.payment?.id, "pay_1")
         } catch {
             XCTFail("Unexpected error \(error)")
         }

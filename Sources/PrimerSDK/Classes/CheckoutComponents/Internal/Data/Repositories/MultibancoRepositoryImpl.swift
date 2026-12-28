@@ -71,14 +71,17 @@ final class MultibancoRepositoryImpl: MultibancoRepository {
       ))
     }
 
-    try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
+    // From here the payment exists, so every failure must carry it.
+    let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: payment))
+    do {
+      try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
+    } catch {
+      throw PaymentFailure(error: PaymentFailure(unwrapping: error).error, checkoutData: checkoutData)
+    }
     guard let voucher = PrimerAPIConfigurationModule.decodedJWTToken,
           voucher.intent == RequiredActionName.paymentMethodVoucher.rawValue
     else {
-      throw PaymentFailure(
-        error: handled(primerError: .invalidValue(key: "decodedJWTToken.intent")),
-        checkoutData: PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: payment))
-      )
+      throw PaymentFailure(error: handled(primerError: .invalidValue(key: "decodedJWTToken.intent")), checkoutData: checkoutData)
     }
 
     return .requiresAction(PaymentResult(
