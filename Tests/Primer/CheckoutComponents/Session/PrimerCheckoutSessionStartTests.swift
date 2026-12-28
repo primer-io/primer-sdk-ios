@@ -97,7 +97,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     // Then
     await assertCurrentContainer(is: otherCheckouts)
     XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "other-checkout")
-    XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The other checkout lost its client token")
+    XCTAssertEqual(AppState.current.clientToken, MockAppState.mockClientToken, "The other checkout lost its client token")
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
   }
 
@@ -132,7 +132,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     XCTAssertEqual(restartedScope?.checkoutNavigator.checkoutCoordinator.navigationStack, [.paymentMethodSelection])
     XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === sut)
     XCTAssertNotNil(DIContainer.currentSync)
-    XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid)
+    XCTAssertEqual(AppState.current.clientToken, MockAppState.mockClientToken)
     XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
 
     second.cancel()
@@ -254,7 +254,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
 
   private func makeInitializer(_ configurationModule: HeldConfigurationModule) -> CheckoutSDKInitializer {
     CheckoutSDKInitializer(
-      clientToken: TestData.Tokens.valid,
+      clientToken: MockAppState.mockClientToken,
       primerSettings: PrimerSettings(),
       navigator: CheckoutNavigator(),
       presentationContext: .fromPaymentSelection,
@@ -279,7 +279,7 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
   }
 
   private func makeSession() -> PrimerCheckoutSession {
-    let sut = PrimerCheckoutSession(clientToken: TestData.Tokens.valid)
+    let sut = PrimerCheckoutSession(clientToken: MockAppState.mockClientToken)
     sut.setCompletionHandler { [unowned self] in completions.append($0) }
     return sut
   }
