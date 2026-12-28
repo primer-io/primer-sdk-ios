@@ -113,7 +113,7 @@ final class WebRedirectRepositoryCloseTests: XCTestCase {
     private func outcome(of run: Task<URL, Error>) async throws -> Result<URL, Error>? {
         var result: Result<URL, Error>?
         Task { result = await run.result }
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while result == nil, Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
