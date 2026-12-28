@@ -442,7 +442,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if newState != previous { cancelPendingLaunch() }
 
     endVaultEditing(unlessShowing: newState)
-    trackLifecycle(for: newState)
+    trackLifecycle(from: previous, to: newState)
     announceScreenChange(for: newState)
 
     // Update navigation based on state (only if not syncing from navigator to avoid loops)
@@ -475,11 +475,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// Keeps the active scope, the selected name and the retry target in step with navigation.
-  private func trackLifecycle(for state: CheckoutNavigationState) {
+  private func trackLifecycle(from previous: CheckoutNavigationState, to state: CheckoutNavigationState) {
     // The approval covers only the screen it opened, not a later pay tap.
     if state != approvedLaunch { approvedLaunch = nil }
     switch state {
     case let .paymentMethod(type):
+      // A failed method stays started, so once another one replaces it, picking it again would only spin.
+      if case .failure = previous, paymentMethodScopeCache[type] !== currentPaymentMethodScope {
+        currentPaymentMethodScope?.prepareForReentry()
+      }
       currentPaymentMethodScope = paymentMethodScopeCache[type]
       lastPaymentAttempt = availablePaymentMethods.first { $0.type == type }.map(PaymentAttempt.restart)
     case .paymentMethodSelection:
