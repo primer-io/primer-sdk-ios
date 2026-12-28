@@ -630,7 +630,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Stops what the running payment method left open, and leaves the checkout state as it is.
   func checkoutDidClose() {
+    // The wait this stops stays on `.processing`, which would hide the end of a backend-driven payment that still runs.
+    let leavesWait = isPayingElsewhere && outlivesClose
     currentPaymentMethodScope?.checkoutDidClose()
+    if leavesWait { updateNavigationState(.paymentMethodSelection) }
     // A backend-driven flow blocks no other method, so one can run behind the current method.
     guard #available(iOS 16.0, *) else { return }
     paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.checkoutDidClose() }
