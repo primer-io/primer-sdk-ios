@@ -60,6 +60,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     private var flowTask: Task<Void, Never>?
     private var hasStarted = false
     private var isStopped = false
+    private var hasClosed = false
     private var schemaWaiter: CheckedContinuation<Void, Never>?
     private var startedToken: String?
 
@@ -67,6 +68,8 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     /// The running flow keeps the shopper from its pay request on, so a close does not stop the payment.
     var holdsShopper: Bool { flow?.holdsShopper == true }
+
+    private var isOnScreen: Bool { checkoutScope?.navigationState == .paymentMethod(paymentMethodType) }
 
     private var config: PrimerPaymentMethod? {
         PrimerAPIConfiguration.paymentMethodConfigs?.first { $0.type == paymentMethodType }
@@ -97,6 +100,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     func prepareForReentry() {
         hasStarted = false
+        endRunWaitingForItsScreen()
     }
 
     func closeDropsDecision() {
@@ -120,9 +124,10 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         }
     }
 
-    /// A payment past its pay request runs on, and its outcome still reaches the app, as in the Drop-in.
+    /// A payment past its pay request runs on until it needs a screen, and its outcome still reaches the app, as in the Drop-in.
     func checkoutDidClose() {
-        guard !holdsShopper else { return }
+        hasClosed = true
+        guard !holdsShopper else { return endRunWaitingForItsScreen() }
         isStopped = true
         flowTask?.cancel()
         resumeSchemaWaiter()
@@ -186,10 +191,21 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     }
 
     private func presentSchema() async -> Bool {
+        // The shopper left, so no view will show this screen and the run would wait for it forever.
+        guard !hasClosed, isOnScreen else {
+            flowTask?.cancel()
+            return true
+        }
         guard internalState != .showingSchema else { return false }
         internalState = .showingSchema
         await withCheckedContinuation { schemaWaiter = $0 }
         return true
+    }
+
+    private func endRunWaitingForItsScreen() {
+        guard schemaWaiter != nil else { return }
+        flowTask?.cancel()
+        resumeSchemaWaiter()
     }
 
     private func resumeSchemaWaiter() {
