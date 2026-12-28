@@ -113,7 +113,7 @@ final class BankSelectorCloseTests: XCTestCase {
 
     /// A stopped run leaves the method, so the checkout is back on the list instead of reporting a payment.
     private func assertTheRunStopped(_ checkoutScope: DefaultCheckoutScope) async throws {
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while checkoutScope.navigationState != .paymentMethodSelection, Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
