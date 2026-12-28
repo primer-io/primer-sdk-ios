@@ -346,8 +346,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     }
   }
 
-  // A stream ends for good when its consumer is cancelled, so every call after the first starts a
-  // fresh one and ends the previous, which also keeps a stale consumer from splitting the values.
+  // A refresh builds a second card form scope over this repository, so every call after the first
+  // starts a fresh stream and ends the previous one, whose consumer would otherwise split the values.
   // Both are called from the main-actor card form scope only.
   nonisolated func getNetworkDetectionStream() -> AsyncStream<[CardNetwork]> {
     MainActor.assumeIsolated {

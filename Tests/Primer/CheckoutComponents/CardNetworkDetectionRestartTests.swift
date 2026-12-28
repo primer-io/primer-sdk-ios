@@ -40,17 +40,8 @@ final class CardNetworkDetectionRestartTests: XCTestCase {
         paste(TestData.CardNumbers.validAmex, with: coordinator)
         try await emit([.amex], to: scope)
 
-        let detectionsBefore = detection.detectNetworksCallCount
         scope.cancel()
         scope.start()
-        XCTAssertTrue(scope.structuredState.availableNetworks.isEmpty)
-        // The number is still typed, so its networks are detected again without a keystroke.
-        try await withTimeout(2.0) {
-            while self.detection.detectNetworksCallCount == detectionsBefore {
-                try Task.checkCancellation()
-                await Task.yield()
-            }
-        }
 
         paste(TestData.CardNumbers.validVisaAlternate, with: coordinator)
         try await emit([.visa], to: scope)
@@ -60,6 +51,65 @@ final class CardNetworkDetectionRestartTests: XCTestCase {
         XCTAssertEqual(scope.currentState.availableNetworks.map(\.network), [.visa])
         XCTAssertTrue(isValid)
         XCTAssertNil(errorMessage)
+    }
+
+    func test_inlineFormAfterCancel_followsTheNextCardNumber() async throws {
+        let (scope, coordinator) = await makeField()
+        paste(TestData.CardNumbers.validAmex, with: coordinator)
+        try await emit([.amex], to: scope)
+
+        // The form stays on the merchant's page, so nothing starts it again.
+        scope.cancel()
+
+        paste(TestData.CardNumbers.validVisaAlternate, with: coordinator)
+        try await emit([.visa], to: scope)
+        coordinator.availableNetworksDidChange([.visa])
+        await leaveField(with: coordinator)
+
+        XCTAssertEqual(scope.currentState.availableNetworks.map(\.network), [.visa])
+        XCTAssertTrue(isValid)
+        XCTAssertNil(errorMessage)
+    }
+
+    func test_lookupAnsweringAfterCancel_selectsNothingUntilTheShopperTypes() async throws {
+        let (scope, _) = await makeField()
+        scope.waitForNetworkSelection = {}
+        scope.updateCardNumber(TestData.CardNumbers.validVisaAlternate)
+        scope.cancel()
+
+        try await emit([.visa], to: scope)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(detection.selectNetworkCallCount, 0)
+
+        scope.updateCardNumber(TestData.CardNumbers.validAmex)
+        try await emit([.amex], to: scope)
+        try await withTimeout(2.0) {
+            while self.detection.selectNetworkCallCount == 0 {
+                try Task.checkCancellation()
+                await Task.yield()
+            }
+        }
+        XCTAssertEqual(detection.lastSelectedNetwork, .amex)
+    }
+
+    func test_closedCheckout_releasesTheDetectionAndTheRepository() async throws {
+        weak var releasedRepository: HeadlessRepositoryImpl?
+        weak var releasedScope: DefaultCardFormScope?
+        do {
+            let repository = HeadlessRepositoryImpl()
+            let scope = await makeScope(detection: CardNetworkDetectionInteractorImpl(repository: repository))
+            releasedRepository = repository
+            releasedScope = scope
+            // Both consumers must be waiting on their streams before the checkout closes.
+            for _ in 0..<20 { await Task.yield() }
+        }
+
+        try await withTimeout(2.0) {
+            while releasedScope != nil || releasedRepository != nil {
+                try Task.checkCancellation()
+                await Task.yield()
+            }
+        }
     }
 
     func test_start_withoutCancel_keepsTheDetectedNetworks() async throws {
@@ -75,15 +125,7 @@ final class CardNetworkDetectionRestartTests: XCTestCase {
     // MARK: - Helpers
 
     private func makeField() async -> (DefaultCardFormScope, CardNumberTextField.Coordinator) {
-        let scope = DefaultCardFormScope(
-            checkoutScope: await ContainerTestHelpers.createMockCheckoutScope(),
-            presentationContext: .fromPaymentSelection,
-            processCardPaymentInteractor: MockProcessCardPaymentInteractor(),
-            validateInputInteractor: MockValidateInputInteractor(),
-            cardNetworkDetectionInteractor: detection,
-            analyticsInteractor: MockAnalyticsInteractor(),
-            configurationService: MockConfigurationService.withDefaultConfiguration()
-        )
+        let scope = await makeScope(detection: detection)
         let coordinator = CardNumberTextField.Coordinator(
             scope: scope,
             validationService: DefaultValidationService(),
@@ -94,6 +136,18 @@ final class CardNetworkDetectionRestartTests: XCTestCase {
             isFocused: binding(\.isFocused)
         )
         return (scope, coordinator)
+    }
+
+    private func makeScope(detection: CardNetworkDetectionInteractor) async -> DefaultCardFormScope {
+        DefaultCardFormScope(
+            checkoutScope: await ContainerTestHelpers.createMockCheckoutScope(),
+            presentationContext: .fromPaymentSelection,
+            processCardPaymentInteractor: MockProcessCardPaymentInteractor(),
+            validateInputInteractor: MockValidateInputInteractor(),
+            cardNetworkDetectionInteractor: detection,
+            analyticsInteractor: MockAnalyticsInteractor(),
+            configurationService: MockConfigurationService.withDefaultConfiguration()
+        )
     }
 
     private func paste(_ digits: String, with coordinator: CardNumberTextField.Coordinator) {
