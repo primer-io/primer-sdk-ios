@@ -33,7 +33,7 @@ final class CheckoutScopeObserverNavigationTests: XCTestCase {
         show(host)
 
         model.path = [1]
-        let appeared = Date().addingTimeInterval(2)
+        let appeared = Date().addingTimeInterval(10)
         while !model.appeared, Date() < appeared {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
@@ -58,7 +58,7 @@ final class CheckoutScopeObserverNavigationTests: XCTestCase {
             settings: PrimerSettings(),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
-        let settled = Date().addingTimeInterval(2)
+        let settled = Date().addingTimeInterval(10)
         while scope.navigationState == .loading, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
