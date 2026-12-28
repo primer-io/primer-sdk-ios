@@ -97,7 +97,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         gate.decide?(.continuePaymentCreation())
         try await waitUntil { provider.fetchCount == 1 }
 
-        XCTAssertEqual(provider.paidWithTokenIds, ["tok_1"], "The restarted run did not pay with the saved method")
+        XCTAssertEqual(provider.paidWithTokenIds, ["tok_once"], "The restarted run did not pay with the saved method")
     }
 
     // A close that ended without a stay leaves nothing behind, so a later drag-back with no decision pending starts nothing.
@@ -153,7 +153,8 @@ final class BackendDrivenGateCloseTests: XCTestCase {
                 BackendDrivenCheckoutFlow(
                     config: config,
                     makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator()) },
-                    makeInstructionProvider: { _ in provider }
+                    makeInstructionProvider: { _ in provider },
+                    tokenizationService: MockTokenizationService.exchanging(["tok_1": "tok_once"])
                 )
             }
         )
