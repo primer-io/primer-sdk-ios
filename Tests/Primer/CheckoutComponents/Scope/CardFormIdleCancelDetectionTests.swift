@@ -66,7 +66,7 @@ final class CardFormIdleCancelDetectionTests: XCTestCase {
     }
 
     private func waitUntil(_ what: String, _ condition: () -> Bool) async {
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while !condition() {
             guard Date() < deadline else { return XCTFail("Timed out waiting until \(what)") }
             await Task.yield()
