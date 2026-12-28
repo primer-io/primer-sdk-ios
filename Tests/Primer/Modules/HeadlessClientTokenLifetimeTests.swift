@@ -6,7 +6,8 @@
 
 @_spi(PrimerInternal) import PrimerCore
 import PrimerFoundation
-@testable import PrimerSDK
+@_spi(PrimerInternal) @testable import PrimerNetworking
+@_spi(PrimerInternal) @testable import PrimerSDK
 import XCTest
 
 final class HeadlessClientTokenLifetimeTests: XCTestCase {
@@ -72,6 +73,192 @@ final class HeadlessClientTokenLifetimeTests: XCTestCase {
         PrimerHeadlessUniversalCheckout.current.cleanUp()
 
         XCTAssertNil(AppState.current.clientToken)
+    }
+}
+
+/// Checkout Components payments that are still running when their checkout closes and a newer one opens.
+final class ClosedCheckoutPaymentTests: XCTestCase {
+
+    private var ownDelegate: MockPrimerHeadlessUniversalCheckoutDelegate!
+    private var newerDelegate: MockPrimerHeadlessUniversalCheckoutDelegate!
+    private var tokenizationService: MockTokenizationService!
+    private var createResumePaymentService: MockCreateResumePaymentService!
+    private let paidResponse = Response.Body.Payment(
+        id: "id",
+        paymentId: "payment_id",
+        amount: 123,
+        currencyCode: "GBP",
+        customerId: "customer_id",
+        orderId: "order_id",
+        status: .success
+    )
+
+    override func setUp() {
+        super.setUp()
+        SDKSessionHelper.setUp(withPaymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod])
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
+        ownDelegate = MockPrimerHeadlessUniversalCheckoutDelegate()
+        ownDelegate.onWillCreatePaymentWithData = { _, decisionHandler in decisionHandler(.continuePaymentCreation()) }
+        newerDelegate = MockPrimerHeadlessUniversalCheckoutDelegate()
+        newerDelegate.onDidCompleteCheckoutWithData = { _ in XCTFail("The newer checkout got another checkout's success") }
+        newerDelegate.onDidFail = { _ in XCTFail("The newer checkout got another checkout's failure") }
+        tokenizationService = MockTokenizationService()
+        tokenizationService.onTokenize = { _ in .success(Mocks.primerPaymentMethodTokenData) }
+        tokenizationService.onExchangePaymentMethodToken = { _, _ in .success(Mocks.primerPaymentMethodTokenData) }
+        createResumePaymentService = MockCreateResumePaymentService()
+        PrimerInternal.shared.sdkIntegrationProduct = .checkoutComponents
+        PrimerHeadlessUniversalCheckout.current.delegate = ownDelegate
+    }
+
+    override func tearDown() {
+        PrimerHeadlessUniversalCheckout.current.delegate = nil
+        PrimerInternal.shared.sdkIntegrationProduct = nil
+        PollingModule.apiClient = nil
+        SDKSessionHelper.tearDown()
+        ownDelegate = nil
+        newerDelegate = nil
+        tokenizationService = nil
+        createResumePaymentService = nil
+        super.tearDown()
+    }
+
+    func test_cardPayment_whenANewerCheckoutLoads_completesToItsOwnCheckoutAndKeepsTheNewToken() throws {
+        try assertSuccessWhileANewerCheckoutLoads(payCard)
+    }
+
+    func test_savedCardPayment_whenANewerCheckoutLoads_completesToItsOwnCheckoutAndKeepsTheNewToken() throws {
+        try assertSuccessWhileANewerCheckoutLoads(paySavedCard)
+    }
+
+    func test_savedCardPayment_whenANewerCheckoutLoads_failsToItsOwnCheckout() {
+        // Given
+        createResumePaymentService.onCreatePayment = { _ in
+            PrimerInternal.shared.sdkIntegrationType = .checkoutComponents
+            return nil
+        }
+        let expectFailure = expectation(description: "The closed checkout got its failure")
+        ownDelegate.onDidFail = { _ in expectFailure.fulfill() }
+
+        // When
+        paySavedCard()
+
+        // Then
+        waitForExpectations(timeout: 5)
+    }
+
+    func test_cardPayment_whenANewerCheckoutPays_completesOnlyToItsOwnCheckout() throws {
+        // Given
+        createResumePaymentService.onCreatePayment = { [newerDelegate, paidResponse] _ in
+            PrimerHeadlessUniversalCheckout.current.delegate = newerDelegate
+            return paidResponse
+        }
+        let expectCompletion = expectation(description: "The closed checkout got its success")
+        ownDelegate.onDidCompleteCheckoutWithData = { _ in expectCompletion.fulfill() }
+
+        // When
+        try payCard()
+
+        // Then
+        waitForExpectations(timeout: 5)
+    }
+
+    func test_cardPayment_whenANewerCheckoutPays_failsOnlyToItsOwnCheckout() throws {
+        // Given
+        createResumePaymentService.onCreatePayment = { [newerDelegate] _ in
+            PrimerHeadlessUniversalCheckout.current.delegate = newerDelegate
+            return nil
+        }
+        let expectFailure = expectation(description: "The closed checkout got its failure")
+        ownDelegate.onDidFail = { _ in expectFailure.fulfill() }
+
+        // When
+        try payCard()
+
+        // Then
+        waitForExpectations(timeout: 5)
+    }
+
+    func test_cardPayment_withARequiredAction_clearsTheActionToken() throws {
+        // Given
+        let apiClient = MockPrimerAPIClient()
+        apiClient.pollingResults = [(PollingResponse(status: .complete, id: "4321", source: "src"), nil)]
+        PollingModule.apiClient = apiClient
+        let actionToken = MockAppState.mockClientTokenWithProcessor3DS
+        createResumePaymentService.onCreatePayment = { _ in
+            Response.Body.Payment(
+                id: "id",
+                paymentId: "payment_id",
+                amount: 123,
+                currencyCode: "GBP",
+                customerId: "customer_id",
+                orderId: "order_id",
+                requiredAction: .init(clientToken: actionToken, name: .checkout, description: "description"),
+                status: .success
+            )
+        }
+        createResumePaymentService.onResumePayment = { [paidResponse] _, _ in
+            XCTAssertEqual(AppState.current.clientToken, actionToken)
+            return paidResponse
+        }
+        let expectCompletion = expectation(description: "The payment completed")
+        ownDelegate.onDidCompleteCheckoutWithData = { _ in expectCompletion.fulfill() }
+
+        // When
+        try payCard()
+
+        // Then
+        waitForExpectations(timeout: 15)
+        XCTAssertNil(AppState.current.clientToken)
+    }
+
+    private func assertSuccessWhileANewerCheckoutLoads(_ pay: () throws -> Void) throws {
+        // Given
+        let newToken = MockAppState.mockClientTokenWithRedirect
+        createResumePaymentService.onCreatePayment = { [paidResponse] _ in
+            AppState.current.clientToken = newToken
+            PrimerInternal.shared.sdkIntegrationType = .checkoutComponents
+            return paidResponse
+        }
+        let expectCompletion = expectation(description: "The closed checkout got its success")
+        ownDelegate.onDidCompleteCheckoutWithData = { _ in expectCompletion.fulfill() }
+
+        // When
+        try pay()
+
+        // Then
+        waitForExpectations(timeout: 5)
+        XCTAssertEqual(AppState.current.clientToken, newToken)
+    }
+
+    private func payCard() throws {
+        let manager = try RawDataManager(paymentMethodType: "PAYMENT_CARD")
+        manager.selectsPaymentMethodBeforeTokenizing = false
+        manager.tokenizationService = tokenizationService
+        manager.createResumePaymentService = createResumePaymentService
+        manager.rawData = PrimerCardData(
+            cardNumber: "4111 1111 1111 1111",
+            expiryDate: "03/2030",
+            cvv: "123",
+            cardholderName: "John Appleseed"
+        )
+        manager.submit()
+    }
+
+    private func paySavedCard() {
+        let manager = PrimerHeadlessUniversalCheckout.VaultManager()
+        manager.tokenizationService = tokenizationService
+        manager.createResumePaymentService = createResumePaymentService
+        manager.clientSessionActionsModule = MockClientSessionActionsModule()
+        manager.vaultedPaymentMethods = [
+            PrimerHeadlessUniversalCheckout.VaultedPaymentMethod(
+                id: "saved-id",
+                paymentMethodType: "PAYMENT_CARD",
+                paymentInstrumentType: .paymentCard,
+                paymentInstrumentData: Mocks.primerPaymentMethodInstrumentationData,
+                analyticsId: "analytics-id"
+            )
+        ]
+        manager.startPaymentFlow(vaultedPaymentMethodId: "saved-id")
     }
 }
 

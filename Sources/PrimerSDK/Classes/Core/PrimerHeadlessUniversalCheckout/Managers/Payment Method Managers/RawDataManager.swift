@@ -89,6 +89,7 @@ extension PrimerHeadlessUniversalCheckout {
             return rawDataTokenizationBuilder.requiredInputElementTypes
         }
         private var resumePaymentId: String?
+        private var paymentClientToken: String?
         public private(set) var paymentCheckoutData: PrimerCheckoutData?
         weak var requiredActionObserver: RequiredActionObserver?
 
@@ -256,6 +257,8 @@ extension PrimerHeadlessUniversalCheckout {
             }
 
             PrimerDelegateProxy.primerHeadlessUniversalCheckoutUIDidStartPreparation(for: paymentMethodType)
+            let checkoutDelegate = PrimerDelegateProxy.checkoutComponentsDelegate
+            paymentClientToken = AppState.current.clientToken
             Task {
                 defer {
                     PrimerUIManager.dismissPrimerUI(animated: true)
@@ -286,11 +289,15 @@ extension PrimerHeadlessUniversalCheckout {
                     let checkoutData = try await self.startPaymentFlow(withPaymentMethodTokenData: paymentMethodTokenData)
 
                     if PrimerSettings.current.paymentHandling == .auto, let checkoutData {
-                        await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(checkoutData)
+                        await PrimerDelegateProxy.primerDidCompleteCheckoutWithData(
+                            checkoutData,
+                            to: checkoutDelegate,
+                            paidWith: paymentClientToken
+                        )
                     }
                 } catch {
                     await MainActor.run { isSubmitting = false }
-                    let delegate = PrimerHeadlessUniversalCheckout.current.delegate
+                    let delegate = checkoutDelegate ?? PrimerHeadlessUniversalCheckout.current.delegate
                     delegate?.primerHeadlessUniversalCheckoutDidFail?(
                         withError: error,
                         checkoutData: self.paymentCheckoutData
@@ -516,6 +523,7 @@ extension PrimerHeadlessUniversalCheckout {
             resumePaymentId = paymentResponse.id
 
             if let requiredAction = paymentResponse.requiredAction {
+                paymentClientToken = requiredAction.clientToken
                 let apiConfigurationModule = PrimerAPIConfigurationModule()
                 try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
 
