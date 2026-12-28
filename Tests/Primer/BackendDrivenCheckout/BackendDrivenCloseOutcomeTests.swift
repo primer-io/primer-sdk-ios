@@ -229,10 +229,10 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
         method.submit()
         try await waitUntil { scope.isPayingElsewhere }
         // A session setup that an earlier test left behind can clear the shared token during the wait.
-        AppState.current.clientToken = TestData.Tokens.valid
+        AppState.current.clientToken = MockAppState.mockClientToken
 
         session.cancel()
-        XCTAssertEqual(AppState.current.clientToken, TestData.Tokens.valid, "The payment lost its client token")
+        XCTAssertEqual(AppState.current.clientToken, MockAppState.mockClientToken, "The payment lost its client token")
         provider.answer(with: .success(paid))
 
         try await waitUntil { !self.outcomes.isEmpty }
