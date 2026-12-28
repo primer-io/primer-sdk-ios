@@ -559,7 +559,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// so an answer during the close animation starts nothing; the finished close still reports it.
   func checkoutWillClose() {
     startDroppedByClose = startThisCloseDrops()
-    if pendingDecision != nil, case let .paymentMethod(type) = navigationState { decisionDroppedByClose = type }
+    if pendingDecision != nil, case let .paymentMethod(type) = navigationState {
+      decisionDroppedByClose = type
+      (paymentMethodScopeCache[type] as? AsksMerchantOnOpening)?.closeDropsDecision()
+    }
     closeDroppedDecision = cancelPendingLaunch()
   }
 

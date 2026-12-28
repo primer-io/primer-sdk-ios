@@ -22,11 +22,21 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         processorConfigId: "pid", surcharge: nil, options: nil, displayMetadata: nil
     )
     private let gate = BDCGate()
+    private let remoteLogs = MockRemoteLoggingService()
+    private let analyticsStorage = MockAnalyticsStorage()
+    private var analyticsService: Analytics.Service!
     private var checkoutScope: DefaultCheckoutScope!
     private var window: UIWindow?
 
     override func setUp() async throws {
         try await super.setUp()
+        analyticsService = Analytics.Service.shared
+        Analytics.Service.shared = Analytics.Service(
+            sdkLogsUrl: URL(string: "http://localhost/")!,
+            batchSize: 1000,
+            storage: analyticsStorage,
+            apiClient: MockPrimerAPIAnalyticsClient()
+        )
         SDKSessionHelper.setUp(withPaymentMethods: [config])
         checkoutScope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
@@ -44,6 +54,7 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         window?.rootViewController = nil
         window = nil
         checkoutScope = nil
+        Analytics.Service.shared = analyticsService
         SDKSessionHelper.tearDown()
         try await super.tearDown()
     }
@@ -138,7 +149,71 @@ final class BackendDrivenGateCloseTests: XCTestCase {
         XCTAssertEqual(dismissedCount, 1)
     }
 
+    // The run asks again at once, so an end and an error in the logs would be false.
+    func test_aSwipeDraggedBackWhileTheMerchantDecides_logsNoEndForTheDroppedRun() async throws {
+        _ = try await waitForTheMerchant()
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await waitUntil { self.analyticsMessages.filter { $0 == "BDC flow started." }.count == 2 }
+
+        XCTAssertEqual(gate.askCount, 2)
+        XCTAssertEqual(analyticsMessages, ["BDC flow started.", "BDC flow started."])
+        let events = await remoteLogs.entries.map(\.event)
+        XCTAssertEqual(events, [BDCRemoteLog.Event.flowStarted, BDCRemoteLog.Event.flowStarted])
+    }
+
+    // A finished close can end the checkout before the dropped run unwinds.
+    func test_aSwipeThatEndsTheCheckoutWhileTheMerchantDecides_logsNoEnd() async throws {
+        let sut = try await waitForTheMerchant()
+
+        checkoutScope.checkoutWillClose()
+        checkoutScope.onDismiss()
+        try await waitUntil { sut.activeRun == nil }
+        // Analytics events arrive after the run ended.
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertNil(sut.activeRun)
+        XCTAssertEqual(analyticsMessages, ["BDC flow started."])
+        let events = await remoteLogs.entries.map(\.event)
+        XCTAssertEqual(events, [BDCRemoteLog.Event.flowStarted])
+    }
+
+    func test_theShopperCancelsWhileTheMerchantDecides_logsTheEndAndTheFailure() async throws {
+        let sut = try await waitForTheMerchant(presentationContext: .fromPaymentSelection)
+
+        sut.cancel()
+        try await waitUntil { self.analyticsMessages.contains { $0.hasPrefix("BDC Failed") } }
+
+        XCTAssertTrue(analyticsMessages.contains("BDC flow ended: cancelled."))
+        XCTAssertTrue(analyticsMessages.contains { $0.hasPrefix("BDC Failed") })
+        let end = await remoteLogs.entries.last
+        XCTAssertEqual(end?.event, BDCRemoteLog.Event.flowEnded)
+        XCTAssertEqual(end?.userInfo?["outcome"] as? String, BDCRemoteLog.Outcome.cancelled)
+    }
+
+    // The next run is a new flow, so the silence of the dropped one must not carry over.
+    func test_theShopperCancelsTheRestartedRun_logsItsEnd() async throws {
+        let sut = try await waitForTheMerchant(presentationContext: .fromPaymentSelection)
+        checkoutScope.checkoutWillClose()
+        checkoutScope.checkoutDidStay()
+        try await waitUntil { self.gate.askCount == 2 }
+
+        sut.cancel()
+        try await waitUntil { sut.activeRun == nil }
+
+        let events = await remoteLogs.entries.map(\.event)
+        XCTAssertEqual(events, [BDCRemoteLog.Event.flowStarted, BDCRemoteLog.Event.flowStarted, BDCRemoteLog.Event.flowEnded])
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+    }
+
     // MARK: - Helpers
+
+    private var analyticsMessages: [String] {
+        analyticsStorage.loadEvents().partitioned().sdk
+            .compactMap { ($0.properties as? MessageEventProperties)?.message }
+            .filter { $0.hasPrefix("BDC") }
+    }
 
     private func waitForTheMerchant(
         presentationContext: PresentationContext = .direct,
@@ -149,12 +224,13 @@ final class BackendDrivenGateCloseTests: XCTestCase {
             paymentMethodType: config.type,
             checkoutScope: checkoutScope,
             presentationContext: presentationContext,
-            makeFlow: { config in
+            makeFlow: { [remoteLogs] config in
                 BackendDrivenCheckoutFlow(
                     config: config,
                     makeOrchestrator: { _ in BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator()) },
                     makeInstructionProvider: { _ in provider },
-                    tokenizationService: MockTokenizationService.exchanging(["tok_1": "tok_once"])
+                    tokenizationService: MockTokenizationService.exchanging(["tok_1": "tok_once"]),
+                    remoteLog: BDCRemoteLog(service: remoteLogs)
                 )
             }
         )

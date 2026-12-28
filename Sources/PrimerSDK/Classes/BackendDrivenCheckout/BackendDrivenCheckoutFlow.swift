@@ -37,6 +37,9 @@ final class BackendDrivenCheckoutFlow {
         var onURLOpened: (() -> Void)?
     }
 
+    /// Set when the checkout, not the shopper, dropped the merchant's decision, so this run logs neither an end nor a failure.
+    var isDroppedByCheckout = false
+
     private let config: PrimerPaymentMethod
     private let makeOrchestrator: OrchestratorFactory
     private let makeInstructionProvider: InstructionProviderFactory
@@ -210,6 +213,7 @@ final class BackendDrivenCheckoutFlow {
             diagnosticsId: error.diagnosticId
         )
         let cancelled: Bool = if case .cancelled = error as? PrimerError { true } else { false }
+        if cancelled, isDroppedByCheckout { return primerError }
         await logEnded(outcome: cancelled ? BDCRemoteLog.Outcome.cancelled : BDCRemoteLog.Outcome.error, error: primerError)
         Analytics.Service.fire(event: .message(
             message: "BDC Failed: \(error)",

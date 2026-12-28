@@ -19,6 +19,8 @@ enum BackendDrivenState: Equatable {
 protocol AsksMerchantOnOpening: AnyObject {
     /// The run the close dropped; the method starts again once it ended.
     var activeRun: Task<Void, Never>? { get }
+    /// A close that started drops the merchant's decision, so the run that waits on it ends without a logged end.
+    func closeDropsDecision()
     /// Starts the dropped run again as it was started, so a saved method pays with its token again.
     func restartDroppedRun()
 }
@@ -92,6 +94,10 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     func prepareForReentry() {
         hasStarted = false
+    }
+
+    func closeDropsDecision() {
+        flow?.isDroppedByCheckout = true
     }
 
     func restartDroppedRun() {
