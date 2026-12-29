@@ -5,26 +5,32 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import PassKit
-@_spi(PrimerInternal) import PrimerFoundation
 @_spi(PrimerInternal) import PrimerCore
+@_spi(PrimerInternal) import PrimerFoundation
 
 enum ApplePayUtils: LogReporter {
 
-    private static let networkMap: [CardNetwork: PKPaymentNetwork?] = [
-        .amex: .amex,
-        .cartesBancaires: .cartesBancaires,
-        .discover: .discover,
-        .eftpos: .eftpos,
-        .elo: .elo,
-        .jcb: .JCB,
-        .masterCard: .masterCard,
-        .maestro: .maestro,
-        .mir: .pkMir,
-        .unionpay: .chinaUnionPay,
-        .visa: .visa
+    private static let networkMap: [String: PKPaymentNetwork?] = [
+        "AMEX": .amex,
+        "CARTES_BANCAIRES": .cartesBancaires,
+        "DANKORT": .pkDankort,
+        "DISCOVER": .discover,
+        "EFTPOS": .eftpos,
+        "ELO": .elo,
+        "INTERAC": .interac,
+        "JCB": .JCB,
+        "MASTERCARD": .masterCard,
+        "MAESTRO": .maestro,
+        "MIR": .pkMir,
+        "UNIONPAY": .chinaUnionPay,
+        "VISA": .visa
     ]
 
-    static func supportedPKPaymentNetworks(cardNetworks: [CardNetwork] = .allowedCardNetworks) -> [PKPaymentNetwork] {
+    static var allowedCardNetworks: [String] {
+        PrimerAPIConfiguration.current?.clientSession?.paymentMethod?.orderedAllowedCardNetworks ?? []
+    }
+
+    static func supportedPKPaymentNetworks(cardNetworks: [String] = allowedCardNetworks) -> [PKPaymentNetwork] {
         cardNetworks.compactMap { networkMap[$0] ?? nil }
     }
 
@@ -33,9 +39,8 @@ enum ApplePayUtils: LogReporter {
         guard PrimerSettings.current.paymentMethodOptions.applePayOptions != nil,
               paymentMethods.contains(where: { $0.type == PrimerPaymentMethodType.applePay.rawValue })
         else { return }
-        let names = [CardNetwork].allowedCardNetworks
+        let names = allowedCardNetworks
             .filter { (networkMap[$0] ?? nil) == nil }
-            .map(\.rawValue)
             .joined(separator: ", ")
         guard !names.isEmpty else { return }
         logger.warn(message: "Apple Pay doesn't support these allowed card networks, so they are left out: \(names)")
@@ -56,5 +61,10 @@ private extension PKPaymentNetwork {
     static var pkMir: PKPaymentNetwork? {
         guard #available(iOS 14.5, *) else { return nil }
         return .mir
+    }
+
+    static var pkDankort: PKPaymentNetwork? {
+        guard #available(iOS 15.1, *) else { return nil }
+        return .dankort
     }
 }

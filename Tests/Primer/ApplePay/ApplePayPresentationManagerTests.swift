@@ -5,10 +5,10 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import PassKit
+@_spi(PrimerInternal) @testable import PrimerCore
 import PrimerFoundation
 @testable import PrimerSDK
 import XCTest
-@_spi(PrimerInternal) @testable import PrimerCore
 
 final class ApplePayPresentationManagerTests: XCTestCase {
 
@@ -157,24 +157,20 @@ final class ApplePayPresentationManagerTests: XCTestCase {
 
     func registerApplePayOptions() {
         let settings = PrimerSettings(
-            paymentMethodOptions:
-            .init(
-                applePayOptions:
-                .init(merchantIdentifier: "merchant_id", merchantName: "merchant_name", checkProvidedNetworks: true)
+            paymentMethodOptions: .init(
+                applePayOptions: .init(merchantIdentifier: "merchant_id", merchantName: "merchant_name", checkProvidedNetworks: true)
             )
         )
         DependencyContainer.register(settings as PrimerSettingsProtocol)
     }
 
-    func registerAllowedCardNetworks() {
+    func registerAllowedCardNetworks(_ cardNetworks: [String] = ["CARTES_BANCAIRES"]) {
         PrimerAPIConfigurationModule.apiConfiguration?.clientSession = .init(
             clientSessionId: "client_session_id",
             paymentMethod: .init(
                 vaultOnSuccess: false,
                 options: nil,
-                orderedAllowedCardNetworks: [
-                    "CARTES_BANCAIRES"
-                ],
+                orderedAllowedCardNetworks: cardNetworks,
                 descriptor: nil
             ),
             order: nil,
@@ -297,10 +293,8 @@ final class ApplePayPresentationManagerTests: XCTestCase {
     func testErrorForDisplayWithCheckProvidedNetworksFalse() {
         // First ensure settings without checkProvidedNetworks
         let settings = PrimerSettings(
-            paymentMethodOptions:
-            .init(
-                applePayOptions:
-                .init(
+            paymentMethodOptions: .init(
+                applePayOptions: .init(
                     merchantIdentifier: "merchant_id",
                     
                     merchantName: "merchant_name",
@@ -408,6 +402,17 @@ final class ApplePayPresentationManagerTests: XCTestCase {
         let request = try sut.createRequest(for: makeApplePayRequest())
 
         XCTAssertEqual(request.supportedNetworks, [.eftpos, .visa, .masterCard, .amex])
+    }
+
+    @available(iOS 15.1, *)
+    func testSupportedNetworksIncludeInteracAndDankortInSessionOrder() throws {
+        SDKSessionHelper.setUp()
+        defer { SDKSessionHelper.tearDown() }
+        registerAllowedCardNetworks(["INTERAC", "VISA", "DANKORT", "MASTERCARD"])
+
+        let request = try sut.createRequest(for: makeApplePayRequest())
+
+        XCTAssertEqual(request.supportedNetworks, [.interac, .visa, .dankort, .masterCard])
     }
 
     func makeApplePayRequest() -> ApplePayRequest {

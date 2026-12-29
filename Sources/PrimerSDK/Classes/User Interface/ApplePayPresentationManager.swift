@@ -6,8 +6,8 @@
 
 import Foundation
 import PassKit
-@_spi(PrimerInternal) import PrimerFoundation
 @_spi(PrimerInternal) import PrimerCore
+@_spi(PrimerInternal) import PrimerFoundation
 
 protocol ApplePayPresenting {
     var isPresentable: Bool { get }
@@ -64,7 +64,7 @@ final class ApplePayPresentationManager: ApplePayPresenting, LogReporter, Sendab
         request.countryCode = applePayRequest.countryCode.rawValue
         request.merchantIdentifier = applePayRequest.merchantIdentifier
         request.merchantCapabilities = merchantCapabilities(for: applePayOptions)
-        request.supportedNetworks = ApplePayUtils.supportedPKPaymentNetworks(cardNetworks: .allowedCardNetworks)
+        request.supportedNetworks = ApplePayUtils.supportedPKPaymentNetworks()
         request.paymentSummaryItems = applePayRequest.items.compactMap(\.applePayItem)
 
         if let shippingMethods = applePayRequest.shippingMethods {
