@@ -45,6 +45,27 @@ final class NetworkClientInstructionProviderTests: XCTestCase {
         XCTAssertEqual(Set(networkService.idempotencyKeys).count, 1)
     }
 
+    func testPayIsSentAgainWhenTheNetworkLayerWrapsATimeout() async throws {
+        let timeout = InternalError.missingHTTPResponse(underlyingError: URLError(.timedOut))
+        networkService.answers = [.failure(timeout), .success(Self.waitResponse)]
+
+        _ = try await makeSUT().fetchPayInstruction()
+
+        XCTAssertEqual(networkService.idempotencyKeys.count, 2)
+        XCTAssertEqual(Set(networkService.idempotencyKeys).count, 1)
+    }
+
+    func testPayIsNotSentAgainWhenAMissingResponseHasNoNetworkCause() async throws {
+        networkService.answers = [.failure(InternalError.missingHTTPResponse()), .success(Self.waitResponse)]
+
+        do {
+            _ = try await makeSUT().fetchPayInstruction()
+            XCTFail("Expected the missing response to fail the payment")
+        } catch {
+            XCTAssertEqual(networkService.idempotencyKeys.count, 1)
+        }
+    }
+
     func testPayWithATokenIsSentAgainUnderTheSameKey() async throws {
         networkService.answers = [.failure(serverError(502)), .success(Self.waitResponse)]
 

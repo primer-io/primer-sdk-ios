@@ -94,6 +94,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
 
     private static func isTransient(_ error: Error) -> Bool {
         if error.isNetworkError { return true }
+        if case let InternalError.missingHTTPResponse(underlyingError?, _) = error { return underlyingError.isNetworkError }
         if case let InternalError.serverError(status, _, _) = error { return (500...599).contains(status) }
         return false
     }
