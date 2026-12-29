@@ -14,6 +14,8 @@ final class TestBundleSetupTests: XCTestCase {
         XCTAssertFalse(LoggingService.shared is LoggingService)
         let apiClient = await Analytics.Service.shared.apiClient
         XCTAssertFalse(apiClient is PrimerAPIClient)
+        let storage = await Analytics.Service.shared.storage
+        XCTAssertFalse(storage is Analytics.DefaultStorage)
     }
 
     func test_guard_blocksRemoteLogs() async {
