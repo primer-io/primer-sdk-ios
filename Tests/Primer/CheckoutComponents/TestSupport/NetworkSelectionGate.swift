@@ -27,7 +27,8 @@ final class NetworkSelectionGate {
 extension XCTestCase {
 
     func waitForHeldSelections(_ count: Int, on gate: NetworkSelectionGate) async throws {
-        try await withTimeout(5.0) {
+        // On CI the first hosted checkout of a run can take over 5 seconds to draw.
+        try await withTimeout(20) {
             // Yielding in a loop keeps the main thread busy, so a hosted screen would draw late.
             while await gate.heldCount < count { try await Task.sleep(nanoseconds: 10_000_000) }
         }
