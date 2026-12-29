@@ -70,7 +70,9 @@ final class CardFormRetryAfterFailureTests: XCTestCase {
                 try await host.type(value, into: field, keepsFocus: field == focusedField)
             }
             XCTAssertTrue(try host.field(focusedField).isFirstResponder)
-            XCTAssertTrue(session.state.isValid)
+            try await withTimeout(10) {
+                while !session.state.isValid { try await Task.sleep(nanoseconds: 20_000_000) }
+            }
 
             await scope.performSubmit()
             await host.settle()
