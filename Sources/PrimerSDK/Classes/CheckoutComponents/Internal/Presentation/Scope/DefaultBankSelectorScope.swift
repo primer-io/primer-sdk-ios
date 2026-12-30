@@ -119,8 +119,8 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
             internalState.banks = try await repository.fetchBanks(paymentMethodType: paymentMethodType)
             internalState.status = .bankSelection
         } catch {
-            // The shopper left, so the failure must not cover what runs now, which may be another payment.
-            guard checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
+            // A late failure must not cover another payment; a swiped modal cancels the task but keeps the navigation.
+            guard !Task.isCancelled, checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
                 hasStarted = false
                 return
             }

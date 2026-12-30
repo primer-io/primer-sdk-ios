@@ -128,6 +128,25 @@ final class DefaultBankSelectorScopeTests: XCTestCase {
         XCTAssertEqual(repository.fetchBanksCallCount, 2)
     }
 
+    func test_start_fetchFailureAfterTheCheckoutClosed_reportsNothing() async throws {
+        // Given
+        try await openDotPay()
+        let checkoutState = checkoutScope.currentState
+        repository.fetchBanksResult = .failure(PrimerError.unknown(message: "offline"))
+        // A swiped modal cancels the fetch and leaves the navigation on the bank page.
+        repository.onFetchBanks = { [sut] in await sut?.checkoutDidClose() }
+
+        // When
+        sut.start()
+        // why: asserting no failure follows, so give the fetch time to fail
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        // Then
+        XCTAssertEqual(repository.fetchBanksCallCount, 1)
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(dotPay))
+        XCTAssertEqual(checkoutScope.currentState, checkoutState)
+    }
+
     func test_closingTheBankPage_isNoFailure() async throws {
         interactor.errorToThrow = PrimerError.cancelled(paymentMethodType: dotPay)
 
