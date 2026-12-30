@@ -86,7 +86,8 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
     stopPayment()
   }
 
-  var isPaymentRunning: Bool { paymentTask != nil }
+  /// False once the shopper paid, as a close no longer stops the payment.
+  var isPaymentRunning: Bool { paymentTask != nil && !internalState.isCompletingPayment }
 
   // No-op: QR code payments auto-submit via start()
   func submit() {}

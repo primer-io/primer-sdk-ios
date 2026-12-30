@@ -204,7 +204,7 @@ final class ModalCheckoutCloseTests: XCTestCase {
         try await Task.sleep(nanoseconds: 300_000_000)
 
         // When - the swipe starts, the shopper approves in their app, then the close finishes
-        try closeObservers(in: XCTUnwrap(window?.rootViewController)).forEach { $0.onWillClose() }
+        try closeObservers(in: XCTUnwrap(window?.rootViewController)).forEach { try XCTUnwrap($0.onWillClose)() }
         formRedirect.release()
         // why: asserting that the payment does not resume, so give the run time to reach the resume
         try await Task.sleep(nanoseconds: 100_000_000)
