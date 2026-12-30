@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopiraj kod";
 "primer_retail_outlets_voucher_copied" = "Kod za plaćanje je kopiran";
 
+// Multibanco
+"primer_multibanco_title" = "Plati putem Multibanca";
+"primer_multibanco_step_1" = "1. Bit će izrađeni podaci za plaćanje putem Multibanco referentnog broja.";
+"primer_multibanco_step_2" = "2. Idite na Multibanco bankomat ili se prijavite u aplikaciju za internetsko bankarstvo, zatim odaberite „Plati usluge”.";
+"primer_multibanco_step_3" = "3. Unesite entitet, referentni broj i iznos.";
+"primer_multibanco_confirm_button" = "Prikaži podatke o plaćanju";
+"primer_multibanco_voucher_instructions" = "Izvršite plaćanje na Multibanco bankomatu ili putem svoje aplikacije za internetsko bankarstvo.";
+"primer_multibanco_voucher_expires" = "Vrijedi do %@";
+"primer_multibanco_voucher_entity" = "Entitet";
+"primer_multibanco_voucher_reference" = "Referentni broj";
+"primer_multibanco_voucher_amount" = "Iznos";
+"primer_multibanco_voucher_copy" = "Kopiraj podatke za plaćanje";
+"primer_multibanco_voucher_copied" = "Podaci za plaćanje su kopirani";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Izravno terećenje";
 "accessibility_card_form_billing_address_country_hint" = "Otvara popis za odabir vaše države";

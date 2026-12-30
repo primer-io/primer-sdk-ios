@@ -472,7 +472,7 @@ public enum PaymentStatus: Sendable {
 }
 ```
 
-A Xendit retail outlet payment (`XENDIT_RETAIL_OUTLETS`) ends in `.success` with `status` `.pending`: the shopper pays the voucher in cash later. `additionalInfo` is then a `XenditCheckoutVoucherAdditionalInfo` with `couponCode`, `retailerName` and `expiresAt`; it is `nil` for other methods.
+A Xendit retail outlet payment (`XENDIT_RETAIL_OUTLETS`) ends in `.success` with `status` `.pending`: the shopper pays the voucher in cash later. `additionalInfo` is then a `XenditCheckoutVoucherAdditionalInfo` with `couponCode`, `retailerName` and `expiresAt`. A Multibanco payment (`ADYEN_MULTIBANCO`) that gets a voucher also ends in `.success` with `.pending`: the shopper pays at a Multibanco ATM or in online banking later, and `additionalInfo` is a `MultibancoCheckoutAdditionalInfo` with `entity`, `reference` and `expiresAt`, each optional. `additionalInfo` is `nil` when the payment has no voucher.
 
 
 ---

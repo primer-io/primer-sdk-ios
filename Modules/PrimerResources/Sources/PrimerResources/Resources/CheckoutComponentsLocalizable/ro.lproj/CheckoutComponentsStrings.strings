@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Copiați codul";
 "primer_retail_outlets_voucher_copied" = "Codul de plată a fost copiat";
 
+// Multibanco
+"primer_multibanco_title" = "Plătește cu Multibanco";
+"primer_multibanco_step_1" = "1. Vor fi create detaliile de plată pentru o referință Multibanco.";
+"primer_multibanco_step_2" = "2. Mergi la un bancomat Multibanco sau conectează-te la aplicația ta de home banking, apoi selectează „Plătește pentru servicii”.";
+"primer_multibanco_step_3" = "3. Introdu Entitatea, Referința și Suma.";
+"primer_multibanco_confirm_button" = "Afișează detaliile plății";
+"primer_multibanco_voucher_instructions" = "Te rugăm să efectuezi plata la un ATM Multibanco sau prin intermediul aplicației tale de home banking.";
+"primer_multibanco_voucher_expires" = "Expiră la %@";
+"primer_multibanco_voucher_entity" = "Entitatea";
+"primer_multibanco_voucher_reference" = "Referință";
+"primer_multibanco_voucher_amount" = "Suma";
+"primer_multibanco_voucher_copy" = "Copiați detaliile de plată";
+"primer_multibanco_voucher_copied" = "Detaliile de plată au fost copiate";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debit direct";
 "accessibility_card_form_billing_address_country_hint" = "Deschide o listă pentru a selecta țara dvs.";

@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kód másolása";
 "primer_retail_outlets_voucher_copied" = "Fizetési kód másolva";
 
+// Multibanco
+"primer_multibanco_title" = "Fizetés Multibanco-val";
+"primer_multibanco_step_1" = "1. Készül egy Multibanco Referencia fizetési adat.";
+"primer_multibanco_step_2" = "2. Menjen egy Multibanco ATM-hez vagy jelentkezzen be otthoni banki alkalmazásába, majd válassza a \"Fizetés szolgáltatásokért\" lehetőséget.";
+"primer_multibanco_step_3" = "3. Adja meg az Entitást, a Referenciát és az Összeget.";
+"primer_multibanco_confirm_button" = "Fizetési adatok megjelenítése";
+"primer_multibanco_voucher_instructions" = "Kérjük, fizessen a Multibanco ATM-mel vagy az otthoni banki alkalmazáson keresztül.";
+"primer_multibanco_voucher_expires" = "Lejárati idő %@";
+"primer_multibanco_voucher_entity" = "Entitás";
+"primer_multibanco_voucher_reference" = "Referencia";
+"primer_multibanco_voucher_amount" = "Összeg";
+"primer_multibanco_voucher_copy" = "Fizetési adatok másolása";
+"primer_multibanco_voucher_copied" = "Fizetési adatok másolva";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Csoportos beszedés";
 "accessibility_card_form_billing_address_country_hint" = "Megnyit egy listát az ország kiválasztásához";

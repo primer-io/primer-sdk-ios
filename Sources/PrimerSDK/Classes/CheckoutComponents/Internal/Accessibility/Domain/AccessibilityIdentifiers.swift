@@ -148,6 +148,22 @@ enum AccessibilityIdentifiers {
     }
   }
 
+  enum Multibanco {
+    static let container = "primer_checkout_components_multibanco_container"
+    static let title = "primer_checkout_components_multibanco_title"
+    static let backButton = "primer_checkout_components_multibanco_back_button"
+    static let cancelButton = "primer_checkout_components_multibanco_cancel_button"
+    static let submitButton = "primer_checkout_components_multibanco_submit_button"
+    static let voucherContainer = "primer_checkout_components_multibanco_voucher_container"
+    static let voucherTitle = "primer_checkout_components_multibanco_voucher_title"
+    static let voucherEntity = "primer_checkout_components_multibanco_voucher_entity"
+    static let voucherReference = "primer_checkout_components_multibanco_voucher_reference"
+    static let voucherAmount = "primer_checkout_components_multibanco_voucher_amount"
+    static let voucherExpiry = "primer_checkout_components_multibanco_voucher_expiry"
+    static let copyButton = "primer_checkout_components_multibanco_voucher_copy_button"
+    static let doneButton = "primer_checkout_components_multibanco_voucher_done_button"
+  }
+
   enum Klarna {
     static let container = "primer_checkout_components_klarna_container"
     static let logo = "primer_checkout_components_klarna_logo"

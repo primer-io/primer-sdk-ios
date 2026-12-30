@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kodu kopyalayın";
 "primer_retail_outlets_voucher_copied" = "Ödəniş kodu kopyalandı";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco ilə ödəyin";
+"primer_multibanco_step_1" = "1. Multibanco İstinadı üçün ödəniş məlumatları yaradılacaq.";
+"primer_multibanco_step_2" = "2. Multibanco bankomatına gedin və ya onlayn bankçılıq tətbiqinizə daxil olun, sonra “Xidmətlər üçün ödəniş” bölməsini seçin.";
+"primer_multibanco_step_3" = "3. Qurumu, İstinadı və Məbləği daxil edin.";
+"primer_multibanco_confirm_button" = "Ödəniş məlumatlarını göstərin";
+"primer_multibanco_voucher_instructions" = "Zəhmət olmasa, ödənişi Multibanco bankomatında və ya onlayn bankçılıq tətbiqiniz vasitəsilə edin.";
+"primer_multibanco_voucher_expires" = "Bitmə vaxtı: %@";
+"primer_multibanco_voucher_entity" = "Qurum";
+"primer_multibanco_voucher_reference" = "İstinad";
+"primer_multibanco_voucher_amount" = "Məbləğ";
+"primer_multibanco_voucher_copy" = "Ödəniş məlumatlarını kopyalayın";
+"primer_multibanco_voucher_copied" = "Ödəniş məlumatları kopyalandı";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Birbaşa Debet";
 "accessibility_card_form_billing_address_country_hint" = "Ölkənizi seçmək üçün siyahı açır";

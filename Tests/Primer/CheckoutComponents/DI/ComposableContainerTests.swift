@@ -86,6 +86,15 @@ final class ComposableContainerTests: XCTestCase {
         XCTAssertFalse(first === second)
     }
 
+    func test_configure_registersAMultibancoRepository() async throws {
+        try await ComposableContainer(settings: PrimerSettings()).configure()
+        guard let container = await DIContainer.current else { return XCTFail("Container should be published after configure") }
+
+        let repository = try await container.resolve(MultibancoRepository.self)
+
+        XCTAssertTrue(repository is MultibancoRepositoryImpl)
+    }
+
     // MARK: - Container Publishing Ordering
 
     func test_configure_beforeCall_doesNotPublishContainer() async {

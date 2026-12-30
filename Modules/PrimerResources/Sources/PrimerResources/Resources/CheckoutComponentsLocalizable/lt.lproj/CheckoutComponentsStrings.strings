@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopijuoti kodą";
 "primer_retail_outlets_voucher_copied" = "Mokėjimo kodas nukopijuotas";
 
+// Multibanco
+"primer_multibanco_title" = "Mokėti su ,,Multibanco\"";
+"primer_multibanco_step_1" = "1. Bus sukurta ,,Multibanco\" nuorodos mokėjimo informacija.";
+"primer_multibanco_step_2" = "2. Eikite į ,,Multibanco\" bankomatą arba prisijunkite prie savo namų banko programėlės, tada pasirinkite ,,Mokėti už paslaugas\".";
+"primer_multibanco_step_3" = "3. Įveskite subjektą, nuorodą ir sumą.";
+"primer_multibanco_confirm_button" = "Rodyti mokėjimo detales";
+"primer_multibanco_voucher_instructions" = "Mokėjimą atlikite ,,Multibanco\" bankomate arba per savo namų banko programėlę.";
+"primer_multibanco_voucher_expires" = "Galiojimas baigiasi %@";
+"primer_multibanco_voucher_entity" = "Subjektas";
+"primer_multibanco_voucher_reference" = "Nuoroda";
+"primer_multibanco_voucher_amount" = "Suma";
+"primer_multibanco_voucher_copy" = "Kopijuoti mokėjimo duomenis";
+"primer_multibanco_voucher_copied" = "Mokėjimo duomenys nukopijuoti";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Tiesioginis debetas";
 "accessibility_card_form_billing_address_country_hint" = "Atveria sąrašą jūsų šaliai pasirinkti";

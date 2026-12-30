@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Копиране на кода";
 "primer_retail_outlets_voucher_copied" = "Кодът за плащане е копиран";
 
+// Multibanco
+"primer_multibanco_title" = "Плащай с Multibanco";
+"primer_multibanco_step_1" = "1. Ще бъдат създадени данни за плащане за справка за Multibanco.";
+"primer_multibanco_step_2" = "2. Отиди до банкомат на Multibanco или влез в приложението за домашно банкиране, след което избери „Плащане за услуги“.";
+"primer_multibanco_step_3" = "3. Въведи получател, основание и сума.";
+"primer_multibanco_confirm_button" = "Показване на данните за плащане";
+"primer_multibanco_voucher_instructions" = "Моля, извърши плащането на банкомат на Multibanco или чрез приложението за домашно банкиране.";
+"primer_multibanco_voucher_expires" = "Изтича в %@";
+"primer_multibanco_voucher_entity" = "Получател";
+"primer_multibanco_voucher_reference" = "Основание";
+"primer_multibanco_voucher_amount" = "Сума";
+"primer_multibanco_voucher_copy" = "Копиране на данните за плащане";
+"primer_multibanco_voucher_copied" = "Данните за плащане са копирани";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Директен дебит";
 "accessibility_card_form_billing_address_country_hint" = "Отваря списък за избор на вашата държава";

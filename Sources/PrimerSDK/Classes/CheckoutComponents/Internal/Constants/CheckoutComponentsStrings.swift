@@ -2276,6 +2276,107 @@ enum CheckoutComponentsStrings {
     value: "Payment code copied",
     comment: "Confirmation after the voucher code is copied, also announced by VoiceOver"
   )
+
+  // MARK: - Multibanco
+
+  static let multibancoTitle = NSLocalizedString(
+    "primer_multibanco_title",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Pay with Multibanco",
+    comment: "Title of the screen where the shopper confirms a Multibanco payment"
+  )
+
+  static let multibancoStep1 = NSLocalizedString(
+    "primer_multibanco_step_1",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "1. Payment details for a Multibanco Reference will be created.",
+    comment: "First of three steps that explain a Multibanco payment"
+  )
+
+  static let multibancoStep2 = NSLocalizedString(
+    "primer_multibanco_step_2",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "2. Go to a Multibanco ATM or login to your home banking app, then select “Pay for Services”.",
+    comment: "Second of three steps that explain a Multibanco payment"
+  )
+
+  static let multibancoStep3 = NSLocalizedString(
+    "primer_multibanco_step_3",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "3. Enter the Entity, Reference and Amount.",
+    comment: "Third of three steps that explain a Multibanco payment"
+  )
+
+  static let multibancoConfirmButton = NSLocalizedString(
+    "primer_multibanco_confirm_button",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Show payment details",
+    comment: "Button that creates the Multibanco payment and its voucher"
+  )
+
+  static let multibancoVoucherInstructions = NSLocalizedString(
+    "primer_multibanco_voucher_instructions",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Please make the payment at a Multibanco ATM, or through your home banking app.",
+    comment: "How the shopper pays the Multibanco voucher"
+  )
+
+  static func multibancoVoucherExpires(_ expiresAt: String) -> String {
+    let format = NSLocalizedString(
+      "primer_multibanco_voucher_expires",
+      tableName: tableName,
+      bundle: .primerResources,
+      value: "Expires %@",
+      comment: "Multibanco voucher deadline; the placeholder is a formatted date and time"
+    )
+    return String(format: format, expiresAt)
+  }
+
+  static let multibancoVoucherEntity = NSLocalizedString(
+    "primer_multibanco_voucher_entity",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Entity",
+    comment: "Label of the Multibanco entity number the shopper enters at the ATM"
+  )
+
+  static let multibancoVoucherReference = NSLocalizedString(
+    "primer_multibanco_voucher_reference",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Reference",
+    comment: "Label of the Multibanco payment reference the shopper enters at the ATM"
+  )
+
+  static let multibancoVoucherAmount = NSLocalizedString(
+    "primer_multibanco_voucher_amount",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Amount",
+    comment: "Label of the amount the shopper pays with the Multibanco voucher"
+  )
+
+  static let multibancoVoucherCopy = NSLocalizedString(
+    "primer_multibanco_voucher_copy",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Copy payment details",
+    comment: "Button that copies the Multibanco entity, reference and deadline"
+  )
+
+  static let multibancoVoucherCopied = NSLocalizedString(
+    "primer_multibanco_voucher_copied",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Payment details copied",
+    comment: "Confirmation after the Multibanco payment details are copied, also announced by VoiceOver"
+  )
 }
 
 // swiftlint:enable file_length

@@ -71,7 +71,10 @@ final class MockPrimerAPIConfigurationModule: PrimerAPIConfigurationModuleProtoc
         PrimerAPIConfigurationModule.apiConfiguration = mockedAPIConfiguration
     }
 
+    var storeRequiredActionClientTokenError: Error?
+
     func storeRequiredActionClientToken(_ newClientToken: String) async throws {
+        if let storeRequiredActionClientTokenError { throw storeRequiredActionClientTokenError }
         try await Task.sleep(nanoseconds: UInt64(mockedNetworkDelay * 1_000_000_000))
 
         PrimerAPIConfigurationModule.clientToken = newClientToken

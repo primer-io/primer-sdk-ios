@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kodni nusxalash";
 "primer_retail_outlets_voucher_copied" = "To'lov kodi nusxalandi";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco bilan toʻlov";
+"primer_multibanco_step_1" = "1. Multibanco maʼlumotnoma raqami uchun toʻlov maʼlumotlari yaratiladi.";
+"primer_multibanco_step_2" = "2. Multibanco bankomatiga boring yoki bank ilovangizga kiring, soʻng “Xizmatlar uchun toʻlov” bandini tanlang.";
+"primer_multibanco_step_3" = "3. Tashkilotni, maʼlumotnoma raqamini va summani kiriting.";
+"primer_multibanco_confirm_button" = "Toʻlov maʼlumotlarini koʻrsatish";
+"primer_multibanco_voucher_instructions" = "Iltimos, toʻlovni Multibanco bankomatida yoki bank ilovangiz orqali amalga oshiring.";
+"primer_multibanco_voucher_expires" = "Amal qilish muddati: %@";
+"primer_multibanco_voucher_entity" = "Tashkilot";
+"primer_multibanco_voucher_reference" = "Maʼlumotnoma raqami";
+"primer_multibanco_voucher_amount" = "Summa";
+"primer_multibanco_voucher_copy" = "Toʻlov maʼlumotlarini nusxalash";
+"primer_multibanco_voucher_copied" = "Toʻlov maʼlumotlari nusxalandi";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "To'g'ridan-to'g'ri debet";
 "accessibility_card_form_billing_address_country_hint" = "Mamlakatingizni tanlash uchun ro'yxat ochadi";

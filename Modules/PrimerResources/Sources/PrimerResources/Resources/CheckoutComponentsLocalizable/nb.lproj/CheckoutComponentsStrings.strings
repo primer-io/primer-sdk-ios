@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopier kode";
 "primer_retail_outlets_voucher_copied" = "Betalingskoden er kopiert";
 
+// Multibanco
+"primer_multibanco_title" = "Betal med Multibanco";
+"primer_multibanco_step_1" = "1. Betalingsopplysninger for en Multibanco-referanse vil bli opprettet.";
+"primer_multibanco_step_2" = "2. Gå til en Multibanco-minibank eller logg på hjemmebank-appen din, og velg deretter \"Betal for tjenester\".";
+"primer_multibanco_step_3" = "3. Skriv inn enhet, referanse og beløp.";
+"primer_multibanco_confirm_button" = "Vis betalingsopplysninger";
+"primer_multibanco_voucher_instructions" = "Vennligst foreta betalingen i en Multibanco-minibank eller gjennom din hjemmebank-app.";
+"primer_multibanco_voucher_expires" = "Utløper %@";
+"primer_multibanco_voucher_entity" = "Enhet";
+"primer_multibanco_voucher_reference" = "Referanse";
+"primer_multibanco_voucher_amount" = "Beløp";
+"primer_multibanco_voucher_copy" = "Kopier betalingsinformasjonen";
+"primer_multibanco_voucher_copied" = "Betalingsinformasjonen er kopiert";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Avtalegiro";
 "accessibility_card_form_billing_address_country_hint" = "Åpner en liste for å velge land";

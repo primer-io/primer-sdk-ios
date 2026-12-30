@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Кодду көчүрүү";
 "primer_retail_outlets_voucher_copied" = "Төлөм коду көчүрүлдү";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco менен төлөө";
+"primer_multibanco_step_1" = "1. Multibanco маалымдама номери үчүн төлөм маалыматтары түзүлөт.";
+"primer_multibanco_step_2" = "2. Multibanco банкоматына барыңыз же банктык тиркемеңизге кириңиз, андан кийин «Кызматтар үчүн төлөө» бөлүмүн тандаңыз.";
+"primer_multibanco_step_3" = "3. Уюмду, маалымдама номерин жана сумманы киргизиңиз.";
+"primer_multibanco_confirm_button" = "Төлөм маалыматтарын көрсөтүү";
+"primer_multibanco_voucher_instructions" = "Төлөмдү Multibanco банкоматында же банктык тиркемеңиз аркылуу жасаңыз.";
+"primer_multibanco_voucher_expires" = "Мөөнөтү бүтөт: %@";
+"primer_multibanco_voucher_entity" = "Уюм";
+"primer_multibanco_voucher_reference" = "Маалымдама номери";
+"primer_multibanco_voucher_amount" = "Сумма";
+"primer_multibanco_voucher_copy" = "Төлөм маалыматтарын көчүрүү";
+"primer_multibanco_voucher_copied" = "Төлөм маалыматтары көчүрүлдү";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Түз дебет";
 "accessibility_card_form_billing_address_country_hint" = "Өлкөңүздү тандоо үчүн тизме ачат";

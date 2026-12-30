@@ -300,5 +300,19 @@
 "primer_retail_outlets_voucher_copy" = "Copy code";
 "primer_retail_outlets_voucher_copied" = "Payment code copied";
 
+// Multibanco
+"primer_multibanco_title" = "Pay with Multibanco";
+"primer_multibanco_step_1" = "1. Payment details for a Multibanco Reference will be created.";
+"primer_multibanco_step_2" = "2. Go to a Multibanco ATM or login to your home banking app, then select “Pay for Services”.";
+"primer_multibanco_step_3" = "3. Enter the Entity, Reference and Amount.";
+"primer_multibanco_confirm_button" = "Show payment details";
+"primer_multibanco_voucher_instructions" = "Please make the payment at a Multibanco ATM, or through your home banking app.";
+"primer_multibanco_voucher_expires" = "Expires %@";
+"primer_multibanco_voucher_entity" = "Entity";
+"primer_multibanco_voucher_reference" = "Reference";
+"primer_multibanco_voucher_amount" = "Amount";
+"primer_multibanco_voucher_copy" = "Copy payment details";
+"primer_multibanco_voucher_copied" = "Payment details copied";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direct Debit";
 "accessibility_card_form_billing_address_country_hint" = "Opens a list to select your country";

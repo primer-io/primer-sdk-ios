@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "کپی کد";
 "primer_retail_outlets_voucher_copied" = "کد پرداخت کپی شد";
 
+// Multibanco
+"primer_multibanco_title" = "پرداخت با Multibanco";
+"primer_multibanco_step_1" = "1. جزئیات پرداخت برای یک شماره مرجع Multibanco ایجاد خواهد شد.";
+"primer_multibanco_step_2" = "2. به یک خودپرداز Multibanco بروید یا وارد اپلیکیشن بانکداری اینترنتی خود شوید، سپس «پرداخت خدمات» را انتخاب کنید.";
+"primer_multibanco_step_3" = "3. نهاد، شماره مرجع و مبلغ را وارد کنید.";
+"primer_multibanco_confirm_button" = "نمایش جزئیات پرداخت";
+"primer_multibanco_voucher_instructions" = "لطفاً پرداخت را در یک خودپرداز Multibanco یا از طریق اپلیکیشن بانکداری اینترنتی خود انجام دهید.";
+"primer_multibanco_voucher_expires" = "انقضا در %@";
+"primer_multibanco_voucher_entity" = "نهاد";
+"primer_multibanco_voucher_reference" = "شماره مرجع";
+"primer_multibanco_voucher_amount" = "مبلغ";
+"primer_multibanco_voucher_copy" = "کپی جزئیات پرداخت";
+"primer_multibanco_voucher_copied" = "جزئیات پرداخت کپی شد";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "برداشت مستقیم";
 "accessibility_card_form_billing_address_country_hint" = "فهرستی برای انتخاب کشور شما باز می‌کند";

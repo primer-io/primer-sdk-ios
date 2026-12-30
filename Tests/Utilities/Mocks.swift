@@ -308,6 +308,17 @@ class Mocks {
             options: nil,
             displayMetadata: nil
         )
+
+        static var multibancoPaymentMethod = PrimerPaymentMethod(
+            id: "mock_multibanco_method_id",
+            implementationType: .nativeSdk,
+            type: "ADYEN_MULTIBANCO",
+            name: "Multibanco",
+            processorConfigId: Mocks.Static.Strings.processorConfigId,
+            surcharge: 0,
+            options: nil,
+            displayMetadata: nil
+        )
     }
 }
 

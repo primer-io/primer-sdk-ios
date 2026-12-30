@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "نسخ الرمز";
 "primer_retail_outlets_voucher_copied" = "تم نسخ رمز الدفع";
 
+// Multibanco
+"primer_multibanco_title" = "الدفع باستخدام Multibanco";
+"primer_multibanco_step_1" = "1. ستُنشأ تفاصيل الدفع لمرجع Multibanco.";
+"primer_multibanco_step_2" = "2. توجّه إلى أحد ماكينات الصراف الآلي Multibanco أو سجّل الدخول إلى حسابك على تطبيق الخدمات البنكية المحلية، ثم حدد \"الدفع مقابل الخدمات\".";
+"primer_multibanco_step_3" = "3. أدخل الجهة والمرجع والمبلغ.";
+"primer_multibanco_confirm_button" = "إظهار تفاصيل الدفع";
+"primer_multibanco_voucher_instructions" = "يُرجى إجراء الدفع في ماكينة صراف آلي تابعة لـ Multibanco، أو من خلال حسابك على تطبيق الخدمات البنكية المحلية.";
+"primer_multibanco_voucher_expires" = "تنتهي في %@";
+"primer_multibanco_voucher_entity" = "الجهة";
+"primer_multibanco_voucher_reference" = "المرجع";
+"primer_multibanco_voucher_amount" = "المبلغ";
+"primer_multibanco_voucher_copy" = "نسخ تفاصيل الدفع";
+"primer_multibanco_voucher_copied" = "تم نسخ تفاصيل الدفع";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "الخصم المباشر";
 "accessibility_card_form_billing_address_country_hint" = "يفتح قائمة لاختيار بلدك";

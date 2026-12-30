@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Скопировать код";
 "primer_retail_outlets_voucher_copied" = "Код оплаты скопирован";
 
+// Multibanco
+"primer_multibanco_title" = "Оплатить с помощью Multibanco";
+"primer_multibanco_step_1" = "1. Платежные реквизиты для Multibanco будут созданы.";
+"primer_multibanco_step_2" = "2. Подойдите к банкомату Multibanco или войдите в приложение для домашнего банкинга, выберите \"Оплатить услуги\".";
+"primer_multibanco_step_3" = "3. Введите Организацию, Назначение платежа и Сумму.";
+"primer_multibanco_confirm_button" = "Показать детали платежа";
+"primer_multibanco_voucher_instructions" = "Произведите оплату в банкомате Multibanco или через приложение для домашнего банкинга.";
+"primer_multibanco_voucher_expires" = "Срок действия истекает %@";
+"primer_multibanco_voucher_entity" = "Организация";
+"primer_multibanco_voucher_reference" = "Назначение платежа";
+"primer_multibanco_voucher_amount" = "Сумма";
+"primer_multibanco_voucher_copy" = "Скопировать реквизиты";
+"primer_multibanco_voucher_copied" = "Реквизиты скопированы";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Прямой дебет";
 "accessibility_card_form_billing_address_country_hint" = "Открывает список для выбора вашей страны";

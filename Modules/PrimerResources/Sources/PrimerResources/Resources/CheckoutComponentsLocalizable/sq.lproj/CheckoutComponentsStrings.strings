@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kopjo kodin";
 "primer_retail_outlets_voucher_copied" = "Kodi i pagesës u kopjua";
 
+// Multibanco
+"primer_multibanco_title" = "Paguaj me Multibanco";
+"primer_multibanco_step_1" = "1. Do të krijohen të dhënat e pagesës për një referencë Multibanco.";
+"primer_multibanco_step_2" = "2. Shkoni te një bankomat Multibanco ose hyni në aplikacionin tuaj të bankingut, pastaj zgjidhni “Pagesa për shërbime”.";
+"primer_multibanco_step_3" = "3. Futni subjektin, referencën dhe shumën.";
+"primer_multibanco_confirm_button" = "Shfaqni të dhënat e pagesës";
+"primer_multibanco_voucher_instructions" = "Ju lutemi kryeni pagesën në një bankomat Multibanco ose përmes aplikacionit tuaj të bankingut.";
+"primer_multibanco_voucher_expires" = "Skadon më %@";
+"primer_multibanco_voucher_entity" = "Subjekti";
+"primer_multibanco_voucher_reference" = "Referenca";
+"primer_multibanco_voucher_amount" = "Shuma";
+"primer_multibanco_voucher_copy" = "Kopjo të dhënat e pagesës";
+"primer_multibanco_voucher_copied" = "Të dhënat e pagesës u kopjuan";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debitim direkt";
 "accessibility_card_form_billing_address_country_hint" = "Hap një listë për të zgjedhur vendin tuaj";

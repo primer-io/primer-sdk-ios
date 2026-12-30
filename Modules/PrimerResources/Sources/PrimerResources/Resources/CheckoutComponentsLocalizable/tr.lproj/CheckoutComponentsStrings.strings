@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kodu kopyala";
 "primer_retail_outlets_voucher_copied" = "Ödeme kodu kopyalandı";
 
+// Multibanco
+"primer_multibanco_title" = "Multibanco ile öde";
+"primer_multibanco_step_1" = "1. Multibanco Referansı için ödeme bilgileri oluşturulacaktır.";
+"primer_multibanco_step_2" = "2. Bir Multibanco ATM'sine gidin veya evden bankacılık uygulamanızda oturum açın ve ardından \"Hizmetler için Ödeme Yap\"ı seçin.";
+"primer_multibanco_step_3" = "3. Varlık, Referans ve Tutar girin.";
+"primer_multibanco_confirm_button" = "Ödeme bilgilerini göster";
+"primer_multibanco_voucher_instructions" = "Lütfen ödemeyi Multibanco ATM'sinden veya evden bankacılık uygulamanız ile yapın.";
+"primer_multibanco_voucher_expires" = "Bitiş: %@";
+"primer_multibanco_voucher_entity" = "Varlık";
+"primer_multibanco_voucher_reference" = "Referans";
+"primer_multibanco_voucher_amount" = "Tutar";
+"primer_multibanco_voucher_copy" = "Ödeme bilgilerini kopyala";
+"primer_multibanco_voucher_copied" = "Ödeme bilgileri kopyalandı";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Otomatik ödeme";
 "accessibility_card_form_billing_address_country_hint" = "Ülkenizi seçmek için bir liste açar";

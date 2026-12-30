@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "コードをコピー";
 "primer_retail_outlets_voucher_copied" = "お支払いコードをコピーしました";
 
+// Multibanco
+"primer_multibanco_title" = "Multibancoで支払う";
+"primer_multibanco_step_1" = "1. Multibanco参照の支払い詳細が作成されます。";
+"primer_multibanco_step_2" = "2. MultibancoのATMに行くか、ホームバンキングアプリにログインして、「サービスの支払い」を選択してください。";
+"primer_multibanco_step_3" = "3. 法人、参照、金額を入力してください。";
+"primer_multibanco_confirm_button" = "支払い情報を表示する";
+"primer_multibanco_voucher_instructions" = "MultibancoのATMまたはホームバンキングアプリからお支払いください。";
+"primer_multibanco_voucher_expires" = "有効期限： %@";
+"primer_multibanco_voucher_entity" = "法人";
+"primer_multibanco_voucher_reference" = "参照";
+"primer_multibanco_voucher_amount" = "金額";
+"primer_multibanco_voucher_copy" = "お支払い情報をコピー";
+"primer_multibanco_voucher_copied" = "お支払い情報をコピーしました";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "口座振替";
 "accessibility_card_form_billing_address_country_hint" = "国を選択するリストを開きます";

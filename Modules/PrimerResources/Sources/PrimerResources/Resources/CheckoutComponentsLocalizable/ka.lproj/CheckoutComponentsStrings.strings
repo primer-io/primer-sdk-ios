@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "კოდის კოპირება";
 "primer_retail_outlets_voucher_copied" = "გადახდის კოდი დაკოპირდა";
 
+// Multibanco
+"primer_multibanco_title" = "გადაიხადეთ Multibanco-ით";
+"primer_multibanco_step_1" = "1. შეიქმნება გადახდის დეტალები Multibanco-ს საცნობარო ნომრისთვის.";
+"primer_multibanco_step_2" = "2. მიდით Multibanco-ს ბანკომატთან ან შედით თქვენი ინტერნეტბანკის აპლიკაციაში, შემდეგ აირჩიეთ „მომსახურების საფასურის გადახდა“.";
+"primer_multibanco_step_3" = "3. შეიყვანეთ ორგანიზაცია, საცნობარო ნომერი და თანხა.";
+"primer_multibanco_confirm_button" = "გადახდის დეტალების ჩვენება";
+"primer_multibanco_voucher_instructions" = "გთხოვთ, გადაიხადოთ Multibanco-ს ბანკომატში ან თქვენი ინტერნეტბანკის აპლიკაციის მეშვეობით.";
+"primer_multibanco_voucher_expires" = "ვადა იწურება %@";
+"primer_multibanco_voucher_entity" = "ორგანიზაცია";
+"primer_multibanco_voucher_reference" = "საცნობარო ნომერი";
+"primer_multibanco_voucher_amount" = "თანხა";
+"primer_multibanco_voucher_copy" = "გადახდის დეტალების კოპირება";
+"primer_multibanco_voucher_copied" = "გადახდის დეტალები დაკოპირდა";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "პირდაპირი დებეტი";
 "accessibility_card_form_billing_address_country_hint" = "ხსნის სიას თქვენი ქვეყნის ასარჩევად";

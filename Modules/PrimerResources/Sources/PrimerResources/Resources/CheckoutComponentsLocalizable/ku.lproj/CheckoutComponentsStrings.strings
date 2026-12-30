@@ -296,5 +296,19 @@
 "primer_retail_outlets_voucher_copy" = "Kodê kopî bike";
 "primer_retail_outlets_voucher_copied" = "Koda dayînê hate kopîkirin";
 
+// Multibanco
+"primer_multibanco_title" = "Bi Multibanco bide";
+"primer_multibanco_step_1" = "1. Hûrguliyên dayînê ji bo Referanseke Multibanco dê werin çêkirin.";
+"primer_multibanco_step_2" = "2. Here ATMeke Multibanco an têkeve sepana xwe ya bankeyê, paşê “Ji bo Xizmetan Bide” hilbijêre.";
+"primer_multibanco_step_3" = "3. Sazî, Referans û Mîqdarê binivîse.";
+"primer_multibanco_confirm_button" = "Hûrguliyên dayînê nîşan bide";
+"primer_multibanco_voucher_instructions" = "Ji kerema xwe dayînê li ATMeke Multibanco an bi sepana xwe ya bankeyê bike.";
+"primer_multibanco_voucher_expires" = "Dawî dibe: %@";
+"primer_multibanco_voucher_entity" = "Sazî";
+"primer_multibanco_voucher_reference" = "Referans";
+"primer_multibanco_voucher_amount" = "Mîqdar";
+"primer_multibanco_voucher_copy" = "Hûrguliyên dayînê kopî bike";
+"primer_multibanco_voucher_copied" = "Hûrguliyên dayînê hatin kopîkirin";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debîta Rasterast";
 "accessibility_card_form_billing_address_country_hint" = "Lîsteyek vedike ji bo hilbijartina welatê te";
