@@ -187,20 +187,32 @@ final class UpdateCardNumberTests: XCTestCase {
     }
 
     /// Drives the metadata delegate as a finished network detection for `cardNumber` does.
-    private func deliverMetadata(_ networks: [CardNetwork], for cardNumber: String) throws {
+    private func deliverMetadata(
+        _ networks: [CardNetwork],
+        for cardNumber: String,
+        source: PrimerCardValidationSource = .local
+    ) throws {
         let metadata = PrimerCardNumberEntryMetadata(
-            source: .local,
+            source: source,
             selectableCardNetworks: nil,
             detectedCardNetworks: networks.map { PrimerCardNetwork(displayName: $0.displayName, network: $0) }
         )
-        let rawDataManager = try PrimerHeadlessUniversalCheckout.RawDataManager(
-            paymentMethodType: "PAYMENT_CARD"
-        )
         repository.primerRawDataManager(
-            rawDataManager,
+            try makeRawDataManager(),
             didReceiveMetadata: metadata,
             forState: PrimerCardNumberEntryState(cardNumber: cardNumber)
         )
+    }
+
+    private func deliverBinData(_ status: PrimerBinDataStatus) throws {
+        repository.primerRawDataManager(
+            try makeRawDataManager(),
+            didReceiveBinData: PrimerBinData(preferred: nil, alternatives: [], status: status, firstDigits: "40355010")
+        )
+    }
+
+    private func makeRawDataManager() throws -> PrimerHeadlessUniversalCheckout.RawDataManager {
+        try PrimerHeadlessUniversalCheckout.RawDataManager(paymentMethodType: "PAYMENT_CARD")
     }
 
     /// Asserts the stream emits no further value within `window`. Used to prove a card-number update
@@ -293,24 +305,44 @@ final class UpdateCardNumberTests: XCTestCase {
         XCTAssertEqual(clearedNetworks, [])
     }
 
-    func testUpdateCardNumber_WithNewBinOverAFullNumber_ClearsDetectedNetworks() async throws {
+    func testUpdateCardNumber_WithNewBinOfTheSameNetwork_KeepsReportingIt() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424242424242")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validVisaAlternate)
+
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [.visa])
+    }
+
+    func testUpdateCardNumber_WithNewBinOverAFullNumber_ReportsItsLeadingNetwork() async throws {
         await repository.updateCardNumberInRawDataManager("4242424242424242")
         let stream = try await seededNetworkStream()
 
         await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validMastercard)
 
-        let clearedNetworks = try await awaitValue(stream, equalTo: [])
-        XCTAssertEqual(clearedNetworks, [])
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [.masterCard])
     }
 
-    func testUpdateCardNumber_WithNewNumberOverAShortOne_ClearsDetectedNetworks() async throws {
+    func testUpdateCardNumber_WithNewNumberOverAShortOne_ReportsItsLeadingNetwork() async throws {
         await repository.updateCardNumberInRawDataManager("4242424")
         let stream = try await seededNetworkStream()
 
         await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validMastercard)
 
-        let clearedNetworks = try await awaitValue(stream, equalTo: [])
-        XCTAssertEqual(clearedNetworks, [])
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [.masterCard])
+    }
+
+    func testUpdateCardNumber_WithNewBinOfNoKnownNetwork_ClearsDetectedNetworks() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424242424242")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.allZeros)
+
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [])
     }
 
     func testUpdateCardNumber_TypingPastTheBin_KeepsDetectedNetworks() async throws {
@@ -332,6 +364,36 @@ final class UpdateCardNumberTests: XCTestCase {
         // Local detection still reports the current number's own network, so only the stale one is ruled out.
         let staleNetworks = try? await awaitValue(stream, matching: { $0.contains(.cartesBancaires) }, timeout: 0.3)
         XCTAssertNil(staleNetworks)
+    }
+
+    func testMetadata_FromALookupForANumberSinceShortened_IsIgnored() async throws {
+        await repository.updateCardNumberInRawDataManager("40355")
+        let stream = repository.getNetworkDetectionStream()
+
+        try deliverMetadata([.cartesBancaires], for: TestData.CardNumbers.coBadgedCartesBancairesVisa, source: .remote)
+
+        let staleNetworks = try? await awaitValue(stream, matching: { $0.contains(.cartesBancaires) }, timeout: 0.3)
+        XCTAssertNil(staleNetworks)
+    }
+
+    func testBinData_CompleteForANumberSinceShortened_IsDropped() async throws {
+        await repository.updateCardNumberInRawDataManager("40355")
+        let stream = repository.getBinDataStream()
+
+        try deliverBinData(.complete)
+
+        let staleBinData = try? await awaitValue(stream, matching: { $0.status == .complete }, timeout: 0.3)
+        XCTAssertNil(staleBinData)
+    }
+
+    func testBinData_CompleteForTheCurrentNumber_IsForwarded() async throws {
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.coBadgedCartesBancairesVisa)
+        let stream = repository.getBinDataStream()
+
+        try deliverBinData(.complete)
+
+        let binData = try await awaitValue(stream, matching: { $0.status == .complete })
+        XCTAssertEqual(binData.firstDigits, "40355010")
     }
 }
 
