@@ -86,6 +86,29 @@ final class DefaultKlarnaScopeLoadTests: XCTestCase {
         XCTAssertEqual(checkoutScope.navigationState, .failure(loadError))
     }
 
+    // MARK: - Category Taps
+
+    func test_selectPaymentCategory_theOneAlreadyLoading_isIgnored() async throws {
+        let scope = try await makeScopeLoadingCategory()
+
+        scope.selectPaymentCategory(KlarnaTestData.Constants.categoryPayNow)
+        // why: asserting that no second load starts, so give one time to reach the interactor
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(mockInteractor.configureForCategoryCallCount, 1)
+    }
+
+    func test_selectPaymentCategory_afterItsLoadFailed_loadsItAgain() async throws {
+        mockInteractor.configureForCategoryError = loadError
+        let scope = try await makeScopeLoadingCategory()
+        try await releaseAndSettle()
+
+        scope.selectPaymentCategory(KlarnaTestData.Constants.categoryPayNow)
+        try await awaitHeldCall()
+
+        XCTAssertEqual(mockInteractor.configureForCategoryCallCount, 2)
+    }
+
     // MARK: - Helpers
 
     /// A scope not started yet, on a live checkout that shows the Klarna screen it was opened to from the list.

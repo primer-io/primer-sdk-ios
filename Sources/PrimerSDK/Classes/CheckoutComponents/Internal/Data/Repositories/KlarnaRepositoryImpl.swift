@@ -166,7 +166,8 @@ final class KlarnaRepositoryImpl: KlarnaRepository, LogReporter {
       // Create and load the payment view using continuation.
       // Klarna SDK creates WKWebView internally, which must be initialized on the main thread.
       let timeoutTask = Task { [weak self] in
-        try? await Task.sleep(nanoseconds: Timing.viewLoadTimeout)
+        // Throws on cancel, so a finished load's timeout cannot fail the next one.
+        try await Task.sleep(nanoseconds: Timing.viewLoadTimeout)
         guard let self, let cont = viewLoadedContinuation else { return }
         viewLoadedContinuation = nil
         cont.resume(

@@ -58,6 +58,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
   private var paymentViewHeightTask: Task<Void, Never>?
   private var paymentViewHeightFallbackTask: Task<Void, Never>?
   private var hasStarted = false
+  private var loadingCategoryId: String?
 
   init(
     checkoutScope: DefaultCheckoutScope,
@@ -128,6 +129,9 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       logger.warn(message: "Invalid category ID: \(categoryId)")
       return
     }
+    // A second load of the same category cancels the first, and that cancel fails the screen.
+    guard loadingCategoryId != categoryId else { return }
+    loadingCategoryId = categoryId
 
     internalState = PrimerKlarnaState(
       step: .categorySelection,
@@ -139,6 +143,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
 
     Task { [self] in
       await loadPaymentView(for: categoryId)
+      if loadingCategoryId == categoryId { loadingCategoryId = nil }
     }
   }
 
