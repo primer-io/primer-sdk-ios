@@ -39,7 +39,8 @@ extension HeadlessRepositoryImpl: @preconcurrency PrimerHeadlessUniversalCheckou
     }
 
     // A late lookup for a number the shopper has since replaced must not bring back its networks.
-    let bin = cardState.cardNumber.prefix(8), currentBin = rawCardData.cardNumber.prefix(8)
+    let bin = cardState.cardNumber.prefix(8)
+    let currentBin = rawCardData.cardNumber.prefix(8)
     guard bin.hasPrefix(currentBin) || currentBin.hasPrefix(bin) else { return }
 
     // Extract networks following traditional SDK pattern
