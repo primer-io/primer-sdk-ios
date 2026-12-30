@@ -27,6 +27,8 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
     private(set) var executeWasCancelled: Bool?
     private var heldExecutions: [CheckedContinuation<Void, Never>] = []
 
+    // On the main actor, so a test that sees the count rise can release the run it holds.
+    @MainActor
     func execute(
         paymentMethodType: String,
         sessionInfo: any OffSessionPaymentSessionInfo,
