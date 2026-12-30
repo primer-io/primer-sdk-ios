@@ -92,6 +92,7 @@ struct FlowScreenFactory: LogReporter {
       vaultedPaymentMethod: method,
       navigator: scope.checkoutNavigator,
       scope: scope.paymentMethodSelectionInternal,
+      onFinished: { scope.finishVaultedPaymentMethodDelete() },
       onDone: { scope.setVaultEditing(false) }
     )
   }
