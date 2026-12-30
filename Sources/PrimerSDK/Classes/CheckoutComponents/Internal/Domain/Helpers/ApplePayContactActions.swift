@@ -23,10 +23,11 @@ enum ApplePayContactActions {
     ].compactMap { $0 }
   }
 
-  /// The open sheet gives empty names and street, and the backend merges addresses, so leaving them out keeps the merchant's.
+  /// The backend keeps a field left out, so only the empty name and street Apple redacts in the open sheet are left out.
   static func sheetShippingAddress(of contact: PKContact?) -> ClientSession.Action? {
-    guard let address = address(of: contact)?.filter({ ($0.value as? String) != "" }), !address.isEmpty else { return nil }
-    return .setShippingAddressActionWithParameters(address)
+    guard let address = address(of: contact) else { return nil }
+    let redacted = ["firstName", "lastName", "addressLine1"]
+    return .setShippingAddressActionWithParameters(address.filter { !redacted.contains($0.key) || ($0.value as? String) != "" })
   }
 
   /// On a session without a customer, every action of one request creates its own and only one is kept,
