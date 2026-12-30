@@ -382,6 +382,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
             delegate?.primerCheckoutPresenterDidCompleteWithSuccess(result)
         case let .failure(error, checkoutData):
             delegate?.primerCheckoutPresenterDidFailWithError(error, checkoutData: checkoutData)
+            // Another payment still runs behind the failed one.
+            if coordinator.paymentOutlivesClose() { return }
         // The close stopped the payment, so there is no outcome to report.
         case .dismissed: break
         case .initializing, .ready: return
