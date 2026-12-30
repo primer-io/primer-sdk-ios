@@ -97,6 +97,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
   }
 
   func start() {
+    // A checkout presented again after a close keeps this scope, and picking or retrying must open the sheet.
+    isClosed = false
     if applePayPresentationManager.isPresentable {
       structuredState = .available(
         buttonStyle: structuredState.buttonStyle,
