@@ -31,6 +31,8 @@ final class TestBundleSetup: NSObject, XCTestObservation {
             storage: NoopAnalyticsStorage(),
             apiClient: NoopAnalyticsClient()
         )
+        // A fresh simulator has no documents folder yet, and the SDK reads its currencies from a copy it writes there.
+        _ = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         super.init()
         XCTestObservationCenter.shared.addTestObserver(self)
     }
