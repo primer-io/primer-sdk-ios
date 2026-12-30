@@ -55,7 +55,7 @@ struct QRCodeView: View, LogReporter {
   private func makeHeaderSection() -> some View {
     VStack(spacing: PrimerSpacing.large(tokens: tokens)) {
       HStack {
-        if scope.presentationContext.shouldShowBackButton {
+        if scope.presentationContext.shouldShowBackButton, !qrCodeState.isCompletingPayment {
           Button(
             action: scope.onBack,
             label: {
@@ -80,7 +80,7 @@ struct QRCodeView: View, LogReporter {
 
         Spacer()
 
-        if scope.dismissalMechanism.contains(.closeButton) {
+        if scope.dismissalMechanism.contains(.closeButton), !qrCodeState.isCompletingPayment {
           CheckoutHeaderButton(config: .closeButton(action: scope.cancel))
         }
       }

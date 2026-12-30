@@ -189,6 +189,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// launch (the merchant's own view owns that).
   private let isInlineFlow: Bool
   private let canPayWithApplePay: () -> Bool
+  /// Another checkout installed its setup over this one's, so a payment here would run on that one's client token.
+  private let isReplaced: @MainActor () -> Bool
 
   init(
     clientToken: String,
@@ -196,7 +198,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     navigator: CheckoutNavigator,
     presentationContext: PresentationContext = .fromPaymentSelection,
     isInlineFlow: Bool = false,
-    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() }
+    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() },
+    isReplaced: @escaping @MainActor () -> Bool = { false }
   ) {
     self.clientToken = clientToken
     self.settings = settings
@@ -204,6 +207,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     self.presentationContext = presentationContext
     self.isInlineFlow = isInlineFlow
     self.canPayWithApplePay = canPayWithApplePay
+    self.isReplaced = isReplaced
 
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
@@ -338,6 +342,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       }
 
       await preloadPaymentMethodScopes()
+      // Closed while it loaded, so its only method must not open.
+      if case .dismissed = internalState { return }
 
       if availablePaymentMethods.isEmpty || configurationService?.clientSession == nil {
         let error = PrimerError.missingPrimerConfiguration()
@@ -630,8 +636,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Stops what the running payment method left open, and leaves the checkout state as it is.
   func checkoutDidClose() {
-    // The wait this stops stays on `.processing`, which would hide the end of a backend-driven payment that still runs.
-    let leavesWait = isPayingElsewhere && outlivesClose
+    // The wait this stops stays on `.processing`, which would count as a payment that still runs.
+    let leavesWait = isPayingElsewhere && navigationState == .processing
     currentPaymentMethodScope?.checkoutDidClose()
     if leavesWait { updateNavigationState(.paymentMethodSelection) }
     // A backend-driven flow blocks no other method, so one can run behind the current method.
@@ -658,11 +664,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     currentPaymentMethodScope = nil
     lastPaymentAttempt = nil
     paymentMethodScopeCache.removeAll()
+    stopObservingNavigation()
+    navigator.dismiss()
+  }
 
+  /// The observation keeps the scope alive, so a closed checkout is released only after this.
+  func stopObservingNavigation() {
     navigationObservationTask?.cancel()
     navigationObservationTask = nil
-
-    navigator.dismiss()
   }
 
   /// Fails a method that cannot start before any of its UI shows. Not a payment attempt, so no funnel event.
@@ -700,6 +709,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     guard !isPaymentInProgress || isPayingElsewhere else { return true }
     guard #available(iOS 16.0, *) else { return false }
     return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
+  }
+
+  /// A backend-driven run under way, also one before its pay request, which a reload would leave without its scope.
+  var hasBackendDrivenRun: Bool {
+    guard #available(iOS 16.0, *) else { return false }
+    return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.activeRun != nil }
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
@@ -760,7 +775,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// Invokes the onBeforePaymentCreate callback if set, stores the idempotency key, and returns.
   /// Throws if the merchant aborts payment creation, and `CancellationError` when the attempt is cancelled,
   /// the checkout closes, the merchant drops the handler before answering, another payment still waits for the merchant
-  /// or a payment already succeeded. Callers then stop without an error.
+  /// or a payment already succeeded. Callers then stop without an error. Fails when another checkout replaced this one's setup.
   ///
   /// - Note: Uses `PrimerInternal.shared.currentIdempotencyKey` singleton for storage because the key
   ///   must flow to `PrimerAPI.headers` (an enum computed property in the core networking layer).
@@ -770,6 +785,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // One payment at a time, as in the Drop-in: the merchant still decides on another one.
     guard pendingDecision == nil else { throw CancellationError() }
     try refusePaymentAfterOutcome(paymentMethodType)
+    try refusePaymentWhenReplaced()
     // The merchant already answered when the shopper picked this method.
     if approvedLaunch == .paymentMethod(paymentMethodType) {
       approvedLaunch = nil
@@ -779,6 +795,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    // Without a handler nothing below checks this, so a run the shopper left would still take an idempotency key.
+    try Task.checkCancellation()
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
+    try refusePaymentWhenReplaced()
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -787,6 +807,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    try Task.checkCancellation()
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
+    try refusePaymentWhenReplaced()
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -807,6 +830,16 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
     if hasPaid { throw CancellationError() }
+  }
+
+  private func refusePaymentWhileAnotherRuns(_ paymentMethodType: String) throws {
+    // ACH marks its own payment as completing before it asks.
+    let isCompletingAnother = isCompletingPayment && paymentMethodType != PrimerPaymentMethodType.stripeAch.rawValue
+    if navigationState == .processing || isCompletingAnother { throw CancellationError() }
+  }
+
+  private func refusePaymentWhenReplaced() throws {
+    if isReplaced() { throw PrimerError.invalidClientToken() }
   }
 
   private func paymentDecision(

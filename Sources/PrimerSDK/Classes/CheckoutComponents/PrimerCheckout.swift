@@ -137,15 +137,18 @@ struct InternalCheckout: View, LogReporter {
   // Design tokens state for early theme application (splash screen)
   @StateObject private var designTokensManager = DesignTokensManager()
 
-  private let sdkInitializer: CheckoutSDKInitializer
-  /// The one that ran `initialize()`: every new view value builds a fresh `sdkInitializer`.
+  /// The one that ran `initialize()`, a new one for every start, so the cleanup of an ended start leaves the next one alone.
   @State private var activeInitializer: CheckoutSDKInitializer?
+  /// Its own per new start, because a load the close did not stop can still use the closed checkout's.
+  @State private var navigatorAfterClose: CheckoutNavigator?
 
   enum InitializationState {
     case idle
     case initializing
     case retrying
     case initialized
+    /// Another checkout took over the setup, and this one waits to set itself up again.
+    case replaced
     case failed(PrimerError)
     case dismissed
   }
@@ -169,24 +172,26 @@ struct InternalCheckout: View, LogReporter {
     self.integrationType = integrationType
     self.handlers = handlers
     self.onCompletion = onCompletion
-    let sdkInitializer = CheckoutSDKInitializer(
-      clientToken: clientToken,
-      primerSettings: settings,
-      primerTheme: theme,
-      navigator: navigator,
-      presentationContext: presentationContext
-    )
-    self.sdkInitializer = sdkInitializer
     // A scope passed in is already initialized, so tests can host a running checkout.
     _checkoutScope = State(initialValue: checkoutScope)
     _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
-    _activeInitializer = State(initialValue: checkoutScope == nil ? nil : sdkInitializer)
+    if checkoutScope != nil { _activeInitializer = State(initialValue: makeInitializer()) }
+  }
+
+  private func makeInitializer() -> CheckoutSDKInitializer {
+    CheckoutSDKInitializer(
+      clientToken: clientToken,
+      primerSettings: settings,
+      primerTheme: theme,
+      navigator: navigatorAfterClose ?? navigator,
+      presentationContext: presentationContext
+    )
   }
 
   var body: some View {
     VStack(spacing: 0) {
       switch initializationState {
-      case .idle, .initializing:
+      case .idle, .initializing, .replaced:
         splashContent
       case .retrying:
         loadingContent
@@ -195,7 +200,7 @@ struct InternalCheckout: View, LogReporter {
           CheckoutScopeObserver(
             scope: checkoutScope,
             theme: theme,
-            onCompletion: { outcomeRelay.deliver($0, to: onCompletion) }
+            onCompletion: { [outcomeRelay] in outcomeRelay.deliver($0, to: onCompletion) }
           )
           // The observer follows the scope it appeared with, so a new scope needs a new one.
           .id(ObjectIdentifier(checkoutScope))
@@ -225,6 +230,7 @@ struct InternalCheckout: View, LogReporter {
     .applyAppearanceMode(settings.uiOptions.appearanceMode)
     .environment(\.layoutDirection, RTLSupport.layoutDirection)
     .task {
+      await startOverAfterClose()
       await LoggingSessionContext.shared.recordInitStartTime()
       await LoggingSessionContext.shared.initialize(
         clientToken: clientToken, integrationType: integrationType)
@@ -234,8 +240,10 @@ struct InternalCheckout: View, LogReporter {
     .task(id: checkoutScope.map(ObjectIdentifier.init)) {
       // The flow screens report only when a result screen finishes, so failures come from the scope.
       guard let checkoutScope else { return }
+      // The scope's own relay, which knows the failures the app already heard.
+      let relay = outcomeRelay
       for await state in checkoutScope.state {
-        if case .failure = state { outcomeRelay.deliver(state, to: onCompletion) }
+        if case .failure = state { relay.deliver(state, to: onCompletion) }
       }
     }
     .onColorSchemeChange(of: colorScheme) { newColorScheme in
@@ -261,7 +269,7 @@ struct InternalCheckout: View, LogReporter {
         // The close does not stop a payment under way, so its outcome still reaches the app.
         checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) }
       }
-      Self.end(checkoutScope, activeInitializer)
+      Self.end(checkoutScope, activeInitializer, outcomeRelay)
     })
     .onDisappear {
       // A SwiftUI host may only hide the view, on a tab switch or a push, so the close probe ends the checkout there.
@@ -274,17 +282,32 @@ struct InternalCheckout: View, LogReporter {
         navigator.checkoutCoordinator.owesOutcome = true
         checkoutScope.relayOutcome { [outcomeRelay, onCompletion] in outcomeRelay.deliver($0, to: onCompletion) }
       }
-      Self.end(checkoutScope, activeInitializer)
+      Self.end(checkoutScope, activeInitializer, outcomeRelay)
     }
   }
 
   /// Stops the running method and releases what the closed checkout holds. The scope keeps analytics alive until sent.
-  private static func end(_ scope: DefaultCheckoutScope?, _ initializer: CheckoutSDKInitializer?) {
-    // A wait the close stops leaves the screen on processing, so it is read before.
-    let isPayingElsewhere = scope?.isPayingElsewhere == true
+  private static func end(_ scope: DefaultCheckoutScope?, _ initializer: CheckoutSDKInitializer?, _ relay: CheckoutOutcomeRelay) {
+    relay.isClosed = true
     scope?.checkoutDidClose()
     Task { await scope?.trackFlowExit() }
-    initializer?.cleanup(keepingClientToken: !isPayingElsewhere && scope?.outlivesClose == true)
+    initializer?.cleanup(keepingClientToken: scope?.outlivesClose == true)
+  }
+
+  /// An app can present the same view again after a close, which starts a new checkout. A tab switch is no close.
+  private func startOverAfterClose() async {
+    guard outcomeRelay.isClosed else { return }
+    // The payment the close did not stop still runs, so its screen stays until it ends.
+    if checkoutScope?.outlivesClose == true {
+      outcomeRelay.isClosed = false
+      await activeInitializer?.restoreSetup()
+      return
+    }
+    checkoutScope?.end(reportsDismissal: false)
+    checkoutScope = nil
+    outcomeRelay = CheckoutOutcomeRelay()
+    navigatorAfterClose = CheckoutNavigator()
+    initializationState = .idle
   }
 
   // MARK: - Design Token Management
@@ -350,19 +373,33 @@ struct InternalCheckout: View, LogReporter {
     switch initializationState {
     case .idle, .failed: break
     case .initialized: guard await endReplacedCheckout() else { return }
+    // The tab was left during the wait, so it goes on now.
+    case .replaced: guard await activeInitializer?.waitForClientToken() == true else { return }
     default: return
     }
 
     initializationState = isRetry ? .retrying : .initializing
-    activeInitializer = sdkInitializer
+    let initializer = makeInitializer()
+    activeInitializer = initializer
+    let relay = outcomeRelay
 
     do {
-      let result = try await sdkInitializer.initialize()
-      handlers.apply(to: result.checkoutScope)
-      checkoutScope = result.checkoutScope
+      let scope = try await initializer.initialize().checkoutScope
+      guard !relay.isClosed else {
+        scope.onDismiss()
+        // The container and the client token can arrive after the close cleared them.
+        initializer.cleanup()
+        return
+      }
+      handlers.apply(to: scope)
+      checkoutScope = scope
 
       initializationState = .initialized
     } catch {
+      guard !relay.isClosed else {
+        initializer.cleanup()
+        return
+      }
       let primerError = error as? PrimerError ?? PrimerError.underlyingErrors(errors: [error])
       initializationState = .failed(primerError)
       outcomeRelay.deliver(.failure(primerError), to: onCompletion)
@@ -370,18 +407,17 @@ struct InternalCheckout: View, LogReporter {
   }
 
   /// Ends, without an outcome, a checkout whose payments would run on the one that replaced its setup while it was hidden.
-  /// - Returns: true when the checkout must set itself up again.
+  /// - Returns: true when the checkout must set itself up again and no other one needs the client token.
   private func endReplacedCheckout() async -> Bool {
     // Only an initializer that installed a container can have lost it.
     guard let scope = checkoutScope, let initializer = activeInitializer, initializer.installedContainer != nil,
           await initializer.mustSetUpAgain, !Task.isCancelled, checkoutScope === scope,
           !outcomeRelay.hasEnded, !scope.isPayingOrOver else { return false }
     checkoutScope = nil
-    initializationState = .idle
+    initializationState = .replaced
     scope.end(reportsDismissal: false)
-    // Awaited, because the same initializer may install its next container right after.
-    await initializer.cleanup().value
-    return !Task.isCancelled
+    initializer.cleanup()
+    return await initializer.waitForClientToken()
   }
 }
 
@@ -391,6 +427,8 @@ struct InternalCheckout: View, LogReporter {
 @MainActor
 final class CheckoutOutcomeRelay {
   private(set) var hasEnded = false
+  /// The checkout left the screen for good, with or without an outcome.
+  var isClosed = false
   private var lastFailureId: String?
 
   func deliver(_ state: PrimerCheckoutState, to onCompletion: ((PrimerCheckoutState) -> Void)?) {
@@ -419,22 +457,29 @@ extension DefaultCheckoutScope {
   /// because the payment method holds it weakly.
   /// - Parameter reportedFailureId: the failure the app already heard, so the payment that runs behind it is still owed.
   func relayOutcome(after reportedFailureId: String? = nil, to deliver: @escaping (PrimerCheckoutState) -> Void) {
+    var reportedFailureIds: Set = [reportedFailureId]
     // A failure behind another running payment does not move navigation, so it comes from the checkout's state.
     let failuresOffScreen = Task {
       for await value in state {
-        guard case let .failure(error, checkoutData) = value, error.diagnosticsId != reportedFailureId,
-              currentNavigationState != .failure(error, checkoutData: checkoutData) else { continue }
+        guard case let .failure(error, checkoutData) = value,
+              currentNavigationState != .failure(error, checkoutData: checkoutData),
+              reportedFailureIds.insert(error.diagnosticsId).inserted else { continue }
         deliver(value)
       }
     }
     Task {
-      defer { failuresOffScreen.cancel() }
+      defer {
+        failuresOffScreen.cancel()
+        stopObservingNavigation()
+      }
       // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
       for await _ in navigationStateStream {
         switch currentNavigationState {
         case let .success(result): return deliver(.success(result))
-        case let .failure(error, checkoutData) where error.diagnosticsId != reportedFailureId:
-          return deliver(.failure(error, checkoutData: checkoutData))
+        case let .failure(error, checkoutData) where reportedFailureIds.insert(error.diagnosticsId).inserted:
+          deliver(.failure(error, checkoutData: checkoutData))
+          // Another payment can still run behind the failed one.
+          if !outlivesClose { return }
         default: if !outlivesClose { return deliver(.dismissed) }
         }
       }

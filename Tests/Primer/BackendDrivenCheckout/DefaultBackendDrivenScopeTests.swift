@@ -116,6 +116,20 @@ final class DefaultBackendDrivenScopeTests: XCTestCase {
         XCTAssertEqual(checkoutScope.navigationState, .dismissed)
     }
 
+    // A refused payment is not the shopper leaving, which would take the running one off the screen.
+    func testAPaymentRefusedForARunningOneKeepsItsScreenAndStartsAgainLater() async throws {
+        let sut = makeSUT(MockBDCInstructionProvider([.end(outcome: .complete, payment: payment)]))
+        checkoutScope.updateNavigationState(.processing)
+
+        sut.start()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+
+        checkoutScope.updateNavigationState(.paymentMethodSelection)
+        sut.start()
+        _ = try await awaitSuccess()
+    }
+
     private func makeSUT(_ provider: MockBDCInstructionProvider) -> DefaultBackendDrivenScope {
         DefaultBackendDrivenScope(
             paymentMethodType: config.type,

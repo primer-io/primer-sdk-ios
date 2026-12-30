@@ -13,5 +13,7 @@ protocol PollingCancelling {
 
 @available(iOS 15.0, *)
 extension PollingCancelling {
-    func resetCancellation() {}
+    func resetCancellation() {
+        // Only a repository that remembers a cancel has something to reset.
+    }
 }

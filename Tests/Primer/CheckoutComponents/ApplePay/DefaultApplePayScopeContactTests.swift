@@ -107,8 +107,8 @@ final class DefaultApplePayScopeContactTests: XCTestCase {
         XCTAssertEqual(clientSessionActions.lastDispatchActionsCall?.first?.address(for: "shippingAddress")?["countryCode"], "GB")
     }
 
-    /// The backend merges the address, so leaving out Apple's empty fields keeps the merchant's name and street.
-    func test_cancelledSheet_legacyMode_leavesOutTheRedactedEmptyFields() async throws {
+    /// The backend keeps a field that is left out, so only Apple's redacted name and street are left out.
+    func test_cancelledSheet_legacyMode_leavesOutOnlyTheRedactedEmptyFields() async throws {
         try await makeScope(customer: ClientSession.Customer(id: "customer_id"))
         shopperCancels(afterSelecting: .applePayTest(givenName: "", familyName: "", street: "", state: ""))
 
@@ -118,7 +118,7 @@ final class DefaultApplePayScopeContactTests: XCTestCase {
         XCTAssertEqual(dispatchedTypes(), [[.setShippingAddress]])
         XCTAssertEqual(
             clientSessionActions.lastDispatchActionsCall?.first?.address(for: "shippingAddress"),
-            ["city": "Amsterdam", "postalCode": "1011 AB", "countryCode": "NL"]
+            ["city": "Amsterdam", "state": "", "postalCode": "1011 AB", "countryCode": "NL"]
         )
         XCTAssertEqual(interactor.executeCount, 0)
     }

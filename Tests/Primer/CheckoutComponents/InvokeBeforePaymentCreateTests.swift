@@ -312,6 +312,29 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         XCTAssertEqual(askCount, 0)
     }
 
+    func test_invokeBeforePaymentCreate_leftDuringTheAnalyticsWithoutAHandler_takesNoIdempotencyKey() async throws {
+        // Given
+        let selection = NetworkSelectionGate()
+        let scope = try await ContainerTestHelpers.createReadyCheckoutScope(
+            analyticsInteractor: HeldSelectionAnalyticsInteractor(selection: selection)
+        )
+        scope.idempotencyKeyProvider = {
+            XCTFail("A run the shopper left asked for an idempotency key")
+            return "left-key"
+        }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+        try await waitForHeldSelections(1, on: selection)
+
+        // When
+        gate.cancel()
+        selection.release()
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
     func test_invokeBeforePaymentCreate_merchantDropsTheHandler_throwsCancellationError() async throws {
         // Given
         let scope = createScope()
@@ -323,6 +346,77 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         // Then
         let outcome = try await outcome(of: gate)
         XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
+
+    // MARK: - Another payment in progress
+
+    func test_invokeBeforePaymentCreate_whileAPaymentProcesses_throwsCancellationError() async throws {
+        // Given
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        scope.updateNavigationState(.processing)
+
+        // When
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYPAL") }
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
+
+    func test_invokeBeforePaymentCreate_paymentStartsWhileTheMerchantDecides_throwsCancellationError() async throws {
+        // Given
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYPAL") }
+        try await waitUntil { decide != nil }
+
+        // When
+        scope.isCompletingPayment = true
+        decide?(.continuePaymentCreation(withIdempotencyKey: "late-key"))
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
+    // ACH marks its own payment as completing on the mandate tap, before it asks.
+    func test_invokeBeforePaymentCreate_forAchMarkedAsCompleting_continues() async throws {
+        // Given
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        scope.isCompletingPayment = true
+
+        // When / Then — should not throw
+        try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+    }
+
+    // MARK: - Another checkout replaced this one's setup
+
+    func test_invokeBeforePaymentCreate_checkoutReplacedWhileTheMerchantDecides_failsWithInvalidClientToken() async throws {
+        // Given
+        var isReplaced = false
+        let scope = DefaultCheckoutScope(
+            clientToken: "mock_token",
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator(),
+            isReplaced: { isReplaced }
+        )
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+        try await waitUntil { decide != nil }
+
+        // When
+        isReplaced = true
+        decide?(.continuePaymentCreation(withIdempotencyKey: "late-key"))
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) {
+            guard case .invalidClientToken = $0 as? PrimerError else { return XCTFail("Got \($0)") }
+        }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
     }
 
     // MARK: - Helper
@@ -349,4 +443,19 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
     }
+}
+
+/// Holds the event the gate waits for before it asks the merchant.
+@available(iOS 15.0, *)
+private actor HeldSelectionAnalyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol {
+    private let selection: NetworkSelectionGate
+
+    init(selection: NetworkSelectionGate) { self.selection = selection }
+
+    func trackEvent(_ eventType: AnalyticsEventType, metadata: AnalyticsEventMetadata?) async {
+        guard eventType == .paymentMethodSelection else { return }
+        await selection.wait()
+    }
+
+    func recordThreeDSOutcome(_ outcome: AnalyticsFunnelState.ThreeDSOutcome) async {}
 }

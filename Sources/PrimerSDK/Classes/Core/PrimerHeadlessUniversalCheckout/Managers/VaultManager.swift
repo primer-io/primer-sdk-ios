@@ -192,6 +192,10 @@ extension PrimerHeadlessUniversalCheckout {
                     )
 
                     self.paymentMethodTokenData = paymentMethodTokenData
+                    // A newer checkout replaced the shared token, so this saved method would pay that checkout's order.
+                    guard checkoutDelegate == nil || AppState.current.clientToken == paymentClientToken else {
+                        throw handled(primerError: .invalidClientToken())
+                    }
                     let payload = try await startPaymentFlowAndFetchDecodedClientToken(withPaymentMethodTokenData: paymentMethodTokenData)
 
                     guard let payload else {

@@ -263,16 +263,20 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     vaultedMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod,
     additionalData: PrimerVaultedPaymentMethodAdditionalData?
   ) async {
+    // A released checkout has no merchant gate to ask and nobody to tell the outcome.
+    guard let checkoutScope else { return }
+
     // A merchant's own pay button need not disable itself, so guard against a double tap here.
-    guard !internalState.isVaultPaymentLoading, checkoutScope?.isPaymentInProgress != true else {
+    guard !internalState.isVaultPaymentLoading, !checkoutScope.isPaymentInProgress else {
       return logger.warn(message: "[Vault] A payment is already in flight, ignoring the repeat submit")
     }
 
     logger.info(message: "[Vault] Starting payment with vaulted method: \(vaultedMethod.id)")
 
-    if #available(iOS 16.0, *), let checkoutScope,
+    if #available(iOS 16.0, *),
        let scope: DefaultBackendDrivenScope = checkoutScope.getPaymentMethodScope(for: vaultedMethod.paymentMethodType) {
-      scope.prepareForReentry()
+      // A second tap on the same saved method keeps the run it started.
+      if scope.activeRun == nil || scope.startedToken != vaultedMethod.id { scope.prepareForReentry() }
       scope.start(paymentInstrumentTokenId: vaultedMethod.id)
       return checkoutScope.updateNavigationState(.paymentMethod(vaultedMethod.paymentMethodType))
     }
@@ -285,13 +289,13 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     do {
       // The merchant gate runs before `startProcessing()`, as on every other payment method.
       do {
-        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: vaultedMethod.paymentMethodType)
+        try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: vaultedMethod.paymentMethodType)
       } catch is CancellationError {
         internalState.isVaultPaymentLoading = false
         return
       }
       // Without this the payment runs behind the merchant's own list, with nothing to show it started.
-      checkoutScope?.startProcessing(payingWith: nil)
+      checkoutScope.startProcessing(payingWith: nil)
 
       guard let container = await DIContainer.current else {
         throw PrimerError.unknown(message: "DIContainer.current is nil")
@@ -307,14 +311,14 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
       )
 
       internalState.isVaultPaymentLoading = false
-      checkoutScope?.handlePaymentSuccess(result)
+      checkoutScope.handlePaymentSuccess(result)
 
     } catch {
       internalState.isVaultPaymentLoading = false
       logger.error(message: "[Vault] Payment failed: \(error.localizedDescription)")
 
       let failure = PaymentFailure(unwrapping: error)
-      checkoutScope?.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
+      checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
     }
   }
 
@@ -407,6 +411,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
     guard checkoutScope?.isPaymentInProgress != true else { return }
     checkoutScope?.setSelectedVaultedPaymentMethod(method)
+    // The checkout syncs only its current scope, not one a session kept across `refresh()`.
+    syncSelectedVaultedPaymentMethod()
   }
 
   // MARK: - Vault Delete

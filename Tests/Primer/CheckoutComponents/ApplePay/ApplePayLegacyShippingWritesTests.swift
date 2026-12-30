@@ -130,16 +130,21 @@ final class ApplePayLegacyShippingWritesTests: XCTestCase {
         XCTAssertTrue(clientSessionActions.dispatchActionsCalls.isEmpty)
     }
 
-    func test_addressChange_withOnlyEmptyFields_writesNothing() async {
+    func test_addressChange_sendsTheEmptyFieldsAppleDoesNotRedact() async {
+        let postalAddress = CNMutablePostalAddress()
+        postalAddress.isoCountryCode = "GB"
         let contact = PKContact()
-        contact.postalAddress = CNPostalAddress()
+        contact.postalAddress = postalAddress
 
         _ = await makeCoordinator(.legacy).paymentAuthorizationController(
             PKPaymentAuthorizationController(),
             didSelectShippingContact: contact
         )
 
-        XCTAssertTrue(clientSessionActions.dispatchActionsCalls.isEmpty)
+        XCTAssertEqual(
+            clientSessionActions.lastDispatchActionsCall?.first?.address(for: "shippingAddress"),
+            ["city": "", "state": "", "postalCode": "", "countryCode": "GB"]
+        )
     }
 
     func test_optionChange_selectsTheOptionOnTheSession() async {
