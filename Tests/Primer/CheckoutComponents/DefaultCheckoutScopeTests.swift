@@ -986,6 +986,26 @@ final class DefaultCheckoutScopeReloadTests: XCTestCase {
         XCTAssertNil(sut.paymentMethodScopeCache["STALE"])
     }
 
+    func test_reload_listsAWebRedirectMethodTheRefreshedConfigurationAdds() async throws {
+        // Given a ready scope whose configuration has only the card.
+        sut = try await ContainerTestHelpers.createReadyCheckoutScope()
+        defer { SDKSessionHelper.tearDown() }
+        XCTAssertEqual(sut.availablePaymentMethods.map(\.type), [PrimerPaymentMethodType.paymentCard.rawValue])
+
+        // When the refreshed configuration adds a web-redirect method.
+        SDKSessionHelper.setUp(withPaymentMethods: [
+            Mocks.PaymentMethods.paymentCardPaymentMethod,
+            Mocks.PaymentMethods.webRedirectPaymentMethod,
+        ])
+        let configurationService = try await DIContainer.current?.resolve(ConfigurationService.self) as? MockConfigurationService
+        XCTAssertNotNil(configurationService)
+        configurationService?.apiConfiguration = PrimerAPIConfigurationModule.apiConfiguration
+        await sut.reload()
+
+        // Then
+        XCTAssertTrue(sut.availablePaymentMethods.contains { $0.type == Mocks.Static.Strings.webRedirectPaymentMethodType })
+    }
+
     // MARK: - Idempotency fallback Tests
 
     func test_invokeBeforePaymentCreate_noCallback_usesIdempotencyKeyProvider() async throws {

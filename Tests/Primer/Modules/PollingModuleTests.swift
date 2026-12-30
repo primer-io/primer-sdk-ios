@@ -4,7 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-import PrimerFoundation
+@_spi(PrimerInternal) import PrimerFoundation
 @_spi(PrimerInternal) @testable import PrimerNetworking
 @_spi(PrimerInternal) @testable import PrimerSDK
 import XCTest
@@ -89,5 +89,32 @@ class PollingModuleTests: XCTestCase {
             }
             // Expected to throw .invalidClientToken error
         }
+    }
+
+    // The module itself polls again after a failure; the mock client above retries on its own instead.
+    func test_start_afterAServerError_pollsAgainAndReturnsTheId() async throws {
+        PrimerAPIConfigurationModule.clientToken = MockAppState.mockClientToken
+        let pollable = FailingOncePollable()
+        let pollingModule = PollingModule(
+            url: URL(string: "https://random.url")!,
+            pollable: pollable,
+            token: PrimerAPIConfigurationModule.decodedJWTToken
+        )
+
+        let id = try await pollingModule.start()
+
+        XCTAssertEqual(id, "payment_id")
+        XCTAssertEqual(pollable.calls, 2)
+    }
+}
+
+private final class FailingOncePollable: Pollable {
+    private(set) var calls = 0
+
+    func poll(clientToken: DecodedJWTToken?, url: String, retryConfig: RetryConfig?, completion: @escaping APICompletion<PollingResponse>) {
+        calls += 1
+        completion(calls == 1
+            ? .failure(InternalError.serverError(status: 500))
+            : .success(PollingResponse(status: .complete, id: "payment_id", source: "src")))
     }
 }

@@ -26,6 +26,7 @@ final class CheckoutSDKInitializer {
   private let configurationModule:
     (PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding)
   private var analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
+  private var isCleanedUp = false
 
   // MARK: - Initialization
 
@@ -91,11 +92,26 @@ final class CheckoutSDKInitializer {
   /// Re-fetches the API configuration from the backend (the same fetch performed during
   /// `initialize()`), so `PrimerCheckoutSession.refresh()` picks up server-side changes.
   func refreshConfiguration() async throws {
-    try await initializeAPIConfiguration()
+    let sessionId = PrimerInternal.shared.checkoutSessionId
+    let token = AppState.current.clientToken
+    let configuration = AppState.current.apiConfiguration
+    // A cached read would return the configuration from before the merchant's server-side update.
+    ConfigurationCache.shared.clearCache()
+    do {
+      try await initializeAPIConfiguration()
+    } catch {
+      // The failed fetch cleared both, and the checkout needs them to keep taking payments.
+      if !isCleanedUp, PrimerInternal.shared.checkoutSessionId == sessionId {
+        AppState.current.clientToken = token
+        AppState.current.apiConfiguration = configuration
+      }
+      throw error
+    }
   }
 
   /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it.
   func cleanup(keepingClientToken: Bool = false) {
+    isCleanedUp = true
     // Only this checkout's token goes, so a checkout started since keeps its own.
     if !keepingClientToken, AppState.current.clientToken == clientToken {
       PrimerAPIConfigurationModule.resetSession()
