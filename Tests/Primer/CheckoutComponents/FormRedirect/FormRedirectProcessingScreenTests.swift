@@ -25,7 +25,7 @@ final class FormRedirectProcessingScreenTests: XCTestCase {
     await ContainerTestHelpers.resetSharedContainer()
     interactor = MockProcessFormRedirectPaymentInteractor()
     interactor.shouldHold = true
-    checkoutScope = DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: CheckoutNavigator())
+    checkoutScope = makeCheckoutScope()
   }
 
   override func tearDown() async throws {
@@ -45,6 +45,8 @@ final class FormRedirectProcessingScreenTests: XCTestCase {
     ]
 
     for (type, message) in messages {
+      // A checkout refuses a second payment while the held one runs.
+      checkoutScope = makeCheckoutScope()
       let scope = try await submit(type)
       _ = try await awaitValue(scope.state, matching: { $0.status == .awaitingExternalCompletion })
 
@@ -70,6 +72,10 @@ final class FormRedirectProcessingScreenTests: XCTestCase {
   }
 
   // MARK: - Helpers
+
+  private func makeCheckoutScope() -> DefaultCheckoutScope {
+    DefaultCheckoutScope(clientToken: TestData.Tokens.valid, settings: PrimerSettings(), navigator: CheckoutNavigator())
+  }
 
   private func submit(_ type: String) async throws -> DefaultFormRedirectScope {
     let scope = DefaultFormRedirectScope(paymentMethodType: type, checkoutScope: checkoutScope, processPaymentInteractor: interactor)
