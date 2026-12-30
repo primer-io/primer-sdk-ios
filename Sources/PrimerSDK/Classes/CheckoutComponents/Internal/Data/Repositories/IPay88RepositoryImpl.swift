@@ -71,6 +71,8 @@ final class IPay88RepositoryImpl: IPay88Repository, LogReporter {
             )
         )
         guard let token = tokenData.token else { throw handled(primerError: .invalidValue(key: "paymentMethodTokenData.token")) }
+        // Tokenization does not stop on a close, which must still create no payment.
+        guard !isCancelled else { throw PrimerError.cancelled(paymentMethodType: Self.paymentMethodType) }
 
         let paymentResponse = try await createPaymentService.createPayment(paymentRequest: Request.Body.Payment.Create(token: token))
         resumePaymentId = paymentResponse.id
