@@ -348,6 +348,17 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     XCTAssertTrue(sut.clientSession === own, "The session took the client session of another checkout")
   }
 
+  func test_refresh_afterAnotherCheckoutOpened_reloadsNothing() async throws {
+    // The session's backend setup fails, so a reload would report that failure.
+    let sut = try await makeHiddenSession()
+    _ = try await openAnotherCheckout()
+
+    await sut.refresh()
+
+    XCTAssertEqual(sut.phase, .ready)
+    XCTAssertTrue(completions.isEmpty, "The session reloaded over another checkout, got \(completions)")
+  }
+
   // MARK: - An outcome while the host was hidden, then another checkout
 
   func test_start_afterItPaidAndAnotherCheckoutOpened_reportsTheSuccessAndLeavesTheOtherCheckout() async throws {

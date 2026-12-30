@@ -261,8 +261,10 @@ public final class PrimerCheckoutSession: ObservableObject {
   public func refresh() async {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
     // A wait for the shopper's app is in progress, but does not outlive a close.
+    // A session another checkout replaced would load this token over that one's; `start()` sets it up again.
     guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.isPaymentInProgress,
-          !checkoutScope.outlivesClose, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.hasBackendDrivenRun else { return }
+          !checkoutScope.outlivesClose, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.hasBackendDrivenRun,
+          initializer?.isContainerReplaced != true else { return }
     isRefreshing = true
     defer { isRefreshing = false }
 
