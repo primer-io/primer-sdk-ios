@@ -202,6 +202,74 @@ final class DefaultCheckoutScopeRetryTests: XCTestCase {
         XCTAssertEqual(cardScope.submitCallCount, 0)
     }
 
+    func test_retryPayment_afterAnAbortedCardSubmit_paysByCardNotTheMethodThatFailedBefore() async throws {
+        sut.handlePaymentMethodSelection(qrMethod)
+        sut.startProcessing(payingWith: qrScope)
+        sut.handlePaymentError(PrimerError.unknown(message: "declined"))
+
+        try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 2)
+
+        XCTAssertEqual(qrScope.submitCallCount, 0)
+    }
+
+    func test_retryPayment_afterAnAbortedCardSubmit_paysByCardNotTheSavedCardThatFailedBefore() async throws {
+        sut.startProcessing(payingWith: nil)
+        sut.handlePaymentError(PrimerError.unknown(message: "declined"))
+
+        try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 2)
+
+        XCTAssertNotEqual(sut.navigationState, .paymentMethodSelection)
+    }
+
+    func test_retryPayment_afterAnAbortedCardSubmit_paysByCardNotTheMethodThatCouldNotOpen() async throws {
+        sut.handlePaymentMethodSelection(qrMethod)
+        sut.handlePaymentError(PrimerError.unknown(message: "could not open"))
+
+        try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 2)
+
+        XCTAssertEqual(qrScope.startCallCount, 1)
+    }
+
+    func test_retryPayment_afterAnAbortedSubmitOnTheOpenedCardForm_reopensIt() async throws {
+        sut.handlePaymentMethodSelection(card)
+
+        try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 1)
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(card.type))
+    }
+
+    func test_retryPayment_afterAnAbortedSubmitWithNothingAttempted_isNotOffered() async throws {
+        try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 1)
+
+        XCTAssertFalse(sut.canRetryPayment)
+    }
+
+    private func assertRetryAfterAnAbortedCardSubmit(
+        asksTheMerchant expected: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let cardForm = DefaultCardFormScope(
+            checkoutScope: sut,
+            processCardPaymentInteractor: MockProcessCardPaymentInteractor(),
+            configurationService: MockConfigurationService.withDefaultConfiguration()
+        )
+        var asked = 0
+        sut.onBeforePaymentCreate = { _, decide in
+            asked += 1
+            decide(.abortPaymentCreation(withErrorMessage: "No"))
+        }
+        await cardForm.performSubmit()
+
+        sut.retryPayment()
+        let deadline = Date().addingTimeInterval(10)
+        while asked < expected, Date() < deadline { await Task.yield() }
+        // A card submit the retry should not start gets the time to show up.
+        for _ in 0 ..< 100 { await Task.yield() }
+
+        XCTAssertEqual(asked, expected, file: file, line: line)
+    }
+
     // The error screen stays tappable until the navigation change reaches the view.
     func test_retryPayment_tappedTwice_restartsOnce() {
         sut.handlePaymentMethodSelection(qrMethod)

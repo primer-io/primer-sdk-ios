@@ -502,6 +502,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     structuredState.isLoading = false
     billingAddressSent = false
     let failure = PaymentFailure(unwrapping: error)
+    checkoutScope?.recordFailedCardAttempt(self)
     checkoutScope?.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
   }
 

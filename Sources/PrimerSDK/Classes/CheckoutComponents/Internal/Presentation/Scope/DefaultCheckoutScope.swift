@@ -856,6 +856,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     lastPaymentAttempt = .vaulted
   }
 
+  /// A card submit can fail before `startProcessing`, where an older target would make Retry pay something else.
+  func recordFailedCardAttempt(_ scope: any PrimerPaymentMethodScope) {
+    switch lastPaymentAttempt {
+    case nil: return
+    case let .restart(method) where method.type == PrimerPaymentMethodType.paymentCard.rawValue: return
+    default: lastPaymentAttempt = .resubmit(scope)
+    }
+  }
+
   func retryPayment() {
     guard let lastPaymentAttempt else {
       return logger.warn(message: "Retry tapped with no recorded payment attempt, ignoring")
