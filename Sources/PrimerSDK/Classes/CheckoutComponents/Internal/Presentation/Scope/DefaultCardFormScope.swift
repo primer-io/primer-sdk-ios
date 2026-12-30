@@ -335,10 +335,16 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     guard cardNetwork != lastSentNetwork else { return }
     networkSelectionTask = Task { [weak self, waitForNetworkSelection] in
       await waitForNetworkSelection()
-      guard let self, !Task.isCancelled else { return }
+      // Selecting the card now would reprice the payment another method runs, such as an open Apple Pay sheet.
+      guard let self, !Task.isCancelled, !blocksNetworkSelection else { return }
       lastSentNetwork = cardNetwork
       await interactor.selectNetwork(cardNetwork)
     }
+  }
+
+  private var blocksNetworkSelection: Bool {
+    let applePay: DefaultApplePayScope? = checkoutScope?.getPaymentMethodScope(for: PrimerPaymentMethodType.applePay.rawValue)
+    return checkoutScope?.isPaymentInProgress == true || applePay?.structuredState.isLoading == true
   }
 
   func updateRetailOutlet(_ retailOutlet: String) {
