@@ -12,6 +12,7 @@ import Foundation
 protocol VaultManagerProtocol: AnyObject {
     var paymentCheckoutData: PrimerCheckoutData? { get }
     var requiredActionObserver: RequiredActionObserver? { get set }
+    var vaultedPaymentMethods: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]? { get }
     func configure() throws
     func fetchVaultedPaymentMethods(
         completion: @escaping ([PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]?, Error?) -> Void

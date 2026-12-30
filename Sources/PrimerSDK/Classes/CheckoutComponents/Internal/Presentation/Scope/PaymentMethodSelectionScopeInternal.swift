@@ -16,6 +16,8 @@ protocol PaymentMethodSelectionScopeInternal: PrimerPaymentMethodSelectionScope 
 
   /// Emits the saved-method list whenever it changes.
   var vaultedPaymentMethodsStream: AsyncStream<[PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]> { get }
+  var vaultedPaymentMethodsError: PrimerError? { get }
+  var vaultedPaymentMethodsErrorStream: AsyncStream<PrimerError?> { get }
 
   func syncSelectedVaultedPaymentMethod()
   func collapsePaymentMethods()

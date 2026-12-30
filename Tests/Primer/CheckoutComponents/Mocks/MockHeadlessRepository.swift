@@ -26,6 +26,8 @@ final class MockHeadlessRepository: HeadlessRepository {
     var fetchVaultedPaymentMethodsError: Error?
     var processVaultedPaymentError: Error?
     var deleteVaultedPaymentMethodError: Error?
+    /// Awaited before the fetch returns or throws, so a test can hold a load open.
+    var fetchVaultedPaymentMethodsGate: (() async -> Void)?
 
     // MARK: - Call Tracking
 
@@ -124,6 +126,7 @@ final class MockHeadlessRepository: HeadlessRepository {
 
     func fetchVaultedPaymentMethods() async throws -> [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod] {
         fetchVaultedPaymentMethodsCallCount += 1
+        await fetchVaultedPaymentMethodsGate?()
         if let fetchVaultedPaymentMethodsError {
             throw fetchVaultedPaymentMethodsError
         }
@@ -199,6 +202,7 @@ final class MockHeadlessRepository: HeadlessRepository {
         fetchVaultedPaymentMethodsError = nil
         processVaultedPaymentError = nil
         deleteVaultedPaymentMethodError = nil
+        fetchVaultedPaymentMethodsGate = nil
     }
 }
 

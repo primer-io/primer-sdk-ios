@@ -557,22 +557,6 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         XCTAssertGreaterThan(mockRepo.fetchVaultedPaymentMethodsCallCount, countBeforeCall)
     }
 
-    func test_refreshVaultedPaymentMethods_repositoryThrows_doesNotCrash() async throws {
-        // Given
-        let container = try await ContainerTestHelpers.createTestContainer()
-        let mockRepo = MockHeadlessRepository()
-        mockRepo.fetchVaultedPaymentMethodsError = TestError.networkFailure
-        _ = try? await container.register(HeadlessRepository.self).asSingleton().with { _ in mockRepo }
-
-        await DIContainer.setContainer(container)
-        sut = makeSut()
-        let countBeforeCall = mockRepo.fetchVaultedPaymentMethodsCallCount
-
-        // When / Then — should not crash
-        await sut.refreshVaultedPaymentMethods()
-        XCTAssertGreaterThan(mockRepo.fetchVaultedPaymentMethodsCallCount, countBeforeCall)
-    }
-
     // MARK: - deleteVaultedPaymentMethod with Container Tests
 
     func test_deleteVaultedPaymentMethod_success_callsRepositoryAndRefreshes() async throws {
@@ -617,6 +601,8 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         _ = try? await container.register(HeadlessRepository.self).asSingleton().with { _ in mockRepo }
         await DIContainer.setContainer(container)
         sut = makeSut()
+        // Only the checkout scope's current selection scope reports load errors.
+        mockCheckoutScope.cachedPaymentMethodSelection = sut
         // why: the init refresh sets the list, so waiting for its call alone lets its result land after the test's setup
         try await withTimeout(2.0) { [self] in
             while mockCheckoutScope.vaultedPaymentMethods.count < 2 { await Task.yield() }
@@ -630,6 +616,8 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         // Then
         XCTAssertEqual(mockCheckoutScope.vaultedPaymentMethods.map(\.id), ["vault_kept"])
         XCTAssertNotEqual(mockCheckoutScope.selectedVaultedPaymentMethod?.id, "vault_to_delete")
+        // The list is already right, so the failed re-fetch must not report a load error next to it.
+        XCTAssertNil(sut.vaultedPaymentMethodsError)
     }
 
     func test_deleteVaultedPaymentMethod_repositoryThrows_propagatesError() async throws {

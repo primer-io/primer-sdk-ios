@@ -26,18 +26,24 @@ public final class PrimerSelectionSession: ObservableObject {
   @Published public private(set) var vaultedPaymentMethods:
     [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]
 
+  /// Why the saved methods failed to load, or `nil` while they load and after they load.
+  /// A session without `customer.id` has no saved methods and no error.
+  @Published public private(set) var vaultedPaymentMethodsError: PrimerError?
+
   /// The selection behavior surface (method selection, vaulted actions, navigation).
   let scope: PrimerPaymentMethodSelectionScope
 
   private let internalScope: (any PaymentMethodSelectionScopeInternal)?
   private var observationTask: Task<Void, Never>?
   private var vaultObservationTask: Task<Void, Never>?
+  private var vaultErrorObservationTask: Task<Void, Never>?
 
   init(scope: PrimerPaymentMethodSelectionScope) {
     self.scope = scope
     internalScope = scope as? any PaymentMethodSelectionScopeInternal
     state = internalScope?.currentState ?? PrimerPaymentMethodSelectionState()
     vaultedPaymentMethods = internalScope?.vaultedPaymentMethods ?? []
+    vaultedPaymentMethodsError = internalScope?.vaultedPaymentMethodsError
     observationTask = Task { @MainActor [weak self] in
       for await newState in scope.state {
         self?.state = newState
@@ -49,11 +55,18 @@ public final class PrimerSelectionSession: ObservableObject {
         self?.vaultedPaymentMethods = methods
       }
     }
+    vaultErrorObservationTask = Task { @MainActor [weak self, internalScope] in
+      guard let stream = internalScope?.vaultedPaymentMethodsErrorStream else { return }
+      for await error in stream {
+        self?.vaultedPaymentMethodsError = error
+      }
+    }
   }
 
   deinit {
     observationTask?.cancel()
     vaultObservationTask?.cancel()
+    vaultErrorObservationTask?.cancel()
   }
 
   // MARK: - Selection

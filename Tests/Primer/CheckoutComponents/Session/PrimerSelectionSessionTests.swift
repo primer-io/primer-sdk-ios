@@ -70,6 +70,11 @@ final class PrimerSelectionSessionTests: XCTestCase {
       vaultStream
     }
 
+    var vaultedPaymentMethodsError: PrimerError?
+    var vaultErrorContinuation: AsyncStream<PrimerError?>.Continuation?
+    lazy var vaultErrorStream: AsyncStream<PrimerError?> = AsyncStream { self.vaultErrorContinuation = $0 }
+    var vaultedPaymentMethodsErrorStream: AsyncStream<PrimerError?> { vaultErrorStream }
+
     func onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod) {
       selectedPaymentMethod = paymentMethod
     }
@@ -183,6 +188,45 @@ final class PrimerSelectionSessionTests: XCTestCase {
       while session.vaultedPaymentMethods.isEmpty { await Task.yield() }
     }
     XCTAssertEqual(session.vaultedPaymentMethods.map(\.id), ["v9"])
+  }
+
+  func test_vaultedPaymentMethodsError_seededFromScopeAtInit() {
+    // Given
+    let scope = TrackingSelectionScope()
+    scope.vaultedPaymentMethodsError = .unknown(message: "offline")
+
+    // When
+    let session = PrimerSelectionSession(scope: scope)
+
+    // Then
+    XCTAssertNotNil(session.vaultedPaymentMethodsError)
+  }
+
+  func test_vaultedPaymentMethodsErrorStream_updatesPublishedError() async throws {
+    // Given
+    let scope = TrackingSelectionScope()
+    let session = PrimerSelectionSession(scope: scope)
+    try? await withTimeout(2.0) { [scope] in
+      while scope.vaultErrorContinuation == nil, !Task.isCancelled { await Task.yield() }
+    }
+
+    // When
+    scope.vaultErrorContinuation?.yield(.unknown(message: "offline"))
+    try? await withTimeout(2.0) { [session] in
+      while session.vaultedPaymentMethodsError == nil, !Task.isCancelled { await Task.yield() }
+    }
+
+    // Then
+    XCTAssertNotNil(session.vaultedPaymentMethodsError)
+
+    // When
+    scope.vaultErrorContinuation?.yield(nil)
+    try await withTimeout(2.0) { [session] in
+      while session.vaultedPaymentMethodsError != nil, !Task.isCancelled { await Task.yield() }
+    }
+
+    // Then
+    XCTAssertNil(session.vaultedPaymentMethodsError)
   }
 
   // MARK: - Selection forwarding

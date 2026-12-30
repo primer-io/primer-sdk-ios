@@ -411,10 +411,10 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   }
 
   func deleteVaultedPaymentMethod(_ id: String) async throws {
-    // ARCHITECTURE NOTE: Same as processVaultedPayment - fetch required to populate VaultManager's
-    // internal cache before deletion. VaultManager validates the ID exists before allowing delete.
-    // See processVaultedPayment comment for full architectural explanation.
-    _ = try await fetchVaultedPaymentMethods()
+    // VaultManager deletes only listed IDs; a listed one goes straight to DELETE, as in Drop-in.
+    if vaultManager.vaultedPaymentMethods?.contains(where: { $0.id == id }) != true {
+      _ = try await fetchVaultedPaymentMethods()
+    }
 
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
       vaultManager.deleteVaultedPaymentMethod(id: id) { [weak self] error in
