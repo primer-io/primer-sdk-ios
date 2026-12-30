@@ -210,6 +210,15 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     checkoutScope.handlePaymentError(primerError)
   }
 
+  private func handleLoadError(_ error: Error, context: String) {
+    // A load that fails after the shopper left must not end what is on screen now, such as another payment.
+    guard checkoutScope?.navigationState == .paymentMethod(PrimerPaymentMethodType.klarna.rawValue) else {
+      hasStarted = false
+      return
+    }
+    handleError(error, context: context)
+  }
+
   private func createSession() async {
     internalState = PrimerKlarnaState(step: .loading)
 
@@ -227,7 +236,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
         internalState = PrimerKlarnaState(step: .categorySelection, categories: categories)
       }
     } catch {
-      handleError(error, context: "session creation")
+      handleLoadError(error, context: "session creation")
     }
   }
 
@@ -267,7 +276,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     } catch {
       logger.error(message: "Failed to load Klarna payment view: \(error.localizedDescription)")
       guard internalState.selectedCategoryId == categoryId else { return }
-      handleError(error, context: "view loading")
+      handleLoadError(error, context: "view loading")
     }
   }
 
