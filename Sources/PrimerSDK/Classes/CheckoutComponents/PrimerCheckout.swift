@@ -131,16 +131,15 @@ struct InternalCheckout: View, LogReporter {
   @State private var checkoutScope: DefaultCheckoutScope?
   @State private var initializationState: InitializationState = .idle
   @State private var outcomeRelay = CheckoutOutcomeRelay()
+  /// The one that ran `initialize()`, a new one for every start, so the cleanup of an ended start leaves the next one alone.
+  @State private var activeInitializer: CheckoutSDKInitializer?
+  /// Its own per new start, because a load the close did not stop can still use the closed checkout's.
+  @State private var navigatorAfterClose: CheckoutNavigator?
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.bridgeController) private var bridgeController
 
   // Design tokens state for early theme application (splash screen)
   @StateObject private var designTokensManager = DesignTokensManager()
-
-  /// The one that ran `initialize()`, a new one for every start, so the cleanup of an ended start leaves the next one alone.
-  @State private var activeInitializer: CheckoutSDKInitializer?
-  /// Its own per new start, because a load the close did not stop can still use the closed checkout's.
-  @State private var navigatorAfterClose: CheckoutNavigator?
 
   enum InitializationState {
     case idle
