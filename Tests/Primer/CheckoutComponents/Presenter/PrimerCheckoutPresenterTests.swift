@@ -114,10 +114,10 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
     }
 
     func test_handleCheckoutDismiss_endsTheLegacyCheckoutSessionBeforeTheCallback() {
-        PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+        PrimerInternal.shared.checkoutSessionId = "closing"
         defer { PrimerInternal.shared.checkoutSessionId = nil }
 
-        sut.handleCheckoutDismiss()
+        sut.handleCheckoutDismiss(endingSession: "closing")
 
         XCTAssertEqual(mockDelegate.sessionWasActiveOnDismiss, false)
     }
@@ -190,6 +190,8 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
             // Given
             sut.hasDeliveredResult = false
             PrimerInternal.shared.checkoutSessionId = "closing"
+            sut.activeNavigator = makeNavigator(showing: .paymentMethodSelection)
+            sut.activeNavigator?.checkoutCoordinator.checkoutSessionId = "closing"
             let sheet = ClosingSheetController()
             sut.activeCheckoutController = sheet
 

@@ -96,7 +96,9 @@ extension PrimerPaymentMethodScope {
 
   func prepareForReentry() {}
 
-  func checkoutDidClose() {}
+  func checkoutDidClose() {
+    // A payment runs on after a close, unless its method stops it.
+  }
 }
 
 // MARK: - Payment Method Protocol

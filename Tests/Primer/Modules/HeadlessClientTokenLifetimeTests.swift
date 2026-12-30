@@ -211,6 +211,89 @@ final class ClosedCheckoutPaymentTests: XCTestCase {
         XCTAssertNil(AppState.current.clientToken)
     }
 
+    // MARK: - A newer checkout that loads during tokenization
+
+    func test_cardPayment_whenANewerCheckoutLoadsDuringTokenization_createsNoPayment() throws {
+        try assertNoPaymentWithANewerCheckoutsToken(payCard)
+    }
+
+    func test_savedCardPayment_whenANewerCheckoutLoadsDuringTokenization_createsNoPayment() throws {
+        try assertNoPaymentWithANewerCheckoutsToken(paySavedCard)
+    }
+
+    func test_cardPayment_withAnUnchangedClientToken_completes() throws {
+        try assertThePaymentCompletes(payCard)
+    }
+
+    func test_savedCardPayment_withAnUnchangedClientToken_completes() throws {
+        try assertThePaymentCompletes(paySavedCard)
+    }
+
+    func test_headlessCardPayment_whenTheClientTokenChangesDuringTokenization_stillCompletes() throws {
+        PrimerInternal.shared.sdkIntegrationProduct = .headless
+        replaceTheClientTokenDuringTokenization(with: MockAppState.mockClientTokenWithRedirect)
+
+        try assertThePaymentCompletes(payCard)
+    }
+
+    func test_headlessSavedCardPayment_whenTheClientTokenChangesDuringTokenization_stillCompletes() throws {
+        PrimerInternal.shared.sdkIntegrationProduct = .headless
+        replaceTheClientTokenDuringTokenization(with: MockAppState.mockClientTokenWithRedirect)
+
+        try assertThePaymentCompletes(paySavedCard)
+    }
+
+    // MARK: - Helpers
+
+    private func replaceTheClientTokenDuringTokenization(with newToken: String) {
+        tokenizationService.onTokenize = { _ in
+            AppState.current.clientToken = newToken
+            return .success(Mocks.primerPaymentMethodTokenData)
+        }
+        tokenizationService.onExchangePaymentMethodToken = { _, _ in
+            AppState.current.clientToken = newToken
+            return .success(Mocks.primerPaymentMethodTokenData)
+        }
+    }
+
+    private func assertNoPaymentWithANewerCheckoutsToken(_ pay: () throws -> Void) throws {
+        // Given
+        let newToken = MockAppState.mockClientTokenWithRedirect
+        replaceTheClientTokenDuringTokenization(with: newToken)
+        createResumePaymentService.onCreatePayment = { [paidResponse] _ in
+            XCTFail("The payment was created with the newer checkout's token")
+            return paidResponse
+        }
+        var failure: Error?
+        let expectFailure = expectation(description: "The closed checkout got its failure")
+        ownDelegate.onDidFail = { error in
+            failure = error
+            expectFailure.fulfill()
+        }
+
+        // When
+        try pay()
+
+        // Then
+        waitForExpectations(timeout: 5)
+        guard case .invalidClientToken = failure as? PrimerError else { return XCTFail("Got \(String(describing: failure))") }
+        XCTAssertEqual(AppState.current.clientToken, newToken)
+    }
+
+    private func assertThePaymentCompletes(_ pay: () throws -> Void) throws {
+        // Given
+        createResumePaymentService.onCreatePayment = { [paidResponse] _ in paidResponse }
+        ownDelegate.onDidFail = { error in XCTFail("The payment failed: \(error)") }
+        let expectCompletion = expectation(description: "The payment completed")
+        ownDelegate.onDidCompleteCheckoutWithData = { _ in expectCompletion.fulfill() }
+
+        // When
+        try pay()
+
+        // Then
+        waitForExpectations(timeout: 5)
+    }
+
     private func assertSuccessWhileANewerCheckoutLoads(_ pay: () throws -> Void) throws {
         // Given
         let newToken = MockAppState.mockClientTokenWithRedirect

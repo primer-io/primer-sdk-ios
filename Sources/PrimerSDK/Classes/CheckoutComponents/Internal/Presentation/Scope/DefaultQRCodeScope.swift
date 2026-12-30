@@ -77,6 +77,7 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
 
   /// Leaving the code stops its payment, as the Drop-in does when its QR screen goes away.
   func prepareForReentry() {
+    guard !internalState.isCompletingPayment else { return }
     hasStarted = false
     stopPayment()
   }
@@ -92,6 +93,7 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
 
   // The payment stops when the checkout really leaves the code, through `prepareForReentry()` or `checkoutDidClose()`.
   func cancel() {
+    guard !internalState.isCompletingPayment else { return }
     logger.debug(message: "QR code payment cancelled")
     interactor.cancelPolling()
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
@@ -100,7 +102,7 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
   // MARK: - Navigation Methods
 
   func onBack() {
-    if presentationContext.shouldShowBackButton {
+    if presentationContext.shouldShowBackButton, !internalState.isCompletingPayment {
       prepareForReentry()
       checkoutScope?.checkoutNavigator.navigateBack()
     }
@@ -109,9 +111,17 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
   // MARK: - Private Methods
 
   private func stopPayment() {
+    guard !internalState.isCompletingPayment else { return }
     interactor.cancelPolling()
     paymentTask?.cancel()
     paymentTask = nil
+  }
+
+  // Before the outcome, which navigation tracks only once the payment no longer completes.
+  private func endCompletingPayment() {
+    guard internalState.isCompletingPayment else { return }
+    internalState.isCompletingPayment = false
+    checkoutScope?.isCompletingPayment = false
   }
 
   private func performPayment() async {
@@ -121,6 +131,8 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
       do {
         try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
       } catch is CancellationError {
+        // A refused run never paid, so picking the method again must start it.
+        hasStarted = false
         return
       }
       // A stopped run creates no payment, shows no code and reports nothing, because the shopper left it.
@@ -138,16 +150,23 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
           try await interactor.pollAndComplete(
             statusUrl: paymentData.statusUrl,
             paymentId: paymentData.paymentId
-          )
+          ) { [self] in
+            // A poll sent before the shopper left does not resume the payment, and a resume cannot be stopped.
+            try Task.checkCancellation()
+            internalState.isCompletingPayment = true
+            checkoutScope?.isCompletingPayment = true
+          }
         }
       case let .completed(created):
         result = created
       }
       try Task.checkCancellation()
 
+      endCompletingPayment()
       internalState.status = .success
       checkoutScope?.handlePaymentSuccess(result)
     } catch {
+      endCompletingPayment()
       guard !Task.isCancelled else { return }
       let failure = PaymentFailure(unwrapping: error)
       if case .cancelled = failure.error {

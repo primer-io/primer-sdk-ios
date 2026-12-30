@@ -106,6 +106,42 @@ final class CheckoutSDKInitializerAnalyticsProviderTests: XCTestCase {
         XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "another-checkout")
     }
 
+    // Drop-in or Headless can start its own session while a checkout is on screen.
+    func test_presenterClose_endsOnlyTheLegacyCheckoutSessionOfTheCheckoutItCloses() async throws {
+        let presenter = PrimerCheckoutPresenter.shared
+        let closes: [(name: String, close: @MainActor () -> Void)] = [
+            ("closeWithDismiss", { presenter.closeWithDismiss() }),
+            ("swipe", { presenter.handleInteractiveDismiss() }),
+            ("dismiss()", { PrimerCheckoutPresenter.dismiss() })
+        ]
+        for (name, close) in closes {
+            for newerSession in [nil, "another-checkout"] {
+                // Given
+                let navigator = CheckoutNavigator()
+                let initializer = CheckoutSDKInitializer(
+                    clientToken: tokenWithIds,
+                    primerSettings: PrimerSettings(),
+                    navigator: navigator,
+                    presentationContext: .fromPaymentSelection,
+                    configurationModule: StubConfigurationModule()
+                )
+                _ = try await initializer.initialize()
+                if let newerSession { PrimerInternal.shared.checkoutSessionId = newerSession }
+                let sheet = InstantlyClosingSheet()
+                presenter.hasDeliveredResult = false
+                presenter.activeNavigator = navigator
+                presenter.activeCheckoutController = sheet
+
+                // When
+                close()
+
+                // Then
+                XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, newerSession, name)
+                XCTAssertNil(presenter.activeNavigator)
+            }
+        }
+    }
+
     func test_initialize_withValidToken_invokesAnalyticsConfigProvider() async throws {
         // Given
         let configurationModule = StubConfigurationModule()
@@ -125,6 +161,13 @@ final class CheckoutSDKInitializerAnalyticsProviderTests: XCTestCase {
         XCTAssertEqual(configurationModule.capturedConfigParameters?.clientToken, tokenWithIds)
         XCTAssertEqual(configurationModule.capturedConfigParameters?.checkoutSessionId, PrimerInternal.shared.checkoutSessionId)
         XCTAssertFalse(configurationModule.capturedConfigParameters?.sdkVersion.isEmpty ?? true)
+    }
+}
+
+/// The presenter's sheet, gone as soon as it is dismissed.
+private final class InstantlyClosingSheet: UIViewController {
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        completion?()
     }
 }
 

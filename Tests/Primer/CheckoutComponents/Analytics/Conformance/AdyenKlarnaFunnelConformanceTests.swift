@@ -166,14 +166,6 @@ final class AdyenKlarnaFunnelConformanceTests: XCTestCase {
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
             analyticsInteractor: funnel
         )
-        let interactor = ProcessAdyenKlarnaPaymentInteractorImpl(
-            repository: repository,
-            clientSessionActionsFactory: { MockClientSessionActionsModule() },
-            analytics: funnel
-        )
-        _ = try await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
-            .asSingleton()
-            .with { _ in interactor }
         _ = try await container.register(AdyenKlarnaRepository.self)
             .asSingleton()
             .with { [repository] _ in repository }

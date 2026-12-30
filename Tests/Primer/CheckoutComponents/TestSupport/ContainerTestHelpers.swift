@@ -110,9 +110,14 @@ enum ContainerTestHelpers {
     /// that drive the checkout `state` and need the scope quiescent (no stray terminal) before
     /// injecting their own outcome. Pair with `SDKSessionHelper.tearDown()` to clear global config.
     @MainActor
-    static func createReadyCheckoutScope() async throws -> DefaultCheckoutScope {
+    static func createReadyCheckoutScope(
+        analyticsInteractor: (any CheckoutComponentsAnalyticsInteractorProtocol)? = nil
+    ) async throws -> DefaultCheckoutScope {
         SDKSessionHelper.setUp()
-        let container = try await createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
+        let container = try await createTestContainer(
+            apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
+            analyticsInteractor: analyticsInteractor
+        )
         await DIContainer.setContainer(container)
 
         let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())

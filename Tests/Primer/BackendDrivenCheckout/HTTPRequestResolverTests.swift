@@ -38,6 +38,26 @@ final class HTTPRequestResolverTests: XCTestCase {
         XCTAssertEqual(dispatcher.lastRequest?.value(forHTTPHeaderField: "X-Schema"), "yes")
     }
 
+    func testKeepsTheSessionAndHostsItWasMadeWith() async throws {
+        defer {
+            PrimerInternal.shared.checkoutSessionId = nil
+            SDKSessionHelper.tearDown()
+        }
+        let dispatcher = ScriptedRequestDispatcher(statuses: [200, 200, 200])
+        try SDKSessionHelper.open("old")
+        let sut = HTTPRequestResolver(dispatcher: dispatcher)
+        try SDKSessionHelper.open("new")
+
+        for host in ["old", "core-old"] {
+            _ = try await sut.resolve(.object(["url": .string("https://\(host).example.com/pay"), "method": .string("POST")]))
+            XCTAssertEqual(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-Client-Token"), "token-old")
+            XCTAssertEqual(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-SDK-Checkout-Session-ID"), "checkout-old")
+        }
+
+        _ = try await sut.resolve(.object(["url": .string("https://new.example.com/pay"), "method": .string("POST")]))
+        XCTAssertNil(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-Client-Token"))
+    }
+
     // MARK: - Attempts
 
     func testSingleAttemptWhenNoRetryPolicy() async throws {
