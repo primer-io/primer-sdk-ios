@@ -1,10 +1,11 @@
 # CLAUDE.md
 
-Guidance for Claude Code (claude.ai/code) and other AI agents working in this repo.
+Guidance for Claude Code and other AI agents working in this repo.
 
 ## What this is
 
-Primer iOS SDK — Universal Checkout SDK for Primer's payment platform. iOS 13.0+, Swift 5. This is the flagship iOS SDK.
+Primer iOS SDK — Universal Checkout SDK for Primer's payment platform. iOS 13.0+ with CocoaPods and
+iOS 13.1+ with SPM, Swift 5 language mode. This is the flagship iOS SDK.
 
 See @PrimerSDK.podspec for the current version.
 
@@ -16,14 +17,18 @@ The SDK is a modular codebase:
   - `PrimerFoundation`, `PrimerCore`, `PrimerNetworking`, `PrimerResources`,
     `PrimerUI`, `PrimerStepResolver`, `PrimerBDCCore`, `PrimerBDCEngine`
 - `Sources/PrimerSDK/` — umbrella SDK (`Classes/` has `Core`, `Services`, `Data Models`,
-  `User Interface`, `PCI`, `BackendDrivenCheckout`, `Extensions & Utilities`, `Error Handler`)
+  `User Interface`, `PCI`, `BackendDrivenCheckout`, `Extensions & Utilities`, `Error Handler`, `Modules`)
 - `Tests/` — unit/integration tests for the SDK
 - `Debug App/` — example/host app used for manual + UI testing (bundle ID `com.primerapi.PrimerSDKExample`)
-- `Packages/`, `Package*.swift` — SPM manifests (vanilla + optional integrations: 3DS, Klarna, NolPay, Stripe)
+- `Package.swift` — the SPM manifest, which bundles Primer3DS. `Package.3DS.swift`, `Package.Klarna.swift`,
+  `Package.NolPay.swift` and `Package.Stripe.swift` are copied over it by CI for wrapper tests.
+  `Package.vanilla.swift` and `Package.Development.swift` are not used by CI.
+  `Packages/` holds only a shared Xcode scheme, no manifest.
 - Podspecs: `PrimerSDK.podspec` (umbrella) + one per module
 
-**Release-managed — don't hand-edit:**
-- `Sources/PrimerSDK/Classes/version.swift` — bumped by commitizen on release (`.cz.toml`), together with the podspecs.
+**Release-managed — don't hand-edit:** `Sources/PrimerSDK/Classes/version.swift`, `s.version` in every
+podspec, `version` in `.cz.toml` and `CHANGELOG.md`. Commitizen rewrites them in
+`.github/workflows/create-release.yml`.
 
 ## Setup & run
 
@@ -34,7 +39,7 @@ bundle install
 cd "Debug App" && bundle exec pod install && cd ..
 ```
 
-Find an available simulator, then build the Debug App. CI pins `iPhone 17 Pro` on iOS 26.2 (`fastlane/Fastfile`); match it locally when you can:
+Find an available simulator, then build the Debug App. CI pins the simulator and iOS version in `fastlane/Fastfile` (today `iPhone 17 Pro`); match it locally when you can:
 
 ```bash
 xcrun simctl list devices available
@@ -48,19 +53,23 @@ xcodebuild -workspace PrimerSDK.xcworkspace \
 The Debug App has two projects. `Debug App` (CocoaPods) includes all five wrappers (3DS, Klarna, NolPay,
 Stripe, iPay88) and is the build for QA, Appetize and wrapper flows. `Debug App SPM` builds without
 `pod install` but has only 3DS: on SPM, PrimerSDK includes a wrapper only when its `Package.swift` declares
-it. Klarna, NolPay and Stripe on SPM are covered by the `Package.<Wrapper>.swift` CI builds; iPay88 has none yet.
-
-For UI changes: build the Debug App, boot a simulator, launch the app, navigate to the affected screen, and verify with screenshots.
+it. CI tests 3DS, Klarna, NolPay and Stripe on SPM with the `Package.<Wrapper>.swift` manifests (job
+`optional-sdk-tests` in `.github/workflows/build-test-upload.yml`); iPay88 has no SPM manifest.
 
 ## Tests
 
-Unit tests run via the `PrimerSDKTests` scheme; test plans live in `Debug App/Tests/`
-(`UnitTestsTestPlan.xctestplan`, `DebugAppTestPlan.xctestplan`).
+Tests live in the root Swift package. On a pull request CI runs two schemes, `PrimerSDKTests`
+(test plan `Debug App/Tests/UnitTestsTestPlan.xctestplan`) and `DebugAppTests`, through the lane
+`test_sdk_and_debug_app` in `fastlane/Fastfile`. Run both before you call a change green.
 
 ```bash
-# All unit tests
+# The two schemes that CI runs
 xcodebuild -workspace PrimerSDK.xcworkspace \
   -scheme "PrimerSDKTests" \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  test
+xcodebuild -workspace PrimerSDK.xcworkspace \
+  -scheme "DebugAppTests" \
   -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
   test
 
@@ -71,78 +80,96 @@ xcodebuild -workspace PrimerSDK.xcworkspace \
   -testPlan "UnitTestsTestPlan" \
   -only-testing:"Tests/SomeClassTests" \
   test
+
+# Single Debug App test class: the scheme has its own test plan and target
+xcodebuild -workspace PrimerSDK.xcworkspace \
+  -scheme "DebugAppTests" \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  -only-testing:"DebugAppTests/SomeClassTests" \
+  test
 ```
 
-## Acceptance gates (must pass before merge)
+## UI verification
 
-Danger runs on every PR (`Dangerfile.swift`) and is the main gate:
+For UI changes, build the Debug App, boot a simulator (`xcrun simctl boot`), install and launch
+the app (bundle ID `com.primerapi.PrimerSDKExample`), navigate to the affected screen, and take
+screenshots (`xcrun simctl io booted screenshot`) to verify visually.
 
-- **Conventional PR title** — Danger hard-fails titles that don't start with a conventional
-  prefix (`fix`, `feat`, `chore`, `ci`, `refactor`, `docs`, `perf`, `test`, `build`, `revert`, `style`).
-- **SwiftLint** — Danger lints changed files inline against `Debug App/.swiftlint.yml`; the only
-  custom rule is `line_length: 150` (warning), the rest are SwiftLint defaults.
-- **SwiftFormat** — CI-enforced, config `BuildTools/.swiftformat` (`--swift-version 5.3`).
-- **Unit tests** green.
-- **SonarCloud** — coverage / quality gate enforced server-side (no threshold in the repo).
-- **Translations** — `check-translations.yml` runs `Scripts/check_translations.py`: every key the
-  PR adds or changes must be in every locale file of its catalog, non-empty, with the English
-  placeholders, and in Latin script for Serbian. Old gaps on untouched keys are ignored.
+## Acceptance gates
 
-Run quality checks on changed files before committing:
+What CI runs on a pull request, and what each check does when it finds a problem:
+
+| Check | Where | On a problem |
+| --- | --- | --- |
+| Pull request title starts with a Conventional Commits type (`release*` branches are exempt) | Danger, `Dangerfile.swift` | fails |
+| SwiftLint on changed Swift files outside `Tests/` and `Debug App/`, config `Debug App/.swiftlint.yml` | Danger | comments inline |
+| No changed file imports `XCTest`; more than 600 changed lines; draft or WIP title; no assignee | Danger | warns |
+| SwiftFormat `--lint` on changed Swift files, config `BuildTools/.swiftformat` | `.github/workflows/code-quality.yml` | fails |
+| Unit tests, both schemes, when a Swift file changed | `.github/workflows/build-test-upload.yml` | fails |
+| Translations: every key the pull request adds or changes is in every locale file of its catalog, non-empty, with the English placeholders | `.github/workflows/check-translations.yml`, `Scripts/check_translations.py` | fails |
+| AI files: every path and glob in `CLAUDE.md`, the rule files and `Docs/Conventions/` exists, and rule IDs are unique | `.github/workflows/check-ai-files.yml`, `Scripts/check_ai_files.py` | fails |
+| SonarCloud analysis | `.github/workflows/build-test-upload.yml` | reports on the pull request |
+
+Which of these checks GitHub requires before a merge is a branch setting, not a file in this repo.
+
+Run the same checks on the files you changed before you commit. Pass file paths: without them
+SwiftLint lints all of `Sources/`, and `--fix` rewrites it.
 
 ```bash
-swiftformat <file.swift> --config BuildTools/.swiftformat
-swiftlint lint --fix --config "Debug App/.swiftlint.yml"
-swiftlint lint --config "Debug App/.swiftlint.yml"
+swiftformat --config BuildTools/.swiftformat <changed .swift files>
+swiftformat --lint --config BuildTools/.swiftformat <changed .swift files>
+swiftlint lint --config "Debug App/.swiftlint.yml" <changed .swift files>
 python3 Scripts/check_translations.py --base "$(git merge-base origin/master HEAD)" --exclude 'Debug App/**'
+python3 Scripts/check_ai_files.py
 ```
+
+The files in `.claude/shared-files.txt` are the same here and on `bn/feature/checkout-components`.
+Change them here; the regular merge takes them to that branch.
 
 ## Conventions & guardrails
 
-- **Conventional Commits**: `fix:`, `feat:`, `chore:`, `refactor:`, `ci:`, `docs:`, `test:`, `perf:`.
-  Sentence-case, imperative subjects (~50 chars): `fix: Add retry logic for polling`.
-- **PRs** use `.github/pull_request_template.md` and require a Jira ticket (`CHKT-XXXX`).
-- **Access control**: prefer `public` for public API; don't spell out the default `internal`.
-  For internal API that must cross module boundaries, use `@_spi(PrimerInternal) public` and
-  consume it with `@_spi(PrimerInternal) import PrimerFoundation` (etc.) — not plain `public`.
+- **Read the implementation before you say how code behaves.** A comment, a name or a doc file can be
+  out of date. Open the code that runs, and do not conclude behavior from a comment alone.
+- **Commits**: sentence-case, imperative subjects (~50 chars), ~72 char body lines; prioritize clarity
+  over strict limits: `fix: Add retry logic for polling`.
+- **PRs** use `.github/pull_request_template.md` and name the Jira ticket. The title becomes the
+  changelog line, so write it for merchants.
+- **Access control**: `public` for merchant API, and never the `internal` keyword. API that crosses
+  module boundaries is `@_spi(PrimerInternal) public` (rule A2).
 - Prefer the shortest, clearest code; omit unneeded keywords.
-- **Localization**: add or change strings with the `translate` skill (plugin `primer-core` from the
-  primer-claude marketplace). A new or changed string ships translated into every language of its
-  catalog in the same PR. The repo is the source of truth for translations.
+- **Localization**: add, change or fix strings with the `translate` skill (plugin `primer-core` from the
+  primer-claude marketplace). The repo is the source of truth for translations. Strings:
+  `Modules/PrimerResources/Sources/PrimerResources/Resources/Localizable/{LANG}.lproj/Localizable.strings`
+
+## Rules
+
+The rules are one line each, with an ID, in `.claude/rules/`. Claude Code loads `core.md` and `git.md`
+in every session, and each other file when it reads a file that matches:
+
+| Rule file | IDs | Loads for |
+| --- | --- | --- |
+| `.claude/rules/core.md` | C | every session |
+| `.claude/rules/git.md` | G | every session |
+| `.claude/rules/swift.md` | S | Swift under `Sources/`, `Modules/`, `Tests/`, `Debug App/` |
+| `.claude/rules/architecture.md` | A | Swift under `Sources/` and `Modules/`, `Package*.swift`, podspecs |
+| `.claude/rules/testing.md` | T | `Tests/`, `Modules/*/Tests/`, `Debug App/Tests/` |
+| `.claude/rules/localization.md` | L | `.strings` files |
+| `.claude/rules/rule-authoring.md` | W | `.claude/`, `Docs/Conventions/`, `CLAUDE.md` |
+
+A rule file loads when you read a matching file, not when you read a diff. When you review a change,
+open the changed files first. A rule file can end with a Preferences section: conventions from code
+review that need judgment. Follow them when you write or change code. Reasons and examples are in
+`Docs/Conventions/`.
+
+## CheckoutComponents
+
+CheckoutComponents is not on `master`. It is a SwiftUI checkout framework (iOS 15+) that lives on the
+`bn/feature/checkout-components` branch, with its own `CLAUDE.md` files and two more rule files. Check out
+that branch to work on it.
 
 ## Where to find more
 
-`README.md`, `Contributing.md`, the PR template in `.github/`, and the `Makefile`.
-Per-module details live alongside each module under `Modules/`.
-
-## CheckoutComponents (not yet on `master`)
-
-**CheckoutComponents is not merged into `master` yet.** It lives on the
-`bn/feature/checkout-components` branch and targets **iOS 15+**. When working on it, check
-out that branch — its own `CLAUDE.md` files are the source of truth:
-
-- `CLAUDE.md` (root, on that branch) — adds CheckoutComponents build/test/localization notes
-- `Sources/PrimerSDK/Classes/CheckoutComponents/CLAUDE.md` — full CheckoutComponents guide
-- `.claude/rules/*` (on that branch) — architecture, testing, accessibility, coding-style,
-  checkout-components, localization rules
-
-Summary of what CheckoutComponents is, for context:
-
-- A modern, **slot-based SwiftUI** payment checkout framework with exact **Android API parity**,
-  using async/await and composable views with `@ViewBuilder` section slots.
-- **Entry points**: `PrimerCheckout` (managed SwiftUI modal), `PrimerCheckoutSession` +
-  `.primerCheckoutSession(_:onCompletion:)` (composable/inline), `PrimerCheckoutPresenter` (UIKit).
-- **Composable views**: `PrimerCardForm`, `PrimerPaymentMethods`, `PrimerVaultedPaymentMethods` —
-  each exposes `@ViewBuilder` slots and resolves its session from the environment.
-- **Observable sessions** (`PrimerCardFormSession`, `PrimerSelectionSession`) bridge internal
-  scope `AsyncStream<State>` into `@Published` state; **`*Defaults`** namespaces provide default
-  slot bodies and per-field building blocks for recomposition. Scope protocols are **internal**.
-- **Internals**: custom actor-based DI container, Clean Architecture layers
-  (Domain/Data/Presentation/Core/Navigation), state-driven navigation over `AsyncStream`,
-  a rules-based validation system, and a `PrimerCheckoutTheme` design-token system (no per-field
-  styling structs).
-
-Until the merge lands, the branch files above are authoritative; this section is a pointer/summary.
+`README.md`, `Contributing.md`, the PR template in `.github/`, the `Makefile` and `Docs/Conventions/`.
 
 ---
 
