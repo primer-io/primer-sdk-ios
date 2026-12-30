@@ -35,6 +35,8 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
       doneButtonTarget: context.coordinator,
       doneButtonAction: #selector(Coordinator.doneButtonTapped)
     )
+    textField.keepsLeftToRight = true
+    textField.textAlignment = context.environment.layoutDirection == .rightToLeft ? .right : .left
 
     context.coordinator.repainter.markApplied(tokens)
 
