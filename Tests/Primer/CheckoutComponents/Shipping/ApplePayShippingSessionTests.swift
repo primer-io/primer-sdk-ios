@@ -160,6 +160,24 @@ final class ApplePayShippingSessionTests: XCTestCase {
         XCTAssertThrowsError(try sut.requireVerifiedCommit(selectedOptionId: "standard"))
     }
 
+    func test_addressChange_answeredAfterTheAttemptEnded_commitsNothing() async {
+        let commits = Box(0)
+        let sut = makeSession(
+            onAddressChange: { _ in [Self.standard] },
+            onOptionChange: { _ in commits.value += 1 },
+            shipping: shipping(methodId: "standard", amount: 500)
+        )
+        sut.finish()
+
+        do {
+            try await sut.handleShippingAddressChange(address)
+            XCTFail("Expected the ended attempt to stop before the commit")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(commits.value, 0)
+    }
+
     // MARK: - Option change
 
     func test_optionChange_commitsTheSelectedOptionAndMovesItToTheFront() async throws {
