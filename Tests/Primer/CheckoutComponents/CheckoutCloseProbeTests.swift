@@ -5,6 +5,7 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @testable import PrimerSDK
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -33,10 +34,29 @@ final class CheckoutCloseProbeTests: XCTestCase {
         XCTAssertEqual(closes, 1)
     }
 
+    /// A real stack, because it shows the pop only by letting the screen go. The app keeps the screen here.
+    func test_aScreenPoppedButKeptByTheApp_reportsTheClose() async {
+        let screen = UIHostingController(rootView: Color.clear.background(CheckoutCloseProbe { self.closes += 1 }))
+        let navigation = UINavigationController()
+        navigation.viewControllers = [UIViewController(), screen]
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigation
+        window.isHidden = false
+        try? await Task.sleep(nanoseconds: 300_000_000)
+
+        navigation.popViewController(animated: false)
+        try? await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(closes, 1)
+        XCTAssertNil(screen.parent)
+        window.isHidden = true
+    }
+
     func test_aTabSwitchOrAScreenPushedOver_isNotAClose() {
         let probe = probe(in: FakeContainer())
 
         probe.viewWillDisappear(true)
+        probe.viewDidDisappear(true)
 
         XCTAssertEqual(closes, 0)
     }
