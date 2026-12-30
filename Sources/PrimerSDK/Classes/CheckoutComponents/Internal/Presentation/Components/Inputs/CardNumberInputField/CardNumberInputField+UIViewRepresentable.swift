@@ -345,42 +345,13 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
     }
 
     private func validateCardNumberWhileTyping(_ number: String) {
-      if number.count < 13 {
-        isValid = false
-        errorMessage = nil
-        scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
-        return
-      }
-
       let network = CardNetwork(cardNumber: number)
-      if network != .unknown, let validation = network.validation,
-        validation.lengths.contains(number.count) {
-        let validationResult = validate(number)
-        if validationResult.isValid {
-          isValid = true
-          errorMessage = nil
-          scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: true)
-        } else {
-          isValid = false
-          errorMessage = nil
-          scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
-        }
-      } else if number.count >= 16 {
-        let validationResult = validate(number)
-        if validationResult.isValid {
-          isValid = true
-          errorMessage = nil
-          scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: true)
-        } else {
-          isValid = false
-          errorMessage = nil
-          scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
-        }
-      } else {
-        isValid = false
-        errorMessage = nil
-        scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: false)
-      }
+      let hasNetworkLength = network != .unknown && network.validation?.lengths.contains(number.count) == true
+      let isComplete = number.count >= 16 || number.count >= 13 && hasNetworkLength
+      let isNumberValid = isComplete && validate(number).isValid
+      isValid = isNumberValid
+      errorMessage = nil
+      scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: isNumberValid)
     }
 
     private func validateCardNumberFully(_ number: String) {

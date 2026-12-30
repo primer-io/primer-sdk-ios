@@ -396,10 +396,11 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     let previousBin = rawCardData.cardNumber.prefix(8)
     rawCardData.cardNumber = sanitizedCardNumber
 
-    // Below the BIN length, or once the BIN changes (a paste), the old networks no longer describe the number.
+    // A new BIN (a paste) takes its leading digits' network, so paying before the lookup answers still sends one.
     if sanitizedCardNumber.count < 8 || !sanitizedCardNumber.hasPrefix(previousBin), !lastDetectedNetworks.isEmpty {
-      lastDetectedNetworks = []
-      networkDetectionContinuation.yield([])
+      let network = CardNetwork(cardNumber: sanitizedCardNumber)
+      lastDetectedNetworks = sanitizedCardNumber.count < 8 || network == .unknown ? [] : [network]
+      networkDetectionContinuation.yield(lastDetectedNetworks)
     }
 
     rawDataManager?.rawData = rawCardData
