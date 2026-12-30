@@ -80,7 +80,7 @@ private struct NoopAnalyticsStorage: AnalyticsStorage {
     func deleteAnalyticsFile() {}
 }
 
-private final class NoopAnalyticsClient:PrimerAPIClientAnalyticsProtocol {
+private final class NoopAnalyticsClient: PrimerAPIClientAnalyticsProtocol {
     func sendAnalyticsEvents(clientToken: DecodedJWTToken?, url: URL, body: [Analytics.Event]?, completion: @escaping ResponseHandler) {
         completion(.success(.init(id: nil, result: nil)))
     }
