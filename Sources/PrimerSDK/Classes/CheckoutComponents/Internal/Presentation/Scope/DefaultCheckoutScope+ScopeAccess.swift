@@ -18,7 +18,7 @@ extension DefaultCheckoutScope {
   }
 
   /// Prefers the active payment method, because several cached scopes can share one class.
-  func getPaymentMethodScope<T: PrimerPaymentMethodScope>(_ scopeType: T.Type) -> T? {
+  func getPaymentMethodScope<T: PrimerPaymentMethodScope>(_: T.Type) -> T? {
     if let active = currentPaymentMethodScope as? T { return active }
     return paymentMethodScopeCache.values.first { $0 is T } as? T
   }
