@@ -683,6 +683,93 @@ final class CardValidationServiceTests: XCTestCase {
         XCTAssertNil(sut.cachedMetadata(forCardNumber: TestConstants.fullCardNumber))
     }
 
+    // MARK: - Concurrency
+
+    func test_validateCardNetworks_cachedBINFromManyThreadsAtOnce_reportsEveryCall() async {
+        // Given
+        let bin = String(TestConstants.fullCardNumber.prefix(maxBinLength))
+        let cardNumbers = [bin + "11111111", bin + "22222222"]
+        configureMockAPIClient(bin: bin, networks: ["VISA", "MASTERCARD"])
+        let debouncer = Debouncer(delay: 60)
+        let sut = DefaultCardValidationService(rawDataManager: rawDataManager, apiClient: apiClient, debouncer: debouncer)
+        self.sut = sut
+        _ = await sut.remoteMetadata(forCardNumber: cardNumbers[0])
+        sut.validateCardNetworks(withCardNumber: cardNumbers[0])
+        debouncer.cancel()
+        let lock = NSLock()
+        var metadataCount = 0
+        delegate.onMetadataForCardValidationState = { _, _, _ in
+            lock.withLock { metadataCount += 1 }
+        }
+
+        // When
+        DispatchQueue.concurrentPerform(iterations: 1000) {
+            sut.validateCardNetworks(withCardNumber: cardNumbers[$0 % 2])
+        }
+
+        // Then
+        XCTAssertEqual(metadataCount, 1000)
+    }
+
+    func test_validateCardNetworks_newBINsFromManyThreadsAtOnce_looksUpOneOfThem() {
+        // Given
+        let cardNumbers = (0 ..< 1000).map { String(format: "4%07d11111111", $0) }
+        let sut = DefaultCardValidationService(rawDataManager: rawDataManager, apiClient: apiClient, debouncer: Debouncer(delay: 0.05))
+        self.sut = sut
+        apiClient.error = PrimerError.unknown()
+        let fallback = expectation(description: "Local fallback after the lookup")
+        delegate.onMetadataForCardValidationState = { _, metadata, _ in
+            if metadata.source == .localFallback { fallback.fulfill() }
+        }
+
+        // When
+        DispatchQueue.concurrentPerform(iterations: cardNumbers.count) {
+            sut.validateCardNetworks(withCardNumber: cardNumbers[$0])
+        }
+
+        // Then
+        wait(for: [fallback], timeout: TestConstants.standardTimeout)
+        XCTAssertEqual(apiClient.fetchBinDataRequests.count, 1)
+        XCTAssertTrue(cardNumbers.contains { $0.hasPrefix(apiClient.fetchBinDataRequests.first ?? "-") })
+    }
+
+    func test_validateCardNetworks_newBINAfterTwoOverlappingLookups_cancelsTheSecond() {
+        // Given
+        let (first, second, third) = ("41111111", "51111111", "37111111")
+        [first, second, third].forEach { configureMockAPIClient(bin: $0, networks: ["VISA"]) }
+        // Only a cancel ends the first two lookups
+        apiClient.fetchBinDataDelay = 60
+        sut = DefaultCardValidationService(rawDataManager: rawDataManager, apiClient: apiClient, debouncer: Debouncer(delay: 0))
+        let firstSent = expectation(description: "First lookup sent")
+        let secondSent = expectation(description: "Second lookup sent")
+        let firstCancelled = expectation(description: "First lookup cancelled")
+        let secondCancelled = expectation(description: "Second lookup cancelled")
+        let thirdAnswered = expectation(description: "Third lookup answered")
+        apiClient.onFetchBinData = {
+            if $0 == first { firstSent.fulfill() }
+            if $0 == second { secondSent.fulfill() }
+        }
+        delegate.onMetadataForCardValidationState = { _, metadata, state in
+            switch (state.cardNumber, metadata.source) {
+            case (first, .localFallback): firstCancelled.fulfill()
+            case (second, .localFallback): secondCancelled.fulfill()
+            case (third, .remote): thirdAnswered.fulfill()
+            default: XCTFail("Unexpected \(metadata.source) metadata for \(state.cardNumber)")
+            }
+        }
+
+        // When
+        sut.validateCardNetworks(withCardNumber: first)
+        wait(for: [firstSent], timeout: TestConstants.shortTimeout)
+        sut.validateCardNetworks(withCardNumber: second)
+        wait(for: [secondSent, firstCancelled], timeout: TestConstants.shortTimeout)
+        apiClient.fetchBinDataDelay = 0
+        sut.validateCardNetworks(withCardNumber: third)
+
+        // Then
+        wait(for: [secondCancelled, thirdAnswered], timeout: TestConstants.shortTimeout)
+    }
+
     // MARK: - Helper Methods
 
     private func createCardValidationService(

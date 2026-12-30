@@ -66,4 +66,21 @@ class DebouncerTests: XCTestCase {
             XCTAssertEqual(executedActions, ["First"], "Debouncer did not execute the action after the specified delay")
         }
     }
+
+    func test_debounce_fromManyThreadsAtOnce_runsExactlyOneAction() {
+        // Given
+        let debouncer = Debouncer(delay: 0.1)
+        var runs = 0
+
+        // When
+        DispatchQueue.concurrentPerform(iterations: 1000) { _ in
+            debouncer.debounce { runs += 1 }
+        }
+
+        // Then
+        let windowPassed = expectation(description: "Debounce window passed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { windowPassed.fulfill() }
+        wait(for: [windowPassed], timeout: 1)
+        XCTAssertEqual(runs, 1)
+    }
 }
