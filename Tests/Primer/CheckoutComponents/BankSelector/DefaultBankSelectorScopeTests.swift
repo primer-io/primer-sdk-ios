@@ -147,6 +147,33 @@ final class DefaultBankSelectorScopeTests: XCTestCase {
         XCTAssertEqual(checkoutScope.currentState, checkoutState)
     }
 
+    func test_start_reopenedAfterACloseDuringTheFetch_keepsTheBanksWhenTheOldFetchFails() async throws {
+        // Given
+        try await openDotPay()
+        var oldFetch: CheckedContinuation<Void, Never>?
+        repository.onFetchBanks = { await withCheckedContinuation { oldFetch = $0 } }
+        sut.start()
+        try await withTimeout(2.0) { while oldFetch == nil { await Task.yield() } }
+
+        // When
+        sut.cancel()
+        sut.prepareForReentry()
+        checkoutScope.updateNavigationState(.paymentMethod(dotPay))
+        repository.onFetchBanks = nil
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+        repository.fetchBanksResult = .failure(PrimerError.unknown(message: "offline"))
+        oldFetch?.resume()
+        // why: asserting that the old failure changes nothing, so give it time to land
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        // Then
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.status, .bankSelection)
+        XCTAssertEqual(state.banks, MockBankSelectorRepository.banks)
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(dotPay))
+    }
+
     func test_closingTheBankPage_isNoFailure() async throws {
         interactor.errorToThrow = PrimerError.cancelled(paymentMethodType: dotPay)
 

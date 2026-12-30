@@ -43,6 +43,7 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
 
     @Published private var internalState = PrimerBankSelectorState()
 
+    private var loadTask: Task<Void, Never>?
     private var paymentTask: Task<Void, Never>?
     private var hasStarted = false
 
@@ -67,10 +68,9 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
     func start() {
         guard !hasStarted, paymentTask == nil else { return }
         hasStarted = true
-        paymentTask = Task { [self] in
-            await loadBanks()
-            paymentTask = nil
-        }
+        // The request itself cannot be stopped, so an older one must neither block this one nor change what it shows.
+        loadTask?.cancel()
+        loadTask = Task { [self] in await loadBanks() }
     }
 
     func prepareForReentry() {
@@ -102,6 +102,7 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
 
     func checkoutDidClose() {
         // The run stops before its next step; the repository closes the bank page, which a cancelled task cannot.
+        loadTask?.cancel()
         paymentTask?.cancel()
         redirectRepository?.cancelPolling(paymentMethodType: paymentMethodType)
     }
@@ -116,11 +117,15 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
         internalState = PrimerBankSelectorState(status: .loading)
 
         do {
-            internalState.banks = try await repository.fetchBanks(paymentMethodType: paymentMethodType)
+            let banks = try await repository.fetchBanks(paymentMethodType: paymentMethodType)
+            guard !Task.isCancelled else { return }
+            internalState.banks = banks
             internalState.status = .bankSelection
         } catch {
-            // A late failure must not cover another payment; a swiped modal cancels the task but keeps the navigation.
-            guard !Task.isCancelled, checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
+            // A swiped modal cancels the task but keeps the navigation.
+            guard !Task.isCancelled else { return }
+            // The shopper left, so the failure must not cover what runs now, which may be another payment.
+            guard checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
                 hasStarted = false
                 return
             }
