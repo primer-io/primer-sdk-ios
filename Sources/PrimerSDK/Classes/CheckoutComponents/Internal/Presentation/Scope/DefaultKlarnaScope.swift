@@ -97,8 +97,9 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
 
   var activeRun: Task<Void, Never>? { onlyCategoryRun }
 
-  // A dropped decision ends the Klarna run without a log, so there is nothing to mark.
-  func closeDropsDecision() {}
+  func closeDropsDecision() {
+    // A dropped decision ends the Klarna run without a log, so there is nothing to mark.
+  }
 
   func restartDroppedRun() {
     start()
