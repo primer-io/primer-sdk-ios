@@ -267,7 +267,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     guard let checkoutScope else { return }
 
     // A merchant's own pay button need not disable itself, so guard against a double tap here.
-    guard !internalState.isVaultPaymentLoading, checkoutScope?.isPaymentInProgress != true else {
+    guard !internalState.isVaultPaymentLoading, !checkoutScope.isPaymentInProgress else {
       return logger.warn(message: "[Vault] A payment is already in flight, ignoring the repeat submit")
     }
 
