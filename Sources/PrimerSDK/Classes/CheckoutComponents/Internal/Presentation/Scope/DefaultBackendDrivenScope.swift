@@ -170,6 +170,8 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         case let .failed(error):
             if case .cancelled = error as? PrimerError {
                 guard !isStopped else { return }
+                // Refused for a running payment: returning to the list would take that one off the screen.
+                if checkoutScope.isPaymentInProgress { return prepareForReentry() }
                 // A swipe can still be dragged back, so only a finished close ends the checkout; the next start asks again.
                 if checkoutScope.takeDecisionDroppedByClose(of: paymentMethodType) { return prepareForReentry() }
                 return returnToSelection()

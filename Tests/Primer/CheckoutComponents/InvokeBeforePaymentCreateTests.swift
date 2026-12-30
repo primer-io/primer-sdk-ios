@@ -325,6 +325,49 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
     }
 
+    // MARK: - Another payment in progress
+
+    func test_invokeBeforePaymentCreate_whileAPaymentProcesses_throwsCancellationError() async throws {
+        // Given
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        scope.updateNavigationState(.processing)
+
+        // When
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYPAL") }
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
+
+    func test_invokeBeforePaymentCreate_paymentStartsWhileTheMerchantDecides_throwsCancellationError() async throws {
+        // Given
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYPAL") }
+        try await waitUntil { decide != nil }
+
+        // When
+        scope.isCompletingPayment = true
+        decide?(.continuePaymentCreation(withIdempotencyKey: "late-key"))
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
+    // ACH marks its own payment as completing on the mandate tap, before it asks.
+    func test_invokeBeforePaymentCreate_forAchMarkedAsCompleting_continues() async throws {
+        // Given
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        scope.isCompletingPayment = true
+
+        // When / Then — should not throw
+        try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+    }
+
     // MARK: - Helper
 
     private func createScope(navigator: CheckoutNavigator? = nil) -> DefaultCheckoutScope {
