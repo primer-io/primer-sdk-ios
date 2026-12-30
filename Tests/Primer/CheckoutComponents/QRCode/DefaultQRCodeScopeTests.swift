@@ -290,6 +290,25 @@ final class DefaultQRCodeScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.cancelPollingCallCount, 2)
     }
 
+    func test_start_afterAPaymentRefusedForARunningOne_startsAgain() async throws {
+        mockInteractor.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
+        mockInteractor.pollAndCompleteResult = .success(QRCodeTestData.successPaymentResult)
+        let interactor = mockInteractor!
+        let checkout = try await ContainerTestHelpers.createSettledCheckoutScope()
+        let sut = createScope(checkoutScope: checkout)
+        checkout.updateNavigationState(.processing)
+        sut.start()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(interactor.startPaymentCallCount, 0)
+
+        checkout.updateNavigationState(.paymentMethodSelection)
+        sut.start()
+
+        try await withTimeout(2.0) {
+            while interactor.startPaymentCallCount < 1 { await Task.yield() }
+        }
+    }
+
     // MARK: - Leaving stops the payment, as the Drop-in does when its QR screen goes away
 
     func test_close_whileThePaymentIsCreated_showsNoCodeAndDoesNotPoll() async throws {

@@ -129,6 +129,8 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
       do {
         try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
       } catch is CancellationError {
+        // A refused run never paid, so picking the method again must start it.
+        hasStarted = false
         return
       }
       // A stopped run creates no payment, shows no code and reports nothing, because the shopper left it.
