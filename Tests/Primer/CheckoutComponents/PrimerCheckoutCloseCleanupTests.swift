@@ -264,6 +264,9 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     // Then
     XCTAssertTrue(CheckoutSDKInitializer.latestScope === payingScope, "A second checkout started next to a payment")
     XCTAssertNotEqual(payingScope.currentState, .dismissed)
+    // A retry after a decline still pays, so this must not throw.
+    payingScope.isCompletingPayment = false
+    try await payingScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue)
   }
 
   // MARK: - Closed while it still loads

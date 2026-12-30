@@ -132,19 +132,19 @@ public final class PrimerCheckoutSession: ObservableObject {
       if checkoutScope === running, !hasCompleted {
         if !mustSetUpAgain { return await observeCheckoutState(running) }
         // Failed while the host was hidden, so nobody heard of it yet.
-        if case let .failure(error, _) = running.currentState, error.diagnosticsId != lastFailureId {
-          onCompletion?(running.currentState)
-        }
+        if case .failure = running.currentState { _ = receive(running.currentState, from: running) }
         endToSetUpAgain()
       }
     }
-    // Kept when the wait is cancelled, so the next start waits again; `cancel()` or another start clears it.
+    // Kept when the wait or the setup after it is cancelled, so the next start waits again; `cancel()` clears it.
     if let endedInitializer {
       guard await endedInitializer.waitForClientToken(), self.endedInitializer === endedInitializer else { return }
     }
     guard case .initializing = phase, !Task.isCancelled else { return }
     // An unfinished start still holds its initializer; it ends here.
+    let ended = endedInitializer
     cancel()
+    endedInitializer = ended
 
     await LoggingSessionContext.shared.initialize(clientToken: clientToken, integrationType: .swiftUI)
     let initializer = CheckoutSDKInitializer(
@@ -162,6 +162,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     do {
       let scope = try await initializer.initialize().checkoutScope
       guard isCurrent(initializer) else { return await discard(initializer, scope: scope) }
+      endedInitializer = nil
       await observeCheckoutState(scope)
     } catch {
       guard isCurrent(initializer) else { return await discard(initializer) }

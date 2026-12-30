@@ -152,6 +152,13 @@ final class CheckoutSDKInitializer {
     return Task { await clearInstalledContainer() }
   }
 
+  /// Puts back what `cleanup()` cleared, for a checkout shown again while its payment still runs. Another checkout's stays.
+  func restoreSetup() async {
+    guard let installedContainer, await DIContainer.current == nil else { return }
+    await DIContainer.setContainer(installedContainer)
+    if PrimerInternal.shared.checkoutSessionId == nil { PrimerInternal.shared.checkoutSessionId = checkoutSessionId }
+  }
+
   /// Clears the DI container only while it is the one `initialize()` installed, never another checkout's.
   private func clearInstalledContainer() async {
     guard let installedContainer else { return }

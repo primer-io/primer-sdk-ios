@@ -230,7 +230,7 @@ struct InternalCheckout: View, LogReporter {
     .applyAppearanceMode(settings.uiOptions.appearanceMode)
     .environment(\.layoutDirection, RTLSupport.layoutDirection)
     .task {
-      startOverAfterClose()
+      await startOverAfterClose()
       await LoggingSessionContext.shared.recordInitStartTime()
       await LoggingSessionContext.shared.initialize(
         clientToken: clientToken, integrationType: integrationType)
@@ -295,10 +295,14 @@ struct InternalCheckout: View, LogReporter {
   }
 
   /// An app can present the same view again after a close, which starts a new checkout. A tab switch is no close.
-  private func startOverAfterClose() {
+  private func startOverAfterClose() async {
     guard outcomeRelay.isClosed else { return }
     // The payment the close did not stop still runs, so its screen stays until it ends.
-    if checkoutScope?.outlivesClose == true { return outcomeRelay.isClosed = false }
+    if checkoutScope?.outlivesClose == true {
+      outcomeRelay.isClosed = false
+      await activeInitializer?.restoreSetup()
+      return
+    }
     checkoutScope?.end(reportsDismissal: false)
     checkoutScope = nil
     outcomeRelay = CheckoutOutcomeRelay()

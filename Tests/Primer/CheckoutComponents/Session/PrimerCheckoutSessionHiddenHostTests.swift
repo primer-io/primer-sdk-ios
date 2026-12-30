@@ -320,6 +320,27 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     }
   }
 
+  func test_start_leftWhileItSetsItselfUpAgain_waitsForTheOtherCheckoutsPaymentNextTime() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
+    let module = FailingSetupConfigurationModule()
+    sut.configurationModule = module
+    var left: Task<Void, Never>?
+    module.onSetup = { left?.cancel() }
+    left = Task { await sut.start() }
+    try await withTimeout(2.0) { await left?.value }
+    module.onSetup = nil
+
+    // The other checkout is shown again, sets itself up and pays.
+    await DIContainer.setContainer(otherContainer)
+    CheckoutSDKInitializer.latestScope = otherScope
+    otherScope.startProcessing(payingWith: MockPaymentMethodScope())
+
+    try await assertSetsUp(sut, onlyAfterTheOtherCheckoutOn: otherContainer) {
+      otherScope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    }
+  }
+
   func test_cancel_whileTheSessionWaitsForAnotherCheckout_setsNothingUp() async throws {
     let sut = try await makeHiddenSession()
     let (otherScope, otherContainer) = try await openAnotherCheckout()
@@ -498,6 +519,8 @@ private final class FailingSetupConfigurationModule: PrimerAPIConfigurationModul
   static var decodedJWTToken: DecodedJWTToken?
   static var apiConfiguration: PrimerAPIConfiguration?
 
+  var onSetup: (() -> Void)?
+
   static func resetSession() {}
 
   func setupSession(
@@ -506,6 +529,7 @@ private final class FailingSetupConfigurationModule: PrimerAPIConfigurationModul
     requestClientTokenValidation _: Bool,
     requestVaultedPaymentMethods _: Bool
   ) async throws {
+    onSetup?()
     throw PrimerError.unknown(message: "setup failed")
   }
 
