@@ -70,7 +70,40 @@ final class CheckoutSDKInitializerAnalyticsProviderTests: XCTestCase {
         super.tearDown()
         PrimerInternal.shared.checkoutSessionId = nil
         PrimerInternal.shared.sdkIntegrationType = nil
+        PrimerInternal.shared.sdkIntegrationProduct = nil
         PrimerInternal.shared.intent = nil
+    }
+
+    func test_cleanup_endsTheLegacyCheckoutSession() async throws {
+        let initializer = CheckoutSDKInitializer(
+            clientToken: tokenWithIds,
+            primerSettings: PrimerSettings(),
+            navigator: CheckoutNavigator(),
+            presentationContext: .fromPaymentSelection,
+            configurationModule: StubConfigurationModule()
+        )
+        _ = try await initializer.initialize()
+        XCTAssertTrue(Primer.shared.checkoutSessionIsActive())
+
+        initializer.cleanup()
+
+        XCTAssertFalse(Primer.shared.checkoutSessionIsActive())
+    }
+
+    func test_cleanup_keepsALegacyCheckoutSessionAnotherCheckoutSet() async throws {
+        let initializer = CheckoutSDKInitializer(
+            clientToken: tokenWithIds,
+            primerSettings: PrimerSettings(),
+            navigator: CheckoutNavigator(),
+            presentationContext: .fromPaymentSelection,
+            configurationModule: StubConfigurationModule()
+        )
+        _ = try await initializer.initialize()
+        PrimerInternal.shared.checkoutSessionId = "another-checkout"
+
+        initializer.cleanup()
+
+        XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "another-checkout")
     }
 
     func test_initialize_withValidToken_invokesAnalyticsConfigProvider() async throws {

@@ -321,6 +321,12 @@ final class PrimerInternal: LogReporter {
         }
     }
 
+    /// Checkout Components keeps its sheet open after a failed 3DS or redirect step, to show its own error screen.
+    func dismissUnlessCheckoutComponents() {
+        guard sdkIntegrationProduct != .checkoutComponents else { return }
+        dismiss()
+    }
+
     func checkoutSessionIsActive() -> Bool {
         checkoutSessionId != nil
     }

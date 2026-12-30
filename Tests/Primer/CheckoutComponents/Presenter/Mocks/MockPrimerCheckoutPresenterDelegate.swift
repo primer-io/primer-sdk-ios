@@ -20,6 +20,7 @@ final class MockPrimerCheckoutPresenterDelegate: PrimerCheckoutPresenterDelegate
     private(set) var capturedCheckoutData: PrimerCheckoutData?
 
     private(set) var didDismissCallCount = 0
+    private(set) var sessionWasActiveOnDismiss: Bool?
 
     func primerCheckoutPresenterDidCompleteWithSuccess(_ result: PaymentResult) {
         didCompleteWithSuccessCallCount += 1
@@ -34,6 +35,7 @@ final class MockPrimerCheckoutPresenterDelegate: PrimerCheckoutPresenterDelegate
 
     func primerCheckoutPresenterDidDismiss() {
         didDismissCallCount += 1
+        sessionWasActiveOnDismiss = Primer.shared.checkoutSessionIsActive()
     }
 
     func reset() {
@@ -42,5 +44,6 @@ final class MockPrimerCheckoutPresenterDelegate: PrimerCheckoutPresenterDelegate
         didFailWithErrorCallCount = 0
         capturedError = nil
         didDismissCallCount = 0
+        sessionWasActiveOnDismiss = nil
     }
 }

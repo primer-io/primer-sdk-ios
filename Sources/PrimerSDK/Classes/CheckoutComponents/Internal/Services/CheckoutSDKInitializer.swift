@@ -26,6 +26,8 @@ final class CheckoutSDKInitializer {
   private let configurationModule:
     (PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding)
   private var analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
+  /// The legacy session id this checkout set, so cleanup ends only its own.
+  private var checkoutSessionId: String?
 
   // MARK: - Initialization
 
@@ -96,6 +98,9 @@ final class CheckoutSDKInitializer {
 
   /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it.
   func cleanup(keepingClientToken: Bool = false) {
+    // Ends the session Primer.shared.checkoutSessionIsActive() reports, as Drop-in dismiss and Headless cleanUp() do,
+    // unless another checkout started its own since.
+    if PrimerInternal.shared.checkoutSessionId == checkoutSessionId { PrimerInternal.shared.checkoutSessionId = nil }
     // Only this checkout's token goes, so a checkout started since keeps its own.
     if !keepingClientToken, AppState.current.clientToken == clientToken {
       PrimerAPIConfigurationModule.resetSession()
@@ -109,7 +114,8 @@ final class CheckoutSDKInitializer {
     PrimerInternal.shared.sdkIntegrationType = .checkoutComponents
     PrimerInternal.shared.sdkIntegrationProduct = .checkoutComponents
     PrimerInternal.shared.intent = .checkout
-    PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+    checkoutSessionId = UUID().uuidString
+    PrimerInternal.shared.checkoutSessionId = checkoutSessionId
   }
 
   private func initializeAPIConfiguration() async throws {

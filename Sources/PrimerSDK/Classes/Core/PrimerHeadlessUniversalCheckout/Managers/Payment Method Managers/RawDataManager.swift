@@ -601,7 +601,7 @@ extension PrimerHeadlessUniversalCheckout {
                 }
 
                 pollingModule = nil
-                PrimerInternal.shared.dismiss()
+                PrimerInternal.shared.dismissUnlessCheckoutComponents()
                 throw error
             }
         }
@@ -641,7 +641,7 @@ extension PrimerHeadlessUniversalCheckout {
                     }
 
                     pollingModule = nil
-                    PrimerInternal.shared.dismiss()
+                    PrimerInternal.shared.dismissUnlessCheckoutComponents()
                     throw error
                 }
             } else {
@@ -649,7 +649,7 @@ extension PrimerHeadlessUniversalCheckout {
                     let pollingModule: PollingModule? = PollingModule(url: statusUrl)
                     return try await pollingModule?.start()
                 } catch {
-                    PrimerInternal.shared.dismiss()
+                    PrimerInternal.shared.dismissUnlessCheckoutComponents()
                     throw error
                 }
             }
