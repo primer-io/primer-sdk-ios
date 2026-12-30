@@ -13,18 +13,19 @@ struct HTTPRequestResolver: StepResolver, LogReporter {
 
     private let requestFactory: NetworkRequestFactory
     private let dispatcher: any RequestDispatcher
+    private let session: BackendDrivenSession
     private let primerHosts: () -> [String]
 
     init(
         requestFactory: NetworkRequestFactory = DefaultNetworkRequestFactory(),
         dispatcher: any RequestDispatcher = DefaultRequestDispatcher(),
-        primerHosts: @escaping () -> [String] = {
-            [PrimerAPIConfiguration.current?.pciUrl, PrimerAPIConfiguration.current?.coreUrl].compactMap { $0 }
-        }
+        session: BackendDrivenSession = BackendDrivenSession(),
+        primerHosts: (() -> [String])? = nil
     ) {
         self.requestFactory = requestFactory
         self.dispatcher = dispatcher
-        self.primerHosts = primerHosts
+        self.session = session
+        self.primerHosts = primerHosts ?? { session.hosts }
     }
 
     func resolve(_ step: CodableValue) async throws -> StepResolutionResult {
@@ -40,7 +41,7 @@ struct HTTPRequestResolver: StepResolver, LogReporter {
             schemaHeaders: params.headers,
             body: params.body.flatMap { try? JSONEncoder().encode($0) },
             timeout: params.timeoutMs.map { TimeInterval($0) / 1000 },
-            primerHost: isPrimerHost(params.url)
+            primerHeaders: isPrimerHost(params.url) ? session.headers : nil
         )
 
         do {

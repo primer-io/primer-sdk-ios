@@ -50,7 +50,7 @@ final class BackendDrivenCheckoutFlow {
     private var flowStarted = false
     private var flowEnded = false
     private var isLeaving = false
-    private var hasRequestedPayment = false
+    private(set) var hasRequestedPayment = false
     private var runStartedAt = ProcessInfo.processInfo.systemUptime
     private var firstScreenAt: TimeInterval?
     private var setupId: String?
@@ -118,12 +118,13 @@ final class BackendDrivenCheckoutFlow {
         orchestrator.onSetupStarted = { [weak self] in self?.setupId = $0 }
         await logStarted()
         presenter = SDUIPresentingResolver(present: host.presentUI)
-        PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(), for: .httpRequest)
+        let session = BackendDrivenSession()
+        PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(session: session), for: .httpRequest)
         return Session(
             orchestrator: orchestrator,
             instructionProvider: makeInstructionProvider(config),
-            pciUrl: PrimerAPIConfigurationModule.apiConfiguration?.pciUrl,
-            coreUrl: PrimerAPIConfigurationModule.apiConfiguration?.coreUrl
+            pciUrl: session.configuration?.pciUrl,
+            coreUrl: session.configuration?.coreUrl
         )
     }
 

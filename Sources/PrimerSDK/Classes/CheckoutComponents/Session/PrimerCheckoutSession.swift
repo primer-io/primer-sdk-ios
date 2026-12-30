@@ -233,7 +233,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
     // A wait for the shopper's app is in progress, but does not outlive a close.
     guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.isPaymentInProgress,
-          !checkoutScope.outlivesClose, !checkoutScope.isAwaitingPaymentDecision else { return }
+          !checkoutScope.outlivesClose, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.hasBackendDrivenRun else { return }
     isRefreshing = true
     defer { isRefreshing = false }
 

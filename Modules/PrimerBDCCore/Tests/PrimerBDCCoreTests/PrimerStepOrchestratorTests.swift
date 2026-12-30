@@ -254,6 +254,16 @@ final class PrimerStepOrchestratorTests: XCTestCase {
 
     // MARK: - applyEvent
 
+    // The merchant can keep an old screen's view alive, whose event then arrives before the next run has its schema.
+    func testAnEventBeforeTheFlowStartedIsIgnored() async throws {
+        let engine = MockBDCEngine()
+        let sut = PrimerStepOrchestrator(engine: engine, context: stubContext)
+
+        try await sut.applyEvent(.object(["type": .string("click")]))
+
+        XCTAssertEqual(engine.handledEvents, [])
+    }
+
     func testApplyEventThreadsStateBetweenCalls() async throws {
         let engine = MockBDCEngine()
         let sut = try await startedSUT(engine: engine)

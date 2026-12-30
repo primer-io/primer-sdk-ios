@@ -115,6 +115,8 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     }
 
     func applyEvent(_ value: CodableValue) async throws {
+        // A screen from an earlier flow can still send an event before this flow has its schema.
+        guard let rawSchema else { return }
         let result = try await engine.handleEvent(value, context: context, schema: rawSchema, state: state)
         try await decodeStep(result, rawSchema: rawSchema)
     }

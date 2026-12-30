@@ -29,6 +29,23 @@ final class QRCodeRepositoryStopTests: XCTestCase {
         try await super.tearDown()
     }
 
+    // MARK: - Tokenization
+
+    // The tokenization request cannot be cancelled either, so a run stopped while it is out must not go on to pay.
+    func test_startPayment_stoppedWhileTheMethodIsTokenized_createsNoPayment() async {
+        let paymentService = HeldPaymentService(gate: nil)
+        let sut = makeRepository(configuration: RecordingConfigurationModule(), paymentService: paymentService) {
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+
+        let result = await Task { try await sut.startPayment(paymentMethodType: paymentMethodType) }.result
+
+        XCTAssertEqual(paymentService.createCount, 0)
+        guard case let .failure(error as PrimerError) = result, case .cancelled = error else {
+            return XCTFail("Expected the run to end cancelled, got \(result)")
+        }
+    }
+
     // MARK: - The required-action token
 
     // The payment request cannot be cancelled, so a run stopped while it is out still gets its answer.
@@ -93,7 +110,8 @@ final class QRCodeRepositoryStopTests: XCTestCase {
 
     private func makeRepository(
         configuration: PrimerAPIConfigurationModuleProtocol,
-        paymentService: CreateResumePaymentServiceProtocol
+        paymentService: CreateResumePaymentServiceProtocol,
+        onTokenize: @escaping () -> Void = {}
     ) -> QRCodeRepositoryImpl {
         SDKSessionHelper.setUp(withPaymentMethods: [
             PrimerPaymentMethod(
@@ -108,7 +126,10 @@ final class QRCodeRepositoryStopTests: XCTestCase {
             )
         ])
         let tokenization = MockTokenizationService()
-        tokenization.onTokenize = { _ in .success(Self.tokenData) }
+        tokenization.onTokenize = { _ in
+            onTokenize()
+            return .success(Self.tokenData)
+        }
         return QRCodeRepositoryImpl(
             tokenizationService: tokenization,
             createPaymentServiceFactory: { _ in paymentService },
@@ -134,14 +155,16 @@ final class QRCodeRepositoryStopTests: XCTestCase {
 /// Keeps the payment request out until the test lets it answer.
 @available(iOS 15.0, *)
 private final class HeldPaymentService: CreateResumePaymentServiceProtocol {
-    private let gate: NetworkSelectionGate
+    private let gate: NetworkSelectionGate?
+    private(set) var createCount = 0
 
-    init(gate: NetworkSelectionGate) {
+    init(gate: NetworkSelectionGate?) {
         self.gate = gate
     }
 
     func createPayment(paymentRequest _: Request.Body.Payment.Create) async throws -> Response.Body.Payment {
-        await gate.wait()
+        createCount += 1
+        await gate?.wait()
         return Response.Body.Payment(
             id: "pay_qr_held",
             paymentId: "pay_qr_held",

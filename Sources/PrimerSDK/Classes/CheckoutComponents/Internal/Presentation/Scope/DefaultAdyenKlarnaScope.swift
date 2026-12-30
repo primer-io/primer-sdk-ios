@@ -137,8 +137,21 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
     private func loadPaymentOptions() async {
         internalState.status = .loading
 
+        let result: Result<[AdyenKlarnaPaymentOption], Error>
         do {
-            let options = try await paymentOptions()
+            result = .success(try await paymentOptions())
+        } catch {
+            result = .failure(error)
+        }
+
+        // The shopper may have left while the options loaded; picking the method again fetches them anew.
+        guard case .paymentMethod(paymentMethodType, _)? = checkoutScope?.checkoutNavigator.checkoutCoordinator.currentRoute else {
+            hasStarted = false
+            return
+        }
+
+        do {
+            let options = try result.get()
 
             guard !options.isEmpty else {
                 let error = PrimerError.invalidValue(
@@ -154,11 +167,6 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
             internalState.paymentOptions = options
 
             if options.count == 1 {
-                // The shopper may have left while the options loaded; picking the method again fetches them anew.
-                guard case .paymentMethod(paymentMethodType, _)? = checkoutScope?.checkoutNavigator.checkoutCoordinator.currentRoute else {
-                    hasStarted = false
-                    return
-                }
                 internalState.selectedOption = options[0]
                 await performPayment()
             } else {

@@ -61,8 +61,10 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     private var hasStarted = false
     private var isStopped = false
     private var hasClosed = false
+    /// The shopper left the running flow before its pay request, so it only unwinds and reports nothing.
+    private var hasLeftRun = false
     private var schemaWaiter: CheckedContinuation<Void, Never>?
-    private var startedToken: String?
+    private(set) var startedToken: String?
 
     var activeRun: Task<Void, Never>? { flowTask }
 
@@ -105,15 +107,21 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     }
 
     func start(paymentInstrumentTokenId: String?) {
-        guard !hasStarted, flowTask == nil else { return }
+        guard !hasStarted, flowTask == nil || hasLeftRun else { return }
         hasStarted = true
         startedToken = paymentInstrumentTokenId
+        // The left run can still show its setup screen, and the new run waits for its own one to appear.
+        internalState = .loading
+        // A run the shopper left starts this one once it ended.
         run(paymentInstrumentTokenId: paymentInstrumentTokenId)
     }
 
     func prepareForReentry() {
         hasStarted = false
-        endRunWaitingForItsScreen()
+        guard let flowTask, flow?.hasRequestedPayment != true else { return endRunWaitingForItsScreen() }
+        hasLeftRun = true
+        flowTask.cancel()
+        resumeSchemaWaiter()
     }
 
     func closeDropsDecision() {
@@ -129,7 +137,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     }
 
     func cancel() {
-        guard let flowTask else { return returnToSelection() }
+        guard let flowTask, !hasLeftRun else { return returnToSelection() }
         Task {
             guard await flow?.leave() ?? true else { return }
             flowTask.cancel()
@@ -159,6 +167,9 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         flowTask = Task {
             await runFlow(paymentInstrumentTokenId: paymentInstrumentTokenId)
             flowTask = nil
+            guard hasLeftRun else { return }
+            hasLeftRun = false
+            if hasStarted, !hasClosed { run(paymentInstrumentTokenId: startedToken) }
         }
     }
 
@@ -174,8 +185,9 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
         let host = BackendDrivenCheckoutFlow.Host(
             willCreatePayment: { [paymentMethodType] in
+                // The pay request goes out even from a cancelled task, so a method left or closed before or during the gate stops here.
+                try Task.checkCancellation()
                 try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
-                // The pay request goes out even from a cancelled task, so a closed checkout stops here.
                 try Task.checkCancellation()
             },
             presentUI: { [weak self] in await self?.presentSchema() ?? false },
@@ -195,12 +207,17 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         case let .failed(error):
             if case .cancelled = error as? PrimerError {
                 guard !isStopped else { return }
+                // Refused for a running payment: returning to the list would take that one off the screen.
+                if checkoutScope.isPaymentInProgress { return prepareForReentry() }
                 // A swipe can still be dragged back, so only a finished close ends the checkout; the next start asks again.
-                if checkoutScope.takeDecisionDroppedByClose(of: paymentMethodType) { return prepareForReentry() }
+                let wasDroppedByClose = checkoutScope.takeDecisionDroppedByClose(of: paymentMethodType)
+                guard !hasLeftRun else { return }
+                if wasDroppedByClose { return hasStarted = false }
                 // The shopper may pay on another screen by now. After a close this change only tells the relay that nothing is owed.
-                guard isOnScreen || hasClosed && !checkoutScope.isPaymentInProgress else { return prepareForReentry() }
+                guard isOnScreen || hasClosed && !checkoutScope.isPaymentInProgress else { return hasStarted = false }
                 return returnToSelection()
             }
+            guard !hasLeftRun else { return }
             checkoutScope.handlePaymentError(
                 error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription),
                 keepsScreen: isScreenTaken
@@ -210,7 +227,7 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
 
     private func presentSchema() async -> Bool {
         // The shopper left, so no view will show this screen and the run would wait for it forever.
-        guard !hasClosed, isOnScreen else {
+        guard !hasClosed, !hasLeftRun, isOnScreen else {
             flowTask?.cancel()
             return true
         }
