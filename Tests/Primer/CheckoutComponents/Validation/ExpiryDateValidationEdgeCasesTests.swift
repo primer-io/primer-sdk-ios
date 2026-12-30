@@ -341,4 +341,16 @@ final class ExpiryDateValidationEdgeCasesTests: XCTestCase {
         // Then - Should trim whitespace and validate
         XCTAssertTrue(result.isValid)
     }
+
+    func test_validateExpiry_onNonGregorianCalendars_comparesWithGregorianDate() {
+        let current = TestData.ExpiryDates.currentMonth
+        let expired = TestData.ExpiryDates.expired
+
+        for identifier in [Calendar.Identifier.islamicUmmAlQura, .buddhist, .japanese] {
+            let sut = ExpiryDateRule(deviceCalendar: Calendar(identifier: identifier))
+
+            XCTAssertTrue(sut.validate(.init(month: current.month, year: current.year)).isValid, "\(identifier)")
+            XCTAssertFalse(sut.validate(.init(month: expired.month, year: expired.year)).isValid, "\(identifier)")
+        }
+    }
 }
