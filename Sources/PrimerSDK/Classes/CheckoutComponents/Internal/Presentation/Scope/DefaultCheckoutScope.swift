@@ -781,6 +781,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     try refusePaymentAfterOutcome(paymentMethodType)
     // Without a handler nothing below checks this, so a run the shopper left would still take an idempotency key.
     try Task.checkCancellation()
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -790,6 +791,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
     try Task.checkCancellation()
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -810,6 +812,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
     if hasPaid { throw CancellationError() }
+  }
+
+  private func refusePaymentWhileAnotherRuns(_ paymentMethodType: String) throws {
+    // ACH marks its own payment as completing before it asks.
+    let isCompletingAnother = isCompletingPayment && paymentMethodType != PrimerPaymentMethodType.stripeAch.rawValue
+    if navigationState == .processing || isCompletingAnother { throw CancellationError() }
   }
 
   private func paymentDecision(
