@@ -272,7 +272,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
     if #available(iOS 16.0, *), let checkoutScope,
        let scope: DefaultBackendDrivenScope = checkoutScope.getPaymentMethodScope(for: vaultedMethod.paymentMethodType) {
-      scope.prepareForReentry()
+      // A second tap on the same saved method keeps the run it started.
+      if scope.activeRun == nil || scope.startedToken != vaultedMethod.id { scope.prepareForReentry() }
       scope.start(paymentInstrumentTokenId: vaultedMethod.id)
       return checkoutScope.updateNavigationState(.paymentMethod(vaultedMethod.paymentMethodType))
     }

@@ -50,7 +50,7 @@ final class BackendDrivenCheckoutFlow {
     private var flowStarted = false
     private var flowEnded = false
     private var isLeaving = false
-    private var hasRequestedPayment = false
+    private(set) var hasRequestedPayment = false
     private var runStartedAt = ProcessInfo.processInfo.systemUptime
     private var firstScreenAt: TimeInterval?
     private var setupId: String?
