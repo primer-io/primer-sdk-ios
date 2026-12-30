@@ -127,14 +127,14 @@ struct InternalCheckout: View, LogReporter {
   @State private var checkoutScope: DefaultCheckoutScope?
   @State private var initializationState: InitializationState = .idle
   @State private var outcomeRelay = CheckoutOutcomeRelay()
+  /// The one that ran `initialize()`: every new view value builds a fresh `sdkInitializer`.
+  @State private var activeInitializer: CheckoutSDKInitializer?
   @Environment(\.colorScheme) private var colorScheme
 
   // Design tokens state for early theme application (splash screen)
   @StateObject private var designTokensManager = DesignTokensManager()
 
   private let sdkInitializer: CheckoutSDKInitializer
-  /// The one that ran `initialize()`: every new view value builds a fresh `sdkInitializer`.
-  @State private var activeInitializer: CheckoutSDKInitializer?
 
   enum InitializationState {
     case idle
