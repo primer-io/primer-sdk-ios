@@ -1045,15 +1045,17 @@ final class DefaultCheckoutScopeReloadTests: XCTestCase {
 
     // MARK: - Single payment method with saved methods
 
-    /// One configured card, and a repository that returns `vaulted` for the shopper.
+    /// One configured card, and a repository that returns `vaulted` for the shopper, or throws `fetchError`.
     private func makeSingleMethodScope(
-        vaulted: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod]
+        vaulted: [PrimerHeadlessUniversalCheckout.VaultedPaymentMethod],
+        fetchError: Error? = nil
     ) async throws -> DefaultCheckoutScope {
         SDKSessionHelper.setUp()
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
         let repository = MockHeadlessRepository()
         repository.vaultedPaymentMethodsToReturn = vaulted
+        repository.fetchVaultedPaymentMethodsError = fetchError
         _ = try await container.register(HeadlessRepository.self).asSingleton().with { _ in repository }
         await DIContainer.setContainer(container)
 
@@ -1123,6 +1125,16 @@ final class DefaultCheckoutScopeReloadTests: XCTestCase {
         defer { SDKSessionHelper.tearDown() }
 
         XCTAssertEqual(sut.navigationState, .paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        XCTAssertNil(sut.vaultManager.loadError)
+    }
+
+    // Reads the vault manager directly: building the selection scope would clear the error and fetch again.
+    func test_singlePaymentMethod_whenSavedMethodsFailToLoad_opensTheMethodAndKeepsTheError() async throws {
+        sut = try await makeSingleMethodScope(vaulted: [], fetchError: TestError.networkFailure)
+        defer { SDKSessionHelper.tearDown() }
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        XCTAssertEqual(sut.vaultManager.loadError?.errorId, "generic-underlying-errors")
     }
 }
 

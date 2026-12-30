@@ -14,7 +14,6 @@ struct SurchargeGroupCard<Row: View>: View {
   @ViewBuilder let row: (CheckoutPaymentMethod) -> Row
 
   @Environment(\.designTokens) private var tokens
-  @Environment(\.diContainer) private var container
 
   var body: some View {
     if let title = group.title {
@@ -44,30 +43,12 @@ struct SurchargeGroupCard<Row: View>: View {
   private func makeTitle(_ title: SurchargeGroup.Title) -> some View {
     switch title {
     case let .fee(amount):
-      HStack {
-        makeLabel(CheckoutComponentsStrings.surchargeFee, color: CheckoutColors.textSecondary(tokens: tokens))
-        Spacer()
-        if let formattedFee = formattedFee(amount) {
-          Text(formattedFee)
-            .primerTypography(.titleLarge, tokens: tokens)
-            .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
-        }
-      }
+      SurchargeFeeRow(fee: amount)
     case .noFee, .mayApply:
-      let text = title == .noFee ? CheckoutComponentsStrings.noAdditionalFee : CheckoutComponentsStrings.additionalFeeMayApply
-      makeLabel(text, color: CheckoutColors.textPrimary(tokens: tokens))
+      Text(title == .noFee ? CheckoutComponentsStrings.noAdditionalFee : CheckoutComponentsStrings.additionalFeeMayApply)
+        .primerTypography(.bodyMedium, tokens: tokens)
+        .foregroundColor(CheckoutColors.textPrimary(tokens: tokens))
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
-  }
-
-  private func makeLabel(_ text: String, color: Color) -> some View {
-    Text(text)
-      .primerTypography(.bodyMedium, tokens: tokens)
-      .foregroundColor(color)
-  }
-
-  private func formattedFee(_ amount: Int) -> String? {
-    let configurationService = try? container?.resolveSync(ConfigurationService.self)
-    return configurationService?.formattedAmount(amount).map { "+ \($0)" }
   }
 }

@@ -46,6 +46,7 @@ struct VaultSection: View {
         bridgeController?.invalidateContentSize()
       }
 
+      SurchargeFeeRow(method: vaultedPaymentMethod)
       makePayButton()
     }
     .padding(PrimerSpacing.small(tokens: tokens))

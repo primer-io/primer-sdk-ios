@@ -40,6 +40,28 @@ extension ConfigurationService {
     let sessionSurcharge = order?.fees?.filter { $0.type == .surcharge }.reduce(0) { $0 + $1.amount } ?? 0
     return formattedAmount(order?.merchantAmount == nil ? amount - sessionSurcharge + (surcharge ?? 0) : amount)
   }
+
+  /// `nil` under a merchant amount, as in the card form: that amount is what gets charged.
+  /// `nil` for a backend-driven method too: its payment skips the select action that applies the fee.
+  func surcharge(for method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) -> Int? {
+    let configs = apiConfiguration?.paymentMethods?.filter { $0.type == method.paymentMethodType } ?? []
+    guard apiConfiguration?.clientSession?.order?.merchantAmount == nil, !configs.contains(where: \.isBackendDriven) else { return nil }
+    let surcharge = if method.paymentMethodType == PrimerPaymentMethodType.paymentCard.rawValue {
+      NetworkSurchargeExtractor.extractNetworkSurcharges(for: method.paymentMethodType, from: self)?[method.surchargeNetwork]
+    } else {
+      configs.first?.surcharge
+    }
+    return surcharge.flatMap { $0 > 0 ? $0 : nil }
+  }
+}
+
+@available(iOS 15.0, *)
+private extension PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {
+  /// The network the select action sends and the backend charges for, not the one the row shows.
+  var surchargeNetwork: String {
+    guard let network = paymentInstrumentData.binData?.network?.uppercased(), network != "UNKNOWN" else { return "OTHER" }
+    return network
+  }
 }
 
 @available(iOS 15.0, *)

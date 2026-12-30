@@ -140,6 +140,12 @@ Renders the **selected** method only (the first saved one until the customer pic
 The item slot marks; the submit slot pays. A card whose client session asks for CVV recapture
 raises the SDK's own CVV screen on submit, so no slot has to make room for that field.
 
+When paying with the method adds a surcharge, the default item shows a "Surcharge fee + €1.50" line under
+the row, as the SDK's own saved-method block does. A card's fee is the one for its bin-data network, the
+network the SDK selects before paying. Other methods use their payment-method surcharge. There is no line when
+the order has a `merchantAmount` or the method is backend-driven. A custom item slot gets no fee line, and no
+public API exposes the amount.
+
 ```swift
 @available(iOS 15.0, *)
 public struct PrimerVaultedPaymentMethods: View {
@@ -160,7 +166,7 @@ Pre-built slot bodies and per-field building blocks for recomposition.
 
 - **`CardFormDefaults`**: `cardDetails`, `billingAddress`, `submitButton` + 13 field building blocks: `cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`. Each field building block self-hides unless its field is in `CardFormConfiguration.cardFields`/`billingFields`.
 - **`PaymentMethodsDefaults`**: `header`, `method`, `emptyState`.
-- **`VaultedPaymentMethodsDefaults`**: `header` (section title + "Show all"), `item`, `submitButton`.
+- **`VaultedPaymentMethodsDefaults`**: `header` (section title + "Show all"), `item` (with the method's surcharge line), `submitButton`.
 
 ### PrimerCheckoutPresenter (UIKit)
 
