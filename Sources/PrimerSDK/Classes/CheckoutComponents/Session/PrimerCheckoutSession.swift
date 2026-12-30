@@ -71,8 +71,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   let theme: PrimerCheckoutTheme
   let presentationContext: PresentationContext = .fromPaymentSelection
   var initializer: CheckoutSDKInitializer?
-  /// The initializer of a setup another checkout replaced, until this session sets itself up again.
-  private var replacedInitializer: CheckoutSDKInitializer?
+  /// The initializer of a setup that ended, such as one another checkout replaced, until this session sets itself up again.
+  private var endedInitializer: CheckoutSDKInitializer?
   /// The backend the initializer of each `start()` uses; tests hold it to act mid-initialization.
   var configurationModule: PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding = PrimerAPIConfigurationModule()
   private(set) var checkoutScope: DefaultCheckoutScope?
@@ -121,8 +121,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// fires after the payment-method scope cache is populated. When the calling task is already
   /// cancelled, it returns at once and builds nothing.
   public func start() async {
-    // A failed initialization ended the session, so a new start builds a new one.
-    if hasCompleted, phase == .initializing { cancel() }
+    // A failed initialization or a dismissal ended the session, so a new start builds a new one. A paid session stays ended.
+    if hasCompleted, phase == .initializing || checkoutScope?.hasPaid == false { endToSetUpAgain() }
     // A host shown again after a tab switch or a push waits for the running session, which reported meanwhile too.
     if let running = checkoutScope, !hasCompleted {
       // Another checkout may have replaced the container and session id this one runs on, so it ends and builds again.
@@ -135,14 +135,12 @@ public final class PrimerCheckoutSession: ObservableObject {
         if case let .failure(error, _) = running.currentState, error.diagnosticsId != lastFailureId {
           onCompletion?(running.currentState)
         }
-        let replaced = initializer
-        cancel()
-        replacedInitializer = replaced
+        endToSetUpAgain()
       }
     }
     // Kept when the wait is cancelled, so the next start waits again; `cancel()` or another start clears it.
-    if let replacedInitializer {
-      guard await replacedInitializer.waitForClientToken(), self.replacedInitializer === replacedInitializer else { return }
+    if let endedInitializer {
+      guard await endedInitializer.waitForClientToken(), self.endedInitializer === endedInitializer else { return }
     }
     guard case .initializing = phase, !Task.isCancelled else { return }
     // An unfinished start still holds its initializer; it ends here.
@@ -169,6 +167,13 @@ public final class PrimerCheckoutSession: ObservableObject {
       guard isCurrent(initializer) else { return await discard(initializer) }
       complete(with: .failure(error as? PrimerError ?? .underlyingErrors(errors: [error])))
     }
+  }
+
+  /// Ends the session, and keeps its initializer to wait for another checkout that needs the client token.
+  private func endToSetUpAgain() {
+    let ended = initializer
+    cancel()
+    endedInitializer = ended
   }
 
   /// `cancel()`, a newer `start()` or the caller's cancellation can arrive while `initialize()` runs.
@@ -324,7 +329,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     observation = nil
     checkoutScope = nil
     initializer = nil
-    replacedInitializer = nil
+    endedInitializer = nil
     hasCompleted = false
     lastFailureId = nil
     clientSession = nil

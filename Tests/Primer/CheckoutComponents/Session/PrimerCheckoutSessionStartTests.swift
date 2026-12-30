@@ -193,6 +193,51 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     assertFailureThenSuccess()
   }
 
+  func test_start_afterTheSessionWasDismissed_deliversTheRestartedOutcome() async throws {
+    // Given
+    let sut = makeSession()
+    let start = try await startUntilReady(sut)
+    sut.checkoutScope?.onDismiss()
+    await start.value
+
+    // When
+    try await restartAndPay(sut)
+
+    // Then
+    guard completions.count == 2, completions.first == .dismissed, case .success = completions.last else {
+      return XCTFail("Expected [.dismissed, .success], got \(completions)")
+    }
+  }
+
+  func test_start_afterTheSessionPaid_staysEnded() async throws {
+    // Given - the paid checkout can be dismissed after its success
+    let sut = makeSession()
+    let start = try await startUntilReady(sut)
+    let paid = sut.checkoutScope
+    paid?.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    await start.value
+    paid?.onDismiss()
+
+    // When
+    try await withTimeout(3) { await sut.start() }
+
+    // Then
+    XCTAssertNotNil(paid)
+    XCTAssertTrue(sut.checkoutScope === paid, "The paid session started again")
+    XCTAssertEqual(completions.count, 1)
+  }
+
+  private func startUntilReady(_ sut: PrimerCheckoutSession) async throws -> Task<Void, Never> {
+    SDKSessionHelper.setUp()
+    let gate = HeldConfigurationModule()
+    let start = try await startHeld(sut, by: gate)
+    gate.finishSetup()
+    try await withTimeout(3) { [sut] in
+      while sut.phase != .ready { try await Task.sleep(nanoseconds: 1_000_000) }
+    }
+    return start
+  }
+
   /// Starts `sut` again with a card configured, and pays once it is ready.
   private func restartAndPay(_ sut: PrimerCheckoutSession) async throws {
     SDKSessionHelper.setUp()
