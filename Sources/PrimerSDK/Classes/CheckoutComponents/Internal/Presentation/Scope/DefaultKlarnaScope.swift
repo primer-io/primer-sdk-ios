@@ -129,7 +129,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       logger.warn(message: "Invalid category ID: \(categoryId)")
       return
     }
-    // A second load of the same category cancels the first, and that cancel fails the screen.
+    // A second load of the same category would only cancel and restart the first.
     guard loadingCategoryId != categoryId else { return }
     loadingCategoryId = categoryId
 
@@ -226,6 +226,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
 
   private func createSession() async {
     internalState = PrimerKlarnaState(step: .loading)
+    loadingCategoryId = nil
 
     do {
       let sessionResult = try await processKlarnaInteractor.createSession()
@@ -280,6 +281,8 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       }
     } catch {
       logger.error(message: "Failed to load Klarna payment view: \(error.localizedDescription)")
+      // Only the next load cancels one, so a replaced load has no failure to show.
+      if case .cancelled = error as? PrimerError { return }
       guard internalState.selectedCategoryId == categoryId else { return }
       handleLoadError(error, context: "view loading")
     }

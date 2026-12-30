@@ -109,6 +109,24 @@ final class DefaultKlarnaScopeLoadTests: XCTestCase {
         XCTAssertEqual(mockInteractor.configureForCategoryCallCount, 2)
     }
 
+    func test_selectPaymentCategory_afterReopeningWhileItLoaded_loadsItAndIgnoresTheReplacedLoad() async throws {
+        let scope = try await makeScopeLoadingCategory()
+        try await leave(scope)
+        checkoutScope.updateNavigationState(klarnaScreen)
+        scope.prepareForReentry()
+        scope.start()
+        _ = try await awaitValue(scope.state) { $0.step == .categorySelection && $0.selectedCategoryId == nil }
+
+        mockInteractor.holdsConfigureForCategory = false
+        scope.selectPaymentCategory(KlarnaTestData.Constants.categoryPayNow)
+        _ = try await awaitValue(scope.state) { $0.step == .viewReady }
+        // The repository ends the replaced load with `.cancelled`.
+        mockInteractor.configureForCategoryError = PrimerError.cancelled(paymentMethodType: PrimerPaymentMethodType.klarna.rawValue)
+        try await releaseAndSettle()
+
+        XCTAssertEqual(checkoutScope.navigationState, klarnaScreen)
+    }
+
     // MARK: - Helpers
 
     /// A scope not started yet, on a live checkout that shows the Klarna screen it was opened to from the list.
@@ -133,9 +151,13 @@ final class DefaultKlarnaScopeLoadTests: XCTestCase {
         return scope
     }
 
-    private func leaveAndPayWithAnotherMethod(_ scope: DefaultKlarnaScope) async throws {
+    private func leave(_ scope: DefaultKlarnaScope) async throws {
         scope.onBack()
         _ = try await awaitValue(checkoutScope.navigationStateStream) { [klarnaScreen] in $0 != klarnaScreen }
+    }
+
+    private func leaveAndPayWithAnotherMethod(_ scope: DefaultKlarnaScope) async throws {
+        try await leave(scope)
         checkoutScope.updateNavigationState(.processing)
     }
 
