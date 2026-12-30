@@ -209,6 +209,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     // digits so masking, network detection and the field formatter all see one shape.
     let digits = cardNumber.filter(\.isWholeNumber)
     hasLeft = false
+    // A pick belongs to the card it was made for, even when the next card offers the same network.
+    if !digits.hasPrefix(structuredState.data[.cardNumber].prefix(8)) { userSelectedNetwork = nil }
     structuredState.data[.cardNumber] = digits
     updateCardData()
 
