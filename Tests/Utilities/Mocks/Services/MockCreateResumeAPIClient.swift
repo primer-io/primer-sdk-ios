@@ -13,6 +13,8 @@ final class MockCreateResumeAPIClient: PrimerAPIClientCreateResumePaymentProtoco
     var resumeResponse: APIResult<Response.Body.Payment>?
     var createResponse: APIResult<Response.Body.Payment>?
     var completeResponse: APIResult<Response.Body.Complete>?
+    /// Runs while an async create request is out.
+    var onCreate: (() -> Void)?
 
     init(
         resumeResponse: APIResult<Response.Body.Payment>? = nil,
@@ -39,6 +41,7 @@ final class MockCreateResumeAPIClient: PrimerAPIClientCreateResumePaymentProtoco
         clientToken: PrimerSDK.DecodedJWTToken,
         paymentRequestBody: Request.Body.Payment.Create
     ) async throws -> Response.Body.Payment {
+        onCreate?()
         guard let createResponse else {
             throw PrimerError.unknown()
         }
