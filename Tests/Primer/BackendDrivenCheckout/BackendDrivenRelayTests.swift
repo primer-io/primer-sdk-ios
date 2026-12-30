@@ -63,6 +63,27 @@ final class BackendDrivenRelayTests: XCTestCase {
         try await assertOutcomes(["failure", "dismissed"])
     }
 
+    // MARK: - Release
+
+    func test_sessionCancel_duringAPayment_releasesTheCheckoutAfterItsOutcome() async throws {
+        weak var released: DefaultCheckoutScope?
+        do {
+            let scope = try await startFlow()
+            try await waitUntil { self.provider.isWaiting }
+            try await makeSession(for: scope).cancel()
+            observation?.cancel()
+            observation = nil
+            released = scope
+        }
+        XCTAssertNotNil(released, "The payment lost its checkout")
+
+        provider.answer(with: .success(paid))
+
+        try await assertOutcomes(["success"])
+        try await waitUntil { released == nil }
+        XCTAssertNil(released, "The closed checkout was never released")
+    }
+
     // MARK: - Refresh
 
     func test_refresh_whileARunLoadsItsEngine_keepsItsScope() async throws {

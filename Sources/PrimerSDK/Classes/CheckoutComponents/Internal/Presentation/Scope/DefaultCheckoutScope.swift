@@ -650,11 +650,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     currentPaymentMethodScope = nil
     lastPaymentAttempt = nil
     paymentMethodScopeCache.removeAll()
+    stopObservingNavigation()
+    navigator.dismiss()
+  }
 
+  /// The observation keeps the scope alive, so a closed checkout is released only after this.
+  func stopObservingNavigation() {
     navigationObservationTask?.cancel()
     navigationObservationTask = nil
-
-    navigator.dismiss()
   }
 
   /// Fails a method that cannot start before any of its UI shows. Not a payment attempt, so no funnel event.

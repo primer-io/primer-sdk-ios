@@ -402,7 +402,10 @@ extension DefaultCheckoutScope {
       }
     }
     Task {
-      defer { failuresOffScreen.cancel() }
+      defer {
+        failuresOffScreen.cancel()
+        stopObservingNavigation()
+      }
       // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
       for await _ in navigationStateStream {
         switch currentNavigationState {
