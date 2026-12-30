@@ -13,7 +13,7 @@ import UIKit
 import XCTest
 
 /// A tab switch or a screen pushed over the inline host only hides it, so the session keeps running and still reports.
-/// Hiding the host cancels the modifier's task, which ends the session's observation, and showing it again starts it.
+/// Hiding the host cancels the modifier's task, which only waits for the session, and showing it again calls `start()`.
 @available(iOS 15.0, *)
 @MainActor
 final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
@@ -84,6 +84,55 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     }
 
     XCTAssertEqual(completions.count, 1)
+  }
+
+  // The session observes its scope itself, so hiding the host stops only the modifier's wait.
+  func test_paymentSucceeding_whileTheHostIsHidden_isReportedAtOnce() async throws {
+    let (sut, hidden) = try await driveToReady()
+    hidden.cancel()
+    try await withTimeout(2.0) { await hidden.value }
+
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    try await waitUntil { !completions.isEmpty }
+
+    XCTAssertEqual(sut.phase, .ready)
+    guard completions.count == 1, case .success = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+  }
+
+  func test_start_afterTheClientSessionWasUpdated_keepsTheUpdate() async throws {
+    let (sut, hidden) = try await driveToReady()
+    hidden.cancel()
+    try await withTimeout(2.0) { await hidden.value }
+    let updated = PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1100))
+    sut.clientSessionDidUpdate(updated)
+
+    let shownAgain = Task { await sut.start() }
+    defer { shownAgain.cancel() }
+    // why: asserting that nothing replays the old value, so give the start time to run
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    XCTAssertTrue(sut.clientSession === updated, "The second start brought the load-time client session back")
+  }
+
+  func test_cancel_rightAfterAFailure_reportsNothingMore() async throws {
+    let (sut, observing) = try await driveToReady()
+
+    scope.handlePaymentError(.unknown(message: "declined"))
+    sut.cancel()
+    try await withTimeout(2.0) { await observing.value }
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
+  }
+
+  func test_sessionDroppedWhileTheHostIsHidden_isReleased() async throws {
+    weak var dropped = try await makeHiddenSession()
+
+    try await waitUntil { dropped == nil }
+
+    XCTAssertNil(dropped, "The observation keeps the session alive")
   }
 
   func test_start_afterAFailedInitialization_triesAgain() async throws {

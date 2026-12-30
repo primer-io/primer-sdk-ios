@@ -80,7 +80,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   private var isRefreshing = false
   private var hasCompleted = false
   private var onCompletion: ((PrimerCheckoutState) -> Void)?
-  private weak var observedScope: DefaultCheckoutScope?
+  /// Reports what `checkoutScope` does, one per scope. The session owns it, so hiding the host does not stop it.
+  private var observation: Task<Void, Never>?
   private var lastFailureId: String?
 
   public init(
@@ -98,6 +99,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     self.onShippingOptionChange = onShippingOptionChange
     self.idempotencyKey = idempotencyKey
   }
+
+  deinit { observation?.cancel() }
 
   /// The internal checkout scope, exposed module-internally so the inline flow host can observe
   /// navigation and render follow-up screens. Non-nil only once `phase == .ready`.
@@ -120,7 +123,7 @@ public final class PrimerCheckoutSession: ObservableObject {
   public func start() async {
     // A failed initialization ended the session, so a new start builds a new one.
     if hasCompleted, phase == .initializing { cancel() }
-    // A host shown again after a tab switch or a push reports what the running session does from now on.
+    // A host shown again after a tab switch or a push waits for the running session, which reported meanwhile too.
     if let running = checkoutScope, !hasCompleted {
       // Another checkout may have replaced the container and session id this one runs on, so it ends and builds again.
       // A payment under way keeps them, because its 3DS or redirect step reads them, and a paid one has nothing left to run.
@@ -182,14 +185,23 @@ public final class PrimerCheckoutSession: ObservableObject {
     await initializer.cleanup().value
   }
 
-  /// Wires the checkout scope and forwards its lifecycle: `.ready` flips `phase`, `.failure` is
-  /// forwarded per attempt, and the first session-ending state is delivered exactly once. Extracted
-  /// from `start()` so tests can drive the loop with a scope whose state stream they control.
+  /// Waits until the scope's observation ends. A cancelled caller stops only waiting, so a hidden host still hears
+  /// of the outcome. Extracted from `start()` so tests can drive it with a scope whose state stream they control.
   func observeCheckoutState(_ scope: DefaultCheckoutScope) async {
-    // A second observer would report every outcome twice.
-    guard observedScope !== scope else { return }
-    observedScope = scope
-    defer { if observedScope === scope { observedScope = nil } }
+    // A second observation would report every outcome twice.
+    if checkoutScope !== scope { observe(scope) }
+    guard let observation else { return }
+    let ended = AsyncStream<Void> { continuation in
+      Task {
+        await observation.value
+        continuation.finish()
+      }
+    }
+    for await _ in ended {}
+  }
+
+  /// Wires the checkout scope and forwards its lifecycle until the session ends or `cancel()`.
+  private func observe(_ scope: DefaultCheckoutScope) {
     scope.onBeforePaymentCreate = onBeforePaymentCreate
     scope.onShippingAddressChange = onShippingAddressChange
     scope.onShippingOptionChange = onShippingOptionChange
@@ -198,44 +210,48 @@ public final class PrimerCheckoutSession: ObservableObject {
     // A paid session only reports its outcome, so the slot stays with a newer one.
     if !scope.hasPaid { PrimerDelegateProxy.clientSessionObserver = self }
 
-    for await checkoutState in scope.state {
-      // `cancel()` detaches the scope before its `.dismissed` arrives; this loop must not deliver it
-      // after the latch reset, or it latches again and swallows the restarted session's outcome.
-      guard checkoutScope === scope else { return }
-      switch checkoutState {
-      case let .ready(clientSession):
-        self.clientSession = clientSession
-        phase = .ready
-      case let .failure(error, _):
-        // Observing again replays the failure already reported.
-        guard error.diagnosticsId != lastFailureId else { continue }
-        lastFailureId = error.diagnosticsId
-        // Before `.ready` this is an initialization failure. It ends the session, and one broken
-        // launch emits it from two places (`setupInteractors` then `loadPaymentMethods`), so latch
-        // and stop observing or the merchant hears the same failure twice. A refresh also passes
-        // through `.initializing`, but its failure is one attempt, not the end of the session.
-        guard case .ready = phase else {
-          if isRefreshing {
-            onCompletion?(checkoutState)
-            continue
-          }
-          complete(with: checkoutState)
-          return
-        }
-        // After `.ready` it is one payment attempt failing. The SDK's error screen offers a retry and
-        // the sub-sessions stay usable, so forward it and keep observing — latching here would leave
-        // a merchant who retries after a decline never hearing the second outcome.
-        onCompletion?(checkoutState)
-      case .success, .dismissed:
-        // Success and dismissal do end it, so they are delivered at most once; once latched, any
-        // further one (e.g. a `.dismissed` produced by a view-lifecycle `cancel()`) is ignored.
-        // Breaking out of the loop also tears down the scope's state observation deterministically.
-        complete(with: checkoutState)
-        return
-      case .initializing:
-        continue
+    // Weak, because an app can drop the session without a close.
+    observation = Task { [weak self] in
+      for await checkoutState in scope.state {
+        guard !Task.isCancelled, self?.receive(checkoutState, from: scope) == true else { return }
       }
     }
+  }
+
+  /// Flips `phase` on `.ready`, forwards `.failure` per attempt, and delivers the first session-ending state exactly once.
+  /// - Returns: false once the session ended, so the observation stops.
+  private func receive(_ checkoutState: PrimerCheckoutState, from scope: DefaultCheckoutScope) -> Bool {
+    // `cancel()` detaches the scope before its `.dismissed` arrives; this must not deliver it
+    // after the latch reset, or it latches again and swallows the restarted session's outcome.
+    guard checkoutScope === scope else { return false }
+    switch checkoutState {
+    case let .ready(clientSession):
+      self.clientSession = clientSession
+      phase = .ready
+    case let .failure(error, _):
+      guard error.diagnosticsId != lastFailureId else { break }
+      lastFailureId = error.diagnosticsId
+      // Before `.ready` this is an initialization failure. It ends the session, and one broken
+      // launch emits it from two places (`setupInteractors` then `loadPaymentMethods`), so latch
+      // and stop observing or the merchant hears the same failure twice. A refresh also passes
+      // through `.initializing`, but its failure is one attempt, not the end of the session.
+      if phase == .initializing, !isRefreshing {
+        complete(with: checkoutState)
+        return false
+      }
+      // After `.ready` it is one payment attempt failing. The SDK's error screen offers a retry and
+      // the sub-sessions stay usable, so forward it and keep observing — latching here would leave
+      // a merchant who retries after a decline never hearing the second outcome.
+      onCompletion?(checkoutState)
+    case .success, .dismissed:
+      // Success and dismissal do end it, so they are delivered at most once; once latched, any
+      // further one (e.g. a `.dismissed` produced by a view-lifecycle `cancel()`) is ignored.
+      complete(with: checkoutState)
+      return false
+    case .initializing:
+      break
+    }
+    return true
   }
 
   /// Re-fetches configuration and payment methods from the backend and returns the session to `.ready`. Does nothing
@@ -302,6 +318,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     }
     initializer?.cleanup(keepingClientToken: outlivesClose)
     sessionCache.removeAll()
+    observation?.cancel()
+    observation = nil
     checkoutScope = nil
     initializer = nil
     replacedInitializer = nil
