@@ -139,6 +139,8 @@ struct InternalCheckout: View, LogReporter {
 
   /// The one that ran `initialize()`, a new one for every start, so the cleanup of an ended start leaves the next one alone.
   @State private var activeInitializer: CheckoutSDKInitializer?
+  /// Its own per new start, because a load the close did not stop can still use the closed checkout's.
+  @State private var navigatorAfterClose: CheckoutNavigator?
 
   enum InitializationState {
     case idle
@@ -181,7 +183,7 @@ struct InternalCheckout: View, LogReporter {
       clientToken: clientToken,
       primerSettings: settings,
       primerTheme: theme,
-      navigator: navigator,
+      navigator: navigatorAfterClose ?? navigator,
       presentationContext: presentationContext
     )
   }
@@ -300,6 +302,7 @@ struct InternalCheckout: View, LogReporter {
     checkoutScope?.end(reportsDismissal: false)
     checkoutScope = nil
     outcomeRelay = CheckoutOutcomeRelay()
+    navigatorAfterClose = CheckoutNavigator()
     initializationState = .idle
   }
 
@@ -374,14 +377,25 @@ struct InternalCheckout: View, LogReporter {
     initializationState = isRetry ? .retrying : .initializing
     let initializer = makeInitializer()
     activeInitializer = initializer
+    let relay = outcomeRelay
 
     do {
-      let result = try await initializer.initialize()
-      handlers.apply(to: result.checkoutScope)
-      checkoutScope = result.checkoutScope
+      let scope = try await initializer.initialize().checkoutScope
+      guard !relay.isClosed else {
+        scope.onDismiss()
+        // The container and the client token can arrive after the close cleared them.
+        initializer.cleanup()
+        return
+      }
+      handlers.apply(to: scope)
+      checkoutScope = scope
 
       initializationState = .initialized
     } catch {
+      guard !relay.isClosed else {
+        initializer.cleanup()
+        return
+      }
       let primerError = error as? PrimerError ?? PrimerError.underlyingErrors(errors: [error])
       initializationState = .failed(primerError)
       outcomeRelay.deliver(.failure(primerError), to: onCompletion)

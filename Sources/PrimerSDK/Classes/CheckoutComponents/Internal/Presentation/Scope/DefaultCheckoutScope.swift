@@ -342,6 +342,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       }
 
       await preloadPaymentMethodScopes()
+      // Closed while it loaded, so its only method must not open.
+      if case .dismissed = internalState { return }
 
       if availablePaymentMethods.isEmpty || configurationService?.clientSession == nil {
         let error = PrimerError.missingPrimerConfiguration()
