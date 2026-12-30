@@ -18,7 +18,7 @@ import XCTest
 @MainActor
 final class PrimerCheckoutCloseCleanupTests: XCTestCase {
 
-  private enum Host { case swiftUI, presenter, tab }
+  private enum Host { case swiftUI, presenter, tab, navigation }
 
   private let clientToken = MockAppState.mockClientToken
   /// No other test uses it, so a checkout an earlier test left cannot clear it. It must decode, or any read of the token clears it.
@@ -192,6 +192,80 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, checkoutSessionId)
   }
 
+  func test_tabShownAgain_afterTheCheckoutWasDismissed_staysEnded() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    tabs.selectedIndex = 0
+    CheckoutSDKInitializer.latestScope?.onDismiss()
+    let isDismissed = await waitUntil { self.outcomes.last == .dismissed }
+    XCTAssertTrue(isDismissed)
+
+    // When
+    for index in [1, 0] {
+      tabs.selectedIndex = index
+      // why: asserting that nothing is set up again, so give the setup time to run
+      try await Task.sleep(nanoseconds: 300_000_000)
+    }
+
+    // Then
+    XCTAssertEqual(outcomes.count, 2, "Got \(outcomes)")
+  }
+
+  // MARK: - The same view presented again after a close
+
+  func test_viewPresentedAgain_afterItsCheckoutClosed_startsAFreshCheckout() async throws {
+    // Given
+    let (navigation, screen) = try await showSettledCheckoutOnAPushedScreen()
+    navigation.popViewController(animated: false)
+    let isClosed = await waitUntil { await DIContainer.current == nil }
+    XCTAssertTrue(isClosed)
+
+    // When
+    navigation.pushViewController(screen, animated: false)
+
+    // Then - its session has no payment methods, so each setup ends in one failure
+    let isFresh = await waitUntil { self.outcomes.count == 2 }
+    XCTAssertTrue(isFresh, "The view shows the checkout that ended")
+    XCTAssertEqual(AppState.current.clientToken, clientToken)
+    XCTAssertNotNil(DIContainer.currentSync)
+  }
+
+  func test_viewPresentedAgain_afterItReportedDismissed_reportsTheFreshCheckoutsOutcome() async throws {
+    // Given
+    let (navigation, screen) = try await showSettledCheckoutOnAPushedScreen()
+    CheckoutSDKInitializer.latestScope?.onDismiss()
+    let isDismissed = await waitUntil { self.outcomes.last == .dismissed }
+    XCTAssertTrue(isDismissed)
+    navigation.popViewController(animated: false)
+    try await Task.sleep(nanoseconds: 300_000_000)
+
+    // When
+    navigation.pushViewController(screen, animated: false)
+
+    // Then
+    let isReported = await waitUntil { self.outcomes.count == 3 }
+    XCTAssertTrue(isReported, "The fresh checkout reported nothing, got \(outcomes)")
+    guard case .failure = outcomes.last else { return XCTFail("Got \(outcomes)") }
+  }
+
+  func test_viewPresentedAgain_whileItsPaymentStillRuns_keepsThatCheckout() async throws {
+    // Given
+    let (navigation, screen) = try await showSettledCheckoutOnAPushedScreen()
+    let payingScope = try XCTUnwrap(CheckoutSDKInitializer.latestScope)
+    payingScope.isCompletingPayment = true
+    navigation.popViewController(animated: false)
+    try await Task.sleep(nanoseconds: 300_000_000)
+
+    // When
+    navigation.pushViewController(screen, animated: false)
+    // why: asserting that nothing is set up again, so give the setup time to run
+    try await Task.sleep(nanoseconds: 300_000_000)
+
+    // Then
+    XCTAssertTrue(CheckoutSDKInitializer.latestScope === payingScope, "A second checkout started next to a payment")
+    XCTAssertNotEqual(payingScope.currentState, .dismissed)
+  }
+
   // MARK: - Cases
 
   private func assertCloseReleasesWhatItsInitializerSet(in host: Host) async throws {
@@ -260,6 +334,10 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
       let tabs = UITabBarController()
       tabs.viewControllers = [UIHostingController(rootView: root), UIViewController()]
       controller = tabs
+    case .navigation:
+      let navigation = UINavigationController()
+      navigation.viewControllers = [UIViewController(), UIHostingController(rootView: root)]
+      controller = navigation
     }
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
     window.rootViewController = controller
@@ -288,6 +366,15 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     tabs.selectedIndex = 1
     try await Task.sleep(nanoseconds: 300_000_000)
     return tabs
+  }
+
+  /// A pop closes the checkout, while the test keeps the screen's controller and pushes it again.
+  private func showSettledCheckoutOnAPushedScreen() async throws -> (UINavigationController, UIViewController) {
+    try await showInitializedCheckout(in: .navigation)
+    let isSettled = await waitUntil { self.outcomes.count == 1 }
+    XCTAssertTrue(isSettled, "The checkout never finished loading")
+    let navigation = try XCTUnwrap(host as? UINavigationController)
+    return (navigation, try XCTUnwrap(navigation.topViewController))
   }
 
   /// What the `initialize()` of a second checkout replaces.
@@ -321,7 +408,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     switch host {
     case .swiftUI:
       model.isShown = false
-    case .presenter, .tab:
+    case .presenter, .tab, .navigation:
       window?.isHidden = true
       window?.rootViewController = nil
     }
