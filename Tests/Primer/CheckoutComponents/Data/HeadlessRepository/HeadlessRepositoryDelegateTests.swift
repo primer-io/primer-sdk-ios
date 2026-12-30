@@ -293,24 +293,44 @@ final class UpdateCardNumberTests: XCTestCase {
         XCTAssertEqual(clearedNetworks, [])
     }
 
-    func testUpdateCardNumber_WithNewBinOverAFullNumber_ClearsDetectedNetworks() async throws {
+    func testUpdateCardNumber_WithNewBinOfTheSameNetwork_KeepsReportingIt() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424242424242")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validVisaAlternate)
+
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [.visa])
+    }
+
+    func testUpdateCardNumber_WithNewBinOverAFullNumber_ReportsItsLeadingNetwork() async throws {
         await repository.updateCardNumberInRawDataManager("4242424242424242")
         let stream = try await seededNetworkStream()
 
         await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validMastercard)
 
-        let clearedNetworks = try await awaitValue(stream, equalTo: [])
-        XCTAssertEqual(clearedNetworks, [])
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [.masterCard])
     }
 
-    func testUpdateCardNumber_WithNewNumberOverAShortOne_ClearsDetectedNetworks() async throws {
+    func testUpdateCardNumber_WithNewNumberOverAShortOne_ReportsItsLeadingNetwork() async throws {
         await repository.updateCardNumberInRawDataManager("4242424")
         let stream = try await seededNetworkStream()
 
         await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.validMastercard)
 
-        let clearedNetworks = try await awaitValue(stream, equalTo: [])
-        XCTAssertEqual(clearedNetworks, [])
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [.masterCard])
+    }
+
+    func testUpdateCardNumber_WithNewBinOfNoKnownNetwork_ClearsDetectedNetworks() async throws {
+        await repository.updateCardNumberInRawDataManager("4242424242424242")
+        let stream = try await seededNetworkStream()
+
+        await repository.updateCardNumberInRawDataManager(TestData.CardNumbers.allZeros)
+
+        let networks = try await awaitFirst(stream)
+        XCTAssertEqual(networks, [])
     }
 
     func testUpdateCardNumber_TypingPastTheBin_KeepsDetectedNetworks() async throws {
