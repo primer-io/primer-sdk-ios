@@ -186,7 +186,7 @@ final class DefaultNolPayScopeTests: XCTestCase {
         XCTAssertEqual(repository.cancelPollingCallCount, 1)
     }
 
-    /// Puts Nol Pay on screen, as picking it does, once the checkout's own load no longer moves the navigation.
+    /// Puts Nol Pay on screen, as picking it does, once the checkout's own load can no longer move the navigation or replace an outcome.
     private func openNolPay() async throws {
         _ = try await awaitValue(checkoutScope.state, matching: { if case .initializing = $0 { false } else { true } })
         sut.start()
@@ -194,7 +194,7 @@ final class DefaultNolPayScopeTests: XCTestCase {
     }
 
     private func showCards() async throws -> PrimerNolPayState {
-        sut.start()
+        try await openNolPay()
         sut.updatePhoneNumber("+971501234567")
         sut.submit()
         return try await awaitValue(sut.state, matching: { $0.step == .cards })
