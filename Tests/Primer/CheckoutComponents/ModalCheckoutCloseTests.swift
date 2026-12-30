@@ -216,7 +216,8 @@ final class ModalCheckoutCloseTests: XCTestCase {
         // Then
         XCTAssertEqual(formRedirect.cancelPollingCallCount, 1)
         XCTAssertEqual(dismissals, 1)
-        XCTAssertEqual(scope.navigationState, .processing, "The payment resumed although the checkout closed")
+        XCTAssertEqual(scope.navigationState, .paymentMethodSelection, "The payment resumed although the checkout closed")
+        XCTAssertFalse(scope.isPayingOrOver, "The stopped wait counts as a payment that still runs")
     }
 
     // The close stops the wait, so no payment is left that needs the client token or an outcome to relay.

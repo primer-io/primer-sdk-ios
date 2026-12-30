@@ -13,7 +13,7 @@ import UIKit
 import XCTest
 
 /// A tab switch or a screen pushed over the inline host only hides it, so the session keeps running and still reports.
-/// Hiding the host cancels the modifier's task, which ends the session's observation, and showing it again starts it.
+/// Hiding the host cancels the modifier's task, which only waits for the session, and showing it again calls `start()`.
 @available(iOS 15.0, *)
 @MainActor
 final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
@@ -84,6 +84,55 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     }
 
     XCTAssertEqual(completions.count, 1)
+  }
+
+  // The session observes its scope itself, so hiding the host stops only the modifier's wait.
+  func test_paymentSucceeding_whileTheHostIsHidden_isReportedAtOnce() async throws {
+    let (sut, hidden) = try await driveToReady()
+    hidden.cancel()
+    try await withTimeout(2.0) { await hidden.value }
+
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    try await waitUntil { !completions.isEmpty }
+
+    XCTAssertEqual(sut.phase, .ready)
+    guard completions.count == 1, case .success = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+  }
+
+  func test_start_afterTheClientSessionWasUpdated_keepsTheUpdate() async throws {
+    let (sut, hidden) = try await driveToReady()
+    hidden.cancel()
+    try await withTimeout(2.0) { await hidden.value }
+    let updated = PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1100))
+    sut.clientSessionDidUpdate(updated)
+
+    let shownAgain = Task { await sut.start() }
+    defer { shownAgain.cancel() }
+    // why: asserting that nothing replays the old value, so give the start time to run
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    XCTAssertTrue(sut.clientSession === updated, "The second start brought the load-time client session back")
+  }
+
+  func test_cancel_rightAfterAFailure_reportsNothingMore() async throws {
+    let (sut, observing) = try await driveToReady()
+
+    scope.handlePaymentError(.unknown(message: "declined"))
+    sut.cancel()
+    try await withTimeout(2.0) { await observing.value }
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    XCTAssertTrue(completions.isEmpty, "Expected no outcome, got \(completions)")
+  }
+
+  func test_sessionDroppedWhileTheHostIsHidden_isReleased() async throws {
+    weak var dropped = try await makeHiddenSession()
+
+    try await waitUntil { dropped == nil }
+
+    XCTAssertNil(dropped, "The observation keeps the session alive")
   }
 
   func test_start_afterAFailedInitialization_triesAgain() async throws {
@@ -221,27 +270,203 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
   }
 
   // The other checkout's payment reads the client token they share, so a rebuild would move it to this session's.
-  func test_start_whileTheOtherCheckoutPays_leavesItsSetup() async throws {
-    let (sut, observing) = try await driveToReady()
-    let first = try await install(on: sut)
-    let other = try await install(on: PrimerCheckoutSession(clientToken: "other_client_token"), clientToken: "other_client_token")
-    let otherScope = try await ContainerTestHelpers.createReadyCheckoutScope()
+  func test_start_whileTheOtherCheckoutPays_setsItselfUpOnceThatPaymentEnds() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
     otherScope.startProcessing(payingWith: MockPaymentMethodScope())
-    CheckoutSDKInitializer.latestScope = otherScope
-    await DIContainer.setContainer(try XCTUnwrap(other.installedContainer))
-    observing.cancel()
-    await observing.value
 
+    try await assertSetsUp(sut, onlyAfterTheOtherCheckoutOn: otherContainer) {
+      otherScope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    }
+  }
+
+  func test_start_whileTheOtherCheckoutsMerchantDecides_setsItselfUpOnceTheyDecided() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
+    var decide: ((PrimerPaymentCreationDecision) -> Void)?
+    otherScope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+    let gate = Task { try await otherScope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+    try await waitUntil { decide != nil }
+
+    try await assertSetsUp(sut, onlyAfterTheOtherCheckoutOn: otherContainer) { decide?(.continuePaymentCreation()) }
+
+    try await gate.value
+  }
+
+  func test_start_whileTheOtherCheckoutsShopperPaysInTheirApp_setsItselfUpOnceTheyPaid() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
+    let interactor = MockProcessFormRedirectPaymentInteractor()
+    interactor.shouldCallOnPollingStarted = true
+    interactor.shouldHold = true
+    _ = try await startBlikWait(in: otherScope, interactor: interactor)
+
+    try await assertSetsUp(sut, onlyAfterTheOtherCheckoutOn: otherContainer) { interactor.release() }
+  }
+
+  // The tab is left again while the session waits, so the wait stops, and the next appearance goes on with it.
+  func test_start_afterItsWaitWasCancelled_waitsAgain() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
+    otherScope.startProcessing(payingWith: MockPaymentMethodScope())
+    let left = Task { await sut.start() }
+    try await Task.sleep(nanoseconds: 100_000_000)
+    left.cancel()
+    try await withTimeout(2.0) { await left.value }
+    XCTAssertNil(sut.initializer, "The cancelled wait set the session up")
+
+    try await assertSetsUp(sut, onlyAfterTheOtherCheckoutOn: otherContainer) {
+      otherScope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    }
+  }
+
+  func test_start_leftWhileItSetsItselfUpAgain_waitsForTheOtherCheckoutsPaymentNextTime() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
+    let module = FailingSetupConfigurationModule()
+    sut.configurationModule = module
+    var left: Task<Void, Never>?
+    module.onSetup = { left?.cancel() }
+    left = Task { await sut.start() }
+    try await withTimeout(2.0) { await left?.value }
+    module.onSetup = nil
+
+    // The other checkout is shown again, sets itself up and pays.
+    await DIContainer.setContainer(otherContainer)
+    CheckoutSDKInitializer.latestScope = otherScope
+    otherScope.startProcessing(payingWith: MockPaymentMethodScope())
+
+    try await assertSetsUp(sut, onlyAfterTheOtherCheckoutOn: otherContainer) {
+      otherScope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    }
+  }
+
+  func test_cancel_whileTheSessionWaitsForAnotherCheckout_setsNothingUp() async throws {
+    let sut = try await makeHiddenSession()
+    let (otherScope, otherContainer) = try await openAnotherCheckout()
+    otherScope.startProcessing(payingWith: MockPaymentMethodScope())
     let shownAgain = Task { await sut.start() }
-    defer { shownAgain.cancel() }
     try await Task.sleep(nanoseconds: 100_000_000)
 
-    XCTAssertTrue(sut.initializer === first)
+    sut.cancel()
+    otherScope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    try await withTimeout(2.0) { await shownAgain.value }
+
+    XCTAssertNil(sut.initializer)
     let current = await DIContainer.current as? Container
-    XCTAssertTrue(current === other.installedContainer, "The session took the setup from a checkout that pays")
+    XCTAssertTrue(current === otherContainer)
+  }
+
+  // A modal over the inline host updates its own client session, and this session may still hold the observer's slot.
+  func test_clientSessionUpdate_afterAnotherCheckoutOpened_isIgnored() async throws {
+    let sut = try await makeHiddenSession()
+    let own = PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1100))
+    sut.clientSessionDidUpdate(own)
+    _ = try await openAnotherCheckout()
+
+    sut.clientSessionDidUpdate(PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1200)))
+
+    XCTAssertTrue(sut.clientSession === own, "The session took the client session of another checkout")
+  }
+
+  func test_refresh_afterAnotherCheckoutOpened_reloadsNothing() async throws {
+    // The session's backend setup fails, so a reload would report that failure.
+    let sut = try await makeHiddenSession()
+    _ = try await openAnotherCheckout()
+
+    await sut.refresh()
+
+    XCTAssertEqual(sut.phase, .ready)
+    XCTAssertTrue(completions.isEmpty, "The session reloaded over another checkout, got \(completions)")
+  }
+
+  // MARK: - An outcome while the host was hidden, then another checkout
+
+  func test_start_afterItPaidAndAnotherCheckoutOpened_reportsTheSuccessAndLeavesTheOtherCheckout() async throws {
+    let sut = try await makeHiddenSession()
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    let (_, otherContainer) = try await openAnotherCheckout()
+    let other = PrimerCheckoutSession(clientToken: "other_client_token")
+    PrimerDelegateProxy.clientSessionObserver = other
+    defer { PrimerDelegateProxy.clientSessionObserver = nil }
+
+    try await withTimeout(2.0) { await sut.start() }
+
+    guard completions.count == 1, case .success = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+    let current = await DIContainer.current as? Container
+    XCTAssertTrue(current === otherContainer, "The paid session set itself up again")
+    XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === other, "The other checkout hears of no client-session update")
+  }
+
+  func test_start_afterItsPaymentFailedAndAnotherCheckoutOpened_reportsThatFailureOnce() async throws {
+    let sut = try await makeHiddenSession()
+    let declined = PrimerError.unknown(message: "declined")
+    scope.handlePaymentError(declined)
+    _ = try await openAnotherCheckout()
+
+    var isFinished = false
+    let shownAgain = Task {
+      await sut.start()
+      isFinished = true
+    }
+    defer { shownAgain.cancel() }
+    try await waitUntil { isFinished }
+
+    let reports = completions.filter {
+      if case let .failure(error, _) = $0 { error.diagnosticsId == declined.diagnosticsId } else { false }
+    }
+    XCTAssertEqual(reports.count, 1, "Got \(completions)")
   }
 
   // MARK: - Helpers
+
+  /// A ready session on its own setup whose host is hidden, so nothing waits on its `start()`.
+  private func makeHiddenSession() async throws -> PrimerCheckoutSession {
+    let (sut, observing) = try await driveToReady()
+    _ = try await install(on: sut)
+    observing.cancel()
+    await observing.value
+    return sut
+  }
+
+  /// A checkout set up after the session's, on a container of its own.
+  private func openAnotherCheckout() async throws -> (DefaultCheckoutScope, Container) {
+    let initializer = try await install(on: PrimerCheckoutSession(clientToken: "other_client_token"), clientToken: "other_client_token")
+    let otherScope = try await ContainerTestHelpers.createReadyCheckoutScope()
+    CheckoutSDKInitializer.latestScope = otherScope
+    let container = try XCTUnwrap(initializer.installedContainer)
+    await DIContainer.setContainer(container)
+    return (otherScope, container)
+  }
+
+  private func assertSetsUp(
+    _ sut: PrimerCheckoutSession,
+    onlyAfterTheOtherCheckoutOn otherContainer: Container,
+    line: UInt = #line,
+    ends: () -> Void
+  ) async throws {
+    var isFinished = false
+    let shownAgain = Task {
+      await sut.start()
+      isFinished = true
+    }
+    defer { shownAgain.cancel() }
+    // why: asserting that nothing is set up yet, so give the setup time to run
+    try await Task.sleep(nanoseconds: 300_000_000)
+    let whileItPays = await DIContainer.current as? Container
+    XCTAssertTrue(whileItPays === otherContainer, "The session took the setup from a checkout that pays", line: line)
+    XCTAssertNil(sut.initializer, "The session kept running on the other checkout's setup", line: line)
+    XCTAssertEqual(sut.phase, .initializing, line: line)
+
+    ends()
+    try await waitUntil { isFinished }
+
+    let current = await DIContainer.current as? Container
+    XCTAssertNotNil(sut.initializer?.installedContainer, "The session never set itself up again", line: line)
+    XCTAssertTrue(current === sut.initializer?.installedContainer, line: line)
+  }
 
   /// Drives a session to `.ready`, leaving the observation running as the modifier's task does while the host shows.
   private func driveToReady() async throws -> (PrimerCheckoutSession, Task<Void, Never>) {
@@ -294,6 +519,8 @@ private final class FailingSetupConfigurationModule: PrimerAPIConfigurationModul
   static var decodedJWTToken: DecodedJWTToken?
   static var apiConfiguration: PrimerAPIConfiguration?
 
+  var onSetup: (() -> Void)?
+
   static func resetSession() {}
 
   func setupSession(
@@ -302,6 +529,7 @@ private final class FailingSetupConfigurationModule: PrimerAPIConfigurationModul
     requestClientTokenValidation _: Bool,
     requestVaultedPaymentMethods _: Bool
   ) async throws {
+    onSetup?()
     throw PrimerError.unknown(message: "setup failed")
   }
 
