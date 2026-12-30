@@ -42,6 +42,29 @@ final class CardFormNetworkSelectionWhilePayingTests: XCTestCase {
         }
     }
 
+    func test_detection_whileAQRCodeIsOnScreen_selectsNothingUntilTheCardFormReturns() async throws {
+        try await withCardForm { checkoutScope, scope in
+            checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.xfersPayNow.rawValue))
+
+            try await detectVisa(on: scope)
+            XCTAssertEqual(detection.selectNetworkCallCount, 0)
+
+            checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+            try await detectVisa(on: scope)
+            XCTAssertEqual(detection.selectNetworkCallCount, 1)
+        }
+    }
+
+    func test_detection_onAnInlineCardFormUnderTheMethodList_selectsTheNetwork() async throws {
+        try await withCardForm { checkoutScope, scope in
+            checkoutScope.updateNavigationState(.paymentMethodSelection)
+
+            try await detectVisa(on: scope)
+
+            XCTAssertEqual(detection.selectNetworkCallCount, 1)
+        }
+    }
+
     private func detectVisa(on scope: DefaultCardFormScope) async throws {
         scope.autoSelectDetectedNetwork(CardNetwork.visa.rawValue)
         try await waitForHeldSelections(1, on: selectionGate)

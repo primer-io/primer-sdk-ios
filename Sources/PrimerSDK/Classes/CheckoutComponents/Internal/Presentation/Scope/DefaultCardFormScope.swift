@@ -343,6 +343,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   private var blocksNetworkSelection: Bool {
+    if case let .paymentMethod(type)? = checkoutScope?.navigationState, type != PrimerPaymentMethodType.paymentCard.rawValue { return true }
+    // The inline Apple Pay button opens its sheet without navigating.
     let applePay: DefaultApplePayScope? = checkoutScope?.getPaymentMethodScope(for: PrimerPaymentMethodType.applePay.rawValue)
     return checkoutScope?.isPaymentInProgress == true || applePay?.structuredState.isLoading == true
   }
