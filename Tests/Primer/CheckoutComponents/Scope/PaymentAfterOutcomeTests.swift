@@ -132,6 +132,28 @@ final class PaymentAfterOutcomeTests: XCTestCase {
         XCTAssertTrue(error is CancellationError, "Got \(String(describing: error))")
     }
 
+    // `cancel()` releases the checkout, so a kept selection has no merchant gate to ask and nobody to tell.
+    func test_afterTheCheckoutWasReleased_aKeptSelectionPaysNothing() async throws {
+        let interactor = CountingVaultInteractor()
+        let container = try await ContainerTestHelpers.createTestContainer()
+        _ = try await container.register(SubmitVaultedPaymentInteractor.self).asSingleton().with { _ in interactor }
+        await DIContainer.setContainer(container)
+        let selection = DefaultPaymentMethodSelectionScope(checkoutScope: sut)
+        try sut.setVaultedPaymentMethods([Self.savedCard()])
+        selection.syncSelectedVaultedPaymentMethod()
+        sut.onDismiss()
+        weak var released = sut
+        sut = nil
+        for _ in 0 ..< 200 where released != nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertNil(released)
+
+        await selection.payWithVaultedPaymentMethod()
+
+        XCTAssertEqual(interactor.executeCallCount, 0)
+    }
+
     // MARK: - Helpers
 
     /// Inline without the status sheet, the host returns to the merchant's list right after the success.

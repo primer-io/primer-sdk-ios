@@ -196,6 +196,22 @@ final class DefaultApplePayScopeStopTests: XCTestCase {
         XCTAssertEqual(presenter.presentCallCount, 0)
     }
 
+    // The checkout presented again keeps this scope, so Retry after a decline reaches it.
+    func test_pickingApplePayAgain_afterACloseWhileThePaymentCompleted_opensTheSheet() async {
+        presenter.onPresent = { _, _ in .success(()) }
+        checkoutScope.isCompletingPayment = true
+        sut.checkoutDidClose()
+        checkoutScope.isCompletingPayment = false
+
+        sut.start()
+        sut.submit()
+        await wait { presenter.presentCallCount > 0 }
+
+        XCTAssertEqual(presenter.presentCallCount, 1, "The earlier close kept Apple Pay shut")
+        sut.checkoutDidClose()
+        await runEnds()
+    }
+
     func test_leavingBeforeTheRunStarts_letsTheShopperPickApplePayAgain() async {
         presenter.onPresent = { _, _ in .success(()) }
         sut.submit()
