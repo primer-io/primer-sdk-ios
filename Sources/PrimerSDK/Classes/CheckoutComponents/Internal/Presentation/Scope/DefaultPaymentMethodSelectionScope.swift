@@ -398,6 +398,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
   func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
     checkoutScope?.setSelectedVaultedPaymentMethod(method)
+    // The checkout syncs only its current scope, not one a session kept across `refresh()`.
+    syncSelectedVaultedPaymentMethod()
   }
 
   // MARK: - Vault Delete
