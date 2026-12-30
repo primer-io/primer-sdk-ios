@@ -336,6 +336,18 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     XCTAssertTrue(current === otherContainer)
   }
 
+  // A modal over the inline host updates its own client session, and this session may still hold the observer's slot.
+  func test_clientSessionUpdate_afterAnotherCheckoutOpened_isIgnored() async throws {
+    let sut = try await makeHiddenSession()
+    let own = PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1100))
+    sut.clientSessionDidUpdate(own)
+    _ = try await openAnotherCheckout()
+
+    sut.clientSessionDidUpdate(PrimerClientSession(from: TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1200)))
+
+    XCTAssertTrue(sut.clientSession === own, "The session took the client session of another checkout")
+  }
+
   // MARK: - An outcome while the host was hidden, then another checkout
 
   func test_start_afterItPaidAndAnotherCheckoutOpened_reportsTheSuccessAndLeavesTheOtherCheckout() async throws {

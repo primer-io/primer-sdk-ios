@@ -389,9 +389,9 @@ public final class PrimerCheckoutSession: ObservableObject {
 
 @available(iOS 15.0, *)
 extension PrimerCheckoutSession: ClientSessionObserver {
-  // During refresh() or after cancel(), the next `.ready` sets the value.
+  // During refresh() or after cancel(), the next `.ready` sets the value. An update after another checkout took over is its own.
   func clientSessionDidUpdate(_ clientSession: PrimerClientSession) {
-    guard case .ready = phase, checkoutScope != nil else { return }
+    guard case .ready = phase, checkoutScope != nil, initializer?.isContainerReplaced != true else { return }
     self.clientSession = clientSession
   }
 }
