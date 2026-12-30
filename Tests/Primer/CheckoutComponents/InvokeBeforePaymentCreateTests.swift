@@ -396,12 +396,8 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
     func test_invokeBeforePaymentCreate_checkoutReplacedWhileTheMerchantDecides_failsWithInvalidClientToken() async throws {
         // Given
         var isReplaced = false
-        let scope = DefaultCheckoutScope(
-            clientToken: "mock_token",
-            settings: PrimerSettings(),
-            navigator: CheckoutNavigator(),
-            isReplaced: { isReplaced }
-        )
+        // Settled, because a load that ends during the decision changes the screen and drops the decision.
+        let scope = try await ContainerTestHelpers.createSettledCheckoutScope { isReplaced }
         var decide: ((PrimerPaymentCreationDecision) -> Void)?
         scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
         let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
