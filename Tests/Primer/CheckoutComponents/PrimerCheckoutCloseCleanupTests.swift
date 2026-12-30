@@ -140,13 +140,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     // Given
     let tabs = try await showSettledCheckoutThenAnotherTab()
     let newerContainer = await installNewerCheckout()
-    let newerScope = DefaultCheckoutScope(
-      clientToken: newerClientToken,
-      settings: PrimerSettings(),
-      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
-    )
-    newerScope.isCompletingPayment = true
-    CheckoutSDKInitializer.latestScope = newerScope
+    let newerScope = startPaymentInNewerCheckout()
 
     // When
     tabs.selectedIndex = 0
@@ -157,6 +151,30 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     let current = await DIContainer.current as? Container
     XCTAssertTrue(current === newerContainer)
     XCTAssertEqual(AppState.current.clientToken, newerClientToken)
+    XCTAssertTrue(newerScope.isCompletingPayment)
+  }
+
+  // The tab left during the wait cancels it, and the next appearance waits again.
+  func test_tabLeftWhileTheNewerCheckoutPays_setsItsCheckoutUpAgainOnceThatPaymentEnds() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    let newerContainer = await installNewerCheckout()
+    let newerScope = startPaymentInNewerCheckout()
+    for index in [0, 1, 0] {
+      tabs.selectedIndex = index
+      try await Task.sleep(nanoseconds: 300_000_000)
+    }
+    let whileItPays = await DIContainer.current as? Container
+    XCTAssertTrue(whileItPays === newerContainer, "The checkout took the setup from one that pays")
+
+    // When
+    newerScope.isCompletingPayment = false
+
+    // Then
+    let isSetUpAgain = await waitUntil { self.outcomes.count == 2 }
+    XCTAssertTrue(isSetUpAgain, "The checkout never set itself up after the other one paid")
+    XCTAssertEqual(AppState.current.clientToken, clientToken)
+    XCTAssertFalse(outcomes.contains(.dismissed))
   }
 
   func test_tabShownAgain_withoutANewerCheckout_keepsTheCheckout() async throws {
@@ -279,6 +297,17 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     AppState.current.clientToken = newerClientToken
     PrimerInternal.shared.checkoutSessionId = "newer-checkout"
     return container
+  }
+
+  private func startPaymentInNewerCheckout() -> DefaultCheckoutScope {
+    let scope = DefaultCheckoutScope(
+      clientToken: newerClientToken,
+      settings: PrimerSettings(),
+      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+    )
+    scope.isCompletingPayment = true
+    CheckoutSDKInitializer.latestScope = scope
+    return scope
   }
 
   /// A parent update builds a new checkout value, and with it a new initializer that never ran; it renders before the close.

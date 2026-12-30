@@ -71,6 +71,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   let theme: PrimerCheckoutTheme
   let presentationContext: PresentationContext = .fromPaymentSelection
   var initializer: CheckoutSDKInitializer?
+  /// The initializer of a setup another checkout replaced, until this session sets itself up again.
+  private var replacedInitializer: CheckoutSDKInitializer?
   /// The backend the initializer of each `start()` uses; tests hold it to act mid-initialization.
   var configurationModule: PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding = PrimerAPIConfigurationModule()
   private(set) var checkoutScope: DefaultCheckoutScope?
@@ -126,8 +128,14 @@ public final class PrimerCheckoutSession: ObservableObject {
       if !running.isPaymentInProgress, let initializer { mustSetUpAgain = await initializer.mustSetUpAgain }
       if checkoutScope === running, !hasCompleted {
         if !mustSetUpAgain { return await observeCheckoutState(running) }
+        let replaced = initializer
         cancel()
+        replacedInitializer = replaced
       }
+    }
+    // Kept when the wait is cancelled, so the next start waits again; `cancel()` or another start clears it.
+    if let replacedInitializer {
+      guard await replacedInitializer.waitForClientToken(), self.replacedInitializer === replacedInitializer else { return }
     }
     guard case .initializing = phase, !Task.isCancelled else { return }
     // An unfinished start still holds its initializer; it ends here.
@@ -291,6 +299,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     sessionCache.removeAll()
     checkoutScope = nil
     initializer = nil
+    replacedInitializer = nil
     hasCompleted = false
     lastFailureId = nil
     clientSession = nil

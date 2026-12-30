@@ -33,16 +33,27 @@ final class CheckoutSDKInitializer {
 
   /// The checkout set up last. Its running payment reads the client token that every checkout in the app shares.
   weak static var latestScope: DefaultCheckoutScope?
+  private weak var checkoutScope: DefaultCheckoutScope?
 
-  /// True once another checkout or flow replaced this one's container or legacy session id, so its payments would run
-  /// on theirs. Not while that checkout pays: a new setup would move its payment to this one's client token.
+  /// True once another checkout or flow replaced this one's container or legacy session id, so its payments would run on theirs.
   var mustSetUpAgain: Bool {
     get async {
       guard let installedContainer else { return true }
-      let isInstalled = await (DIContainer.current as? Container) === installedContainer
-        && PrimerInternal.shared.checkoutSessionId == checkoutSessionId
-      return !isInstalled && Self.latestScope?.outlivesClose != true
+      return await (DIContainer.current as? Container) !== installedContainer
+        || PrimerInternal.shared.checkoutSessionId != checkoutSessionId
     }
+  }
+
+  /// The container only, because Drop-in and Headless change the legacy session id while this checkout stays usable.
+  var isContainerReplaced: Bool {
+    guard let installedContainer else { return false }
+    return (DIContainer.currentSync as? Container) !== installedContainer
+  }
+
+  /// Another checkout pays or is about to, and its steps read the client token that a new setup would replace.
+  private var isClientTokenNeededElsewhere: Bool {
+    guard let latest = Self.latestScope, latest !== checkoutScope else { return false }
+    return latest.outlivesClose || latest.isPayingElsewhere || latest.isAwaitingPaymentDecision || latest.isLaunchingPaymentMethod
   }
 
   // MARK: - Initialization
@@ -98,7 +109,9 @@ final class CheckoutSDKInitializer {
     await trackSDKInitEnd()
 
     let checkoutScope = createCheckoutScope()
-    Self.latestScope = checkoutScope
+    self.checkoutScope = checkoutScope
+    // A load that ends after another checkout took over must not hide that one's payment.
+    if !isContainerReplaced { Self.latestScope = checkoutScope }
 
     // Note: Navigation is handled by DefaultCheckoutScope.loadPaymentMethods() which:
     // - Waits for payment methods from server
@@ -114,6 +127,16 @@ final class CheckoutSDKInitializer {
     try await initializeAPIConfiguration()
   }
 
+  /// Waits until no other checkout needs the shared client token.
+  /// - Returns: false when the calling task was cancelled meanwhile.
+  func waitForClientToken() async -> Bool {
+    // Polled, because no stream emits for every change, such as a backend-driven run.
+    while isClientTokenNeededElsewhere, !Task.isCancelled {
+      try? await Task.sleep(nanoseconds: 200_000_000)
+    }
+    return !Task.isCancelled
+  }
+
   /// A payment still in flight keeps the client token, because its 3DS or redirect step reads it. Another checkout
   /// may have installed its container since, so only this one's is cleared.
   @discardableResult
@@ -121,8 +144,9 @@ final class CheckoutSDKInitializer {
     // Ends the session Primer.shared.checkoutSessionIsActive() reports, as Drop-in dismiss and Headless cleanUp() do,
     // unless another checkout started its own since.
     if PrimerInternal.shared.checkoutSessionId == checkoutSessionId { PrimerInternal.shared.checkoutSessionId = nil }
-    // Only this checkout's token goes, and none once another checkout started: it may use the same token.
-    if !keepingClientToken, PrimerInternal.shared.checkoutSessionId == nil, AppState.current.clientToken == clientToken {
+    // Only this checkout's token goes, and none once another checkout started or still pays: it may use the same token.
+    if !keepingClientToken, !isClientTokenNeededElsewhere,
+       PrimerInternal.shared.checkoutSessionId == nil, AppState.current.clientToken == clientToken {
       PrimerAPIConfigurationModule.resetSession()
     }
     return Task { await clearInstalledContainer() }
@@ -161,7 +185,8 @@ final class CheckoutSDKInitializer {
       settings: primerSettings,
       navigator: navigator,
       presentationContext: presentationContext,
-      isInlineFlow: isInlineFlow
+      isInlineFlow: isInlineFlow,
+      isReplaced: { [self] in isContainerReplaced }
     )
   }
 

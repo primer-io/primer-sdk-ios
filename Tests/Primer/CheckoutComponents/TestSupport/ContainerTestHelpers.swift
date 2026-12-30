@@ -49,6 +49,8 @@ enum ContainerTestHelpers {
     /// Call in both `setUp` and `tearDown` of any test class that writes into `DIContainer.shared`.
     @MainActor
     static func resetSharedContainer() async {
+        // A scope left paying by an earlier test would hold the client token against every later checkout.
+        CheckoutSDKInitializer.latestScope = nil
         await DIContainer.clearContainer()
     }
 

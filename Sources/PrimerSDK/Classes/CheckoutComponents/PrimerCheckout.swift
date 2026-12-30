@@ -146,6 +146,8 @@ struct InternalCheckout: View, LogReporter {
     case initializing
     case retrying
     case initialized
+    /// Another checkout took over the setup, and this one waits to set itself up again.
+    case replaced
     case failed(PrimerError)
     case dismissed
   }
@@ -186,7 +188,7 @@ struct InternalCheckout: View, LogReporter {
   var body: some View {
     VStack(spacing: 0) {
       switch initializationState {
-      case .idle, .initializing:
+      case .idle, .initializing, .replaced:
         splashContent
       case .retrying:
         loadingContent
@@ -350,6 +352,8 @@ struct InternalCheckout: View, LogReporter {
     switch initializationState {
     case .idle, .failed: break
     case .initialized: guard await endReplacedCheckout() else { return }
+    // The tab was left during the wait, so it goes on now.
+    case .replaced: guard await activeInitializer?.waitForClientToken() == true else { return }
     default: return
     }
 
@@ -370,18 +374,18 @@ struct InternalCheckout: View, LogReporter {
   }
 
   /// Ends, without an outcome, a checkout whose payments would run on the one that replaced its setup while it was hidden.
-  /// - Returns: true when the checkout must set itself up again.
+  /// - Returns: true when the checkout must set itself up again and no other one needs the client token.
   private func endReplacedCheckout() async -> Bool {
     // Only an initializer that installed a container can have lost it.
     guard let scope = checkoutScope, let initializer = activeInitializer, initializer.installedContainer != nil,
           await initializer.mustSetUpAgain, !Task.isCancelled, checkoutScope === scope,
           !outcomeRelay.hasEnded, !scope.isPayingOrOver else { return false }
     checkoutScope = nil
-    initializationState = .idle
+    initializationState = .replaced
     scope.end(reportsDismissal: false)
     // Awaited, because the same initializer may install its next container right after.
     await initializer.cleanup().value
-    return !Task.isCancelled
+    return await initializer.waitForClientToken()
   }
 }
 

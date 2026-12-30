@@ -252,6 +252,70 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
     await assertCurrentContainer(is: otherCheckouts)
   }
 
+  // Two checkouts can use one client token, so the end of a replaced one must not take it from the one that pays.
+  func test_cleanup_whileAnotherCheckoutPays_keepsTheClientToken() async throws {
+    // Given
+    let (sut, _) = try await makeInitializedCheckout()
+    let (_, otherScope) = try await makeInitializedCheckout()
+    otherScope.isCompletingPayment = true
+    PrimerInternal.shared.checkoutSessionId = nil
+
+    // When
+    await sut.cleanup().value
+
+    // Then
+    XCTAssertEqual(AppState.current.clientToken, MockAppState.mockClientToken)
+  }
+
+  // MARK: - A setup another checkout replaced
+
+  func test_waitForClientToken_duringItsOwnPayment_returnsAtOnce() async throws {
+    // Given
+    let (sut, scope) = try await makeInitializedCheckout()
+    scope.isCompletingPayment = true
+
+    // When
+    let mayTakeTheToken = try await withTimeout(1) { await sut.waitForClientToken() }
+
+    // Then
+    XCTAssertTrue(mayTakeTheToken)
+  }
+
+  func test_payment_afterAnotherCheckoutInstalledItsContainer_failsWithoutAskingTheMerchant() async throws {
+    // Given
+    let (sut, scope) = try await makeInitializedCheckout()
+    scope.onBeforePaymentCreate = { _, _ in XCTFail("The merchant was asked about a payment that cannot run") }
+    await DIContainer.setContainer(Container())
+
+    // When
+    do {
+      try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD")
+      XCTFail("The payment would run on the other checkout's client token")
+    } catch {
+      // Then
+      guard case .invalidClientToken = error as? PrimerError else { return XCTFail("Got \(error)") }
+    }
+    XCTAssertTrue(sut.isContainerReplaced)
+  }
+
+  // Drop-in and Headless set the legacy session id, which leaves this checkout's container in place.
+  func test_payment_afterOnlyTheLegacySessionIdChanged_continues() async throws {
+    // Given
+    let (sut, scope) = try await makeInitializedCheckout()
+    PrimerInternal.shared.checkoutSessionId = "drop-in"
+
+    // When / Then - should not throw
+    try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD")
+    XCTAssertFalse(sut.isContainerReplaced)
+  }
+
+  private func makeInitializedCheckout() async throws -> (CheckoutSDKInitializer, DefaultCheckoutScope) {
+    let gate = HeldConfigurationModule()
+    gate.finishSetup()
+    let initializer = makeInitializer(gate)
+    return (initializer, try await initializer.initialize().checkoutScope)
+  }
+
   private func makeInitializer(_ configurationModule: HeldConfigurationModule) -> CheckoutSDKInitializer {
     CheckoutSDKInitializer(
       clientToken: MockAppState.mockClientToken,

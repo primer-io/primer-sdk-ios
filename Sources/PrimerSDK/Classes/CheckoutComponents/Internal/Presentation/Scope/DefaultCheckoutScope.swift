@@ -189,6 +189,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// launch (the merchant's own view owns that).
   private let isInlineFlow: Bool
   private let canPayWithApplePay: () -> Bool
+  /// Another checkout installed its setup over this one's, so a payment here would run on that one's client token.
+  private let isReplaced: @MainActor () -> Bool
 
   init(
     clientToken: String,
@@ -196,7 +198,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     navigator: CheckoutNavigator,
     presentationContext: PresentationContext = .fromPaymentSelection,
     isInlineFlow: Bool = false,
-    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() }
+    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() },
+    isReplaced: @escaping @MainActor () -> Bool = { false }
   ) {
     self.clientToken = clientToken
     self.settings = settings
@@ -204,6 +207,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     self.presentationContext = presentationContext
     self.isInlineFlow = isInlineFlow
     self.canPayWithApplePay = canPayWithApplePay
+    self.isReplaced = isReplaced
 
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
@@ -769,7 +773,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// Invokes the onBeforePaymentCreate callback if set, stores the idempotency key, and returns.
   /// Throws if the merchant aborts payment creation, and `CancellationError` when the attempt is cancelled,
   /// the checkout closes, the merchant drops the handler before answering, another payment still waits for the merchant
-  /// or a payment already succeeded. Callers then stop without an error.
+  /// or a payment already succeeded. Callers then stop without an error. Fails when another checkout replaced this one's setup.
   ///
   /// - Note: Uses `PrimerInternal.shared.currentIdempotencyKey` singleton for storage because the key
   ///   must flow to `PrimerAPI.headers` (an enum computed property in the core networking layer).
@@ -779,6 +783,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // One payment at a time, as in the Drop-in: the merchant still decides on another one.
     guard pendingDecision == nil else { throw CancellationError() }
     try refusePaymentAfterOutcome(paymentMethodType)
+    try refusePaymentWhenReplaced()
     // The merchant already answered when the shopper picked this method.
     if approvedLaunch == .paymentMethod(paymentMethodType) {
       approvedLaunch = nil
@@ -791,6 +796,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // Without a handler nothing below checks this, so a run the shopper left would still take an idempotency key.
     try Task.checkCancellation()
     try refusePaymentWhileAnotherRuns(paymentMethodType)
+    try refusePaymentWhenReplaced()
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -801,6 +807,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     try refusePaymentAfterOutcome(paymentMethodType)
     try Task.checkCancellation()
     try refusePaymentWhileAnotherRuns(paymentMethodType)
+    try refusePaymentWhenReplaced()
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -827,6 +834,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // ACH marks its own payment as completing before it asks.
     let isCompletingAnother = isCompletingPayment && paymentMethodType != PrimerPaymentMethodType.stripeAch.rawValue
     if navigationState == .processing || isCompletingAnother { throw CancellationError() }
+  }
+
+  private func refusePaymentWhenReplaced() throws {
+    if isReplaced() { throw PrimerError.invalidClientToken() }
   }
 
   private func paymentDecision(

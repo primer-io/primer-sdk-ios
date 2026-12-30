@@ -391,6 +391,34 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
     }
 
+    // MARK: - Another checkout replaced this one's setup
+
+    func test_invokeBeforePaymentCreate_checkoutReplacedWhileTheMerchantDecides_failsWithInvalidClientToken() async throws {
+        // Given
+        var isReplaced = false
+        let scope = DefaultCheckoutScope(
+            clientToken: "mock_token",
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator(),
+            isReplaced: { isReplaced }
+        )
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: "PAYMENT_CARD") }
+        try await waitUntil { decide != nil }
+
+        // When
+        isReplaced = true
+        decide?(.continuePaymentCreation(withIdempotencyKey: "late-key"))
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) {
+            guard case .invalidClientToken = $0 as? PrimerError else { return XCTFail("Got \($0)") }
+        }
+        XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
     // MARK: - Helper
 
     private func createScope(navigator: CheckoutNavigator? = nil) -> DefaultCheckoutScope {
