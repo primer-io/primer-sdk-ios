@@ -15,13 +15,13 @@ struct ModalPresentationLock: UIViewRepresentable {
   /// Also locks while its processing screen is not a wait for the shopper's app, from the step that sets the screen.
   var coordinator: CheckoutCoordinator?
 
-  func makeUIView(context: Context) -> LockView {
+  func makeUIView(context _: Context) -> LockView {
     let view = LockView()
     view.isUserInteractionEnabled = false
     return view
   }
 
-  func updateUIView(_ view: LockView, context: Context) {
+  func updateUIView(_ view: LockView, context _: Context) {
     view.isLocked = isLocked
     view.follow(coordinator)
   }

@@ -167,6 +167,24 @@ final class DefaultApplePayScopeStopTests: XCTestCase {
         XCTAssertEqual(interactor.executeCount, 0)
     }
 
+    // Only the loading state keeps another submit from starting a second run beside the new one.
+    func test_aStoppedRun_thatEndsAtTheGate_keepsTheNextRunLoading() async {
+        let update = NetworkSelectionGate()
+        clientSessionActions.onSelectPaymentMethod = { await update.wait() }
+        sut.submit()
+        let stoppedRun = sut.paymentTask
+        sut.prepareForReentry()
+        sut.submit()
+        await wait { update.heldCount > 0 }
+        await runEnds(stoppedRun)
+
+        XCTAssertTrue(sut.structuredState.isLoading, "The stopped run cleared the next run's loading state")
+        XCTAssertEqual(clientSessionActions.selectPaymentMethodCalls.count, 1, "The stopped run went past the merchant gate")
+        sut.checkoutDidClose()
+        update.release()
+        await runEnds()
+    }
+
     // MARK: - A run that has not started yet
 
     // The close stops only the last run, so an earlier one would open its sheet after the close.
@@ -194,6 +212,22 @@ final class DefaultApplePayScopeStopTests: XCTestCase {
         await runEnds()
 
         XCTAssertEqual(presenter.presentCallCount, 0)
+    }
+
+    // The checkout presented again keeps this scope, so Retry after a decline reaches it.
+    func test_pickingApplePayAgain_afterACloseWhileThePaymentCompleted_opensTheSheet() async {
+        presenter.onPresent = { _, _ in .success(()) }
+        checkoutScope.isCompletingPayment = true
+        sut.checkoutDidClose()
+        checkoutScope.isCompletingPayment = false
+
+        sut.start()
+        sut.submit()
+        await wait { presenter.presentCallCount > 0 }
+
+        XCTAssertEqual(presenter.presentCallCount, 1, "The earlier close kept Apple Pay shut")
+        sut.checkoutDidClose()
+        await runEnds()
     }
 
     func test_leavingBeforeTheRunStarts_letsTheShopperPickApplePayAgain() async {

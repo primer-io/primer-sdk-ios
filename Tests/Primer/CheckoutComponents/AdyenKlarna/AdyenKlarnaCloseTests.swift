@@ -132,10 +132,6 @@ final class AdyenKlarnaCloseTests: XCTestCase {
         _ = try await container.register(AdyenKlarnaRepository.self).asTransient().with { [repositories, page] _ in
             repositories.make { $0.onOpenWebAuthentication = { await page.wait() } }
         }
-        // As the SDK registers it, so the old wiring resolves a repository of its own for the interactor.
-        _ = try await container.register(ProcessAdyenKlarnaPaymentInteractor.self).asTransient().with { resolver in
-            try await ProcessAdyenKlarnaPaymentInteractorImpl(repository: resolver.resolve(AdyenKlarnaRepository.self))
-        }
         let checkoutScope = try await makeCheckoutScope(navigator: navigator)
         let created = try await AdyenKlarnaPaymentMethod.createScope(checkoutScope: checkoutScope, diContainer: container)
         let scope = try XCTUnwrap(created as? DefaultAdyenKlarnaScope)

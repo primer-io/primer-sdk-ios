@@ -286,6 +286,11 @@ extension PrimerHeadlessUniversalCheckout {
                     (self.rawData as? PrimerCardData)?.wipe()
                     self.paymentMethodTokenData = paymentMethodTokenData
 
+                    // A newer checkout replaced the shared token, so this card would pay that checkout's order.
+                    guard checkoutDelegate == nil || AppState.current.clientToken == paymentClientToken else {
+                        throw handled(primerError: .invalidClientToken())
+                    }
+
                     let checkoutData = try await self.startPaymentFlow(withPaymentMethodTokenData: paymentMethodTokenData)
 
                     if PrimerSettings.current.paymentHandling == .auto, let checkoutData {

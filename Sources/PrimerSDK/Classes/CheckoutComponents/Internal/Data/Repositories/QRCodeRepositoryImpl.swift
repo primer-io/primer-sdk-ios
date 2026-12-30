@@ -69,6 +69,8 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
 
     let paymentService = createPaymentServiceFactory(paymentMethodType)
     let paymentRequest = Request.Body.Payment.Create(token: token)
+    // Tokenization cannot be cancelled, so a run stopped during it must not create the payment.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
     let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
     return try await PaymentFailure.attaching(checkoutData) {

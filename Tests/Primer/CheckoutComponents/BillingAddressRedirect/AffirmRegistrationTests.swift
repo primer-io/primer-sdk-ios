@@ -121,12 +121,9 @@ final class AffirmRegistrationTests: XCTestCase {
   // MARK: - Cancellation
 
   func test_affirm_createScope_cancel_stopsThePollingOfTheRepositoryThePaymentUses() async throws {
-    // Given: transient registrations shaped like the production container
+    // Given: a transient registration shaped like the production container
     let factory = WebRedirectRepositoryFactory()
     _ = try await container.register(WebRedirectRepository.self).asTransient().with { _ in factory.make() }
-    _ = try await container.register(ProcessWebRedirectPaymentInteractor.self).asTransient().with { resolver in
-      ProcessWebRedirectPaymentInteractorImpl(repository: try await resolver.resolve(WebRedirectRepository.self))
-    }
     BillingAddressRedirectPaymentMethod.register()
     let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
 

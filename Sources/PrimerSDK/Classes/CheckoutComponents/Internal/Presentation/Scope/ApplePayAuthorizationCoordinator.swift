@@ -37,7 +37,7 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
   func authorize(
     with request: ApplePayRequest,
     presentationManager: ApplePayPresenting,
-    onAuthorize: @escaping @MainActor () -> Void = {}
+    onAuthorize: (@MainActor () -> Void)? = nil
   ) async throws -> PKPayment {
     guard !isStopped else { throw cancelledError }
     requestShippingMethods = request.shippingMethods ?? []

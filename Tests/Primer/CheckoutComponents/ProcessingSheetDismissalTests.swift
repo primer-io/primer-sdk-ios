@@ -360,7 +360,8 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         _ = try await startBlikWait(in: scope, interactor: interactor)
 
         // When - the swipe starts and the shopper approves in their app before the sheet's onDismiss runs
-        try await closeObserver(in: sheet).onWillClose()
+        let observer = try await closeObserver(in: sheet)
+        try XCTUnwrap(observer.onWillClose)()
         interactor.release()
         // why: asserting that the payment does not resume, so give the run time to reach the resume
         try await Task.sleep(nanoseconds: 100_000_000)

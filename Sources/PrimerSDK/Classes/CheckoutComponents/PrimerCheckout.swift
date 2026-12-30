@@ -419,22 +419,29 @@ extension DefaultCheckoutScope {
   /// because the payment method holds it weakly.
   /// - Parameter reportedFailureId: the failure the app already heard, so the payment that runs behind it is still owed.
   func relayOutcome(after reportedFailureId: String? = nil, to deliver: @escaping (PrimerCheckoutState) -> Void) {
+    var reportedFailureIds: Set = [reportedFailureId]
     // A failure behind another running payment does not move navigation, so it comes from the checkout's state.
     let failuresOffScreen = Task {
       for await value in state {
-        guard case let .failure(error, checkoutData) = value, error.diagnosticsId != reportedFailureId,
-              currentNavigationState != .failure(error, checkoutData: checkoutData) else { continue }
+        guard case let .failure(error, checkoutData) = value,
+              currentNavigationState != .failure(error, checkoutData: checkoutData),
+              reportedFailureIds.insert(error.diagnosticsId).inserted else { continue }
         deliver(value)
       }
     }
     Task {
-      defer { failuresOffScreen.cancel() }
+      defer {
+        failuresOffScreen.cancel()
+        stopObservingNavigation()
+      }
       // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
       for await _ in navigationStateStream {
         switch currentNavigationState {
         case let .success(result): return deliver(.success(result))
-        case let .failure(error, checkoutData) where error.diagnosticsId != reportedFailureId:
-          return deliver(.failure(error, checkoutData: checkoutData))
+        case let .failure(error, checkoutData) where reportedFailureIds.insert(error.diagnosticsId).inserted:
+          deliver(.failure(error, checkoutData: checkoutData))
+          // Another payment can still run behind the failed one.
+          if !outlivesClose { return }
         default: if !outlivesClose { return deliver(.dismissed) }
         }
       }

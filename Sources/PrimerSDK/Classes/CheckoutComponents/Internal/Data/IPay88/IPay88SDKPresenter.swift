@@ -64,7 +64,9 @@ extension IPay88PaymentMethod {
 
     @available(iOS 15.0, *)
     extension IPay88SDKPresenter: @preconcurrency PrimerIPay88ViewControllerDelegate {
-        func primerIPay88ViewDidLoad() {}
+        func primerIPay88ViewDidLoad() {
+            // `present` already shows the window, so a loaded page changes nothing.
+        }
 
         func primerIPay88PaymentSessionCompleted(payment: PrimerIPay88Payment?, error: PrimerIPay88Error?) {
             guard case let .iPay88Error(description, _)? = error else {
@@ -75,7 +77,7 @@ extension IPay88PaymentMethod {
             onResult?(.failed("iPay88 payment (\(reference)) failed with error '\(description)'"))
         }
 
-        func primerIPay88PaymentCancelled(payment: PrimerIPay88Payment?, error: PrimerIPay88Error?) {
+        func primerIPay88PaymentCancelled(payment _: PrimerIPay88Payment?, error _: PrimerIPay88Error?) {
             onResult?(.cancelled)
         }
     }
