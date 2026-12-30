@@ -171,7 +171,7 @@ private final class InstantlyClosingSheet: UIViewController {
     }
 }
 
-private final class StubConfigurationModule:PrimerAPIConfigurationModuleProtocol, AnalyticsSessionConfigProviding {
+private final class StubConfigurationModule: PrimerAPIConfigurationModuleProtocol, AnalyticsSessionConfigProviding {
 
     static var apiClient: PrimerAPIClientProtocol?
     static var clientToken: JWTToken?

@@ -779,6 +779,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    // Without a handler nothing below checks this, so a run the shopper left would still take an idempotency key.
+    try Task.checkCancellation()
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -787,6 +789,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    try Task.checkCancellation()
 
     switch decision.type {
     case let .abort(errorMessage):
