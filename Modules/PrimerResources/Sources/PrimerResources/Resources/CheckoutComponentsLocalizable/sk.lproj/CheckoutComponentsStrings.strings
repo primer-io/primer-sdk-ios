@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+421 2 1234 5678";
 "primer_card_form_placeholder_retail" = "Vybrať predajňu";
-"primer_card_form_retail_not_implemented" = "Výber predajne zatiaľ nie je implementovaný";
 "primer_card_form_title" = "Zaplatiť kartou";
 "primer_checkout_dismissing" = "Zatvára sa...";
 "primer_checkout_error_button_other_methods" = "Vybrať iné spôsoby platby";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Zaplatiť neskôr";
 "primer_adyen_klarna_option_pay_over_time" = "Platiť v priebehu času";
 "primer_adyen_klarna_option_pay_now" = "Zaplatiť ihneď";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Zaplaťte v predajni %@";
+"primer_retail_outlets_voucher_code_label" = "Platobný kód";
+"primer_retail_outlets_voucher_expires" = "Zaplaťte najneskôr %@";
+"primer_retail_outlets_voucher_instructions" = "Ukážte tento kód pri pokladni a zaplaťte v hotovosti skôr, ako vyprší jeho platnosť.";
+"primer_retail_outlets_voucher_copy" = "Kopírovať kód";
+"primer_retail_outlets_voucher_copied" = "Platobný kód bol skopírovaný";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Inkaso";
 "accessibility_card_form_billing_address_country_hint" = "Otvorí zoznam na výber vašej krajiny";

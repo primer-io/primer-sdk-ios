@@ -169,10 +169,6 @@
       log("updateLastName: \(lastName)")
     }
 
-    public func updateRetailOutlet(_ retailOutlet: String) {
-      log("updateRetailOutlet: \(retailOutlet)")
-    }
-
     public func updateOtpCode(_ otpCode: String) {
       log("updateOtpCode: \(otpCode)")
     }

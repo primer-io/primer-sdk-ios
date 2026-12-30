@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+7 495 123 45 67";
 "primer_card_form_placeholder_retail" = "Выберите точку";
-"primer_card_form_retail_not_implemented" = "Выбор розничной точки еще не реализован";
 "primer_card_form_title" = "Оплатить картой";
 "primer_checkout_dismissing" = "Закрытие...";
 "primer_checkout_error_button_other_methods" = "Выбрать другие способы оплаты";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Оплатить позже";
 "primer_adyen_klarna_option_pay_over_time" = "Платить по частям";
 "primer_adyen_klarna_option_pay_now" = "Оплатить сейчас";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Оплатите в точке %@";
+"primer_retail_outlets_voucher_code_label" = "Код оплаты";
+"primer_retail_outlets_voucher_expires" = "Оплатите до %@";
+"primer_retail_outlets_voucher_instructions" = "Покажите этот код на кассе и оплатите наличными до истечения срока его действия.";
+"primer_retail_outlets_voucher_copy" = "Скопировать код";
+"primer_retail_outlets_voucher_copied" = "Код оплаты скопирован";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Прямой дебет";
 "accessibility_card_form_billing_address_country_hint" = "Открывает список для выбора вашей страны";

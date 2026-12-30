@@ -17,6 +17,8 @@ public extension DateFormatter {
      - Returns: The DateFormatter instance.
      */
     func withVoucherExpirationDateFormat() -> DateFormatter {
+        // A fixed format must not follow the device's calendar or 12/24-hour setting
+        locale = Locale(identifier: "en_US_POSIX")
         dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
         return self
     }

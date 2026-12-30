@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Kinakailangan ang Email";
 "primer_card_form_error_email_invalid" = "Di-wastong email";
 "primer_card_form_error_phone_invalid" = "Maglagay ng wastong numero ng telepono";
-"primer_card_form_retail_not_implemented" = "Ang pagpili ng retail outlet ay hindi pa naipatutupad";
 "primer_country_title" = "Pumili ng Bansa";
 "primer_country_placeholder_search" = "Maghanap";
 "primer_country_selector_placeholder" = "Tagapili ng Bansa";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Magbayad mamaya";
 "primer_adyen_klarna_option_pay_over_time" = "Magbayad sa paglipas ng panahon";
 "primer_adyen_klarna_option_pay_now" = "Magbayad ngayon";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Magbayad sa %@";
+"primer_retail_outlets_voucher_code_label" = "Code ng pagbabayad";
+"primer_retail_outlets_voucher_expires" = "Magbayad bago ang %@";
+"primer_retail_outlets_voucher_instructions" = "Ipakita ang code na ito sa cashier at magbayad nang cash bago ito mag-expire.";
+"primer_retail_outlets_voucher_copy" = "Kopyahin ang code";
+"primer_retail_outlets_voucher_copied" = "Nakopya ang code ng pagbabayad";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direct Debit";
 "accessibility_card_form_billing_address_country_hint" = "Nagbubukas ng listahan para piliin ang iyong bansa";

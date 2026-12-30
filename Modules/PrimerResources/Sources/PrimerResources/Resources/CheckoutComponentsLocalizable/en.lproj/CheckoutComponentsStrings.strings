@@ -152,7 +152,6 @@
 "primer_card_form_placeholder_retail" = "Select outlet";
 "primer_card_form_error_retail_outlet_required" = "Retail outlet is required";
 "primer_card_form_error_retail_outlet_invalid" = "Invalid retail outlet";
-"primer_card_form_retail_not_implemented" = "Retail outlet selection not yet implemented";
 "primer_card_form_title" = "Pay with card";
 "primer_checkout_dismissing" = "Dismissing...";
 "primer_checkout_error_button_other_methods" = "Choose other payment methods";
@@ -292,5 +291,14 @@
 "primer_adyen_klarna_option_pay_later" = "Pay later";
 "primer_adyen_klarna_option_pay_over_time" = "Pay over time";
 "primer_adyen_klarna_option_pay_now" = "Pay now";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Pay at %@";
+"primer_retail_outlets_voucher_code_label" = "Payment code";
+"primer_retail_outlets_voucher_expires" = "Pay before %@";
+"primer_retail_outlets_voucher_instructions" = "Show this code at the cashier and pay in cash before it expires.";
+"primer_retail_outlets_voucher_copy" = "Copy code";
+"primer_retail_outlets_voucher_copied" = "Payment code copied";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direct Debit";
 "accessibility_card_form_billing_address_country_hint" = "Opens a list to select your country";

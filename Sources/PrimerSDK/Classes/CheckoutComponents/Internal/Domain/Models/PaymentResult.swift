@@ -17,6 +17,8 @@ public struct PaymentResult: Sendable, Equatable {
   public let amount: Int?
   public let currencyCode: String?
   public let paymentMethodType: String?
+  /// The voucher the shopper pays at a retail outlet, such as `XenditCheckoutVoucherAdditionalInfo`. `nil` for other methods.
+  public let additionalInfo: PrimerCheckoutVoucherAdditionalInfo?
 
   public init(
     paymentId: String,
@@ -26,7 +28,8 @@ public struct PaymentResult: Sendable, Equatable {
     errorMessage: String? = nil,
     amount: Int? = nil,
     currencyCode: String? = nil,
-    paymentMethodType: String? = nil
+    paymentMethodType: String? = nil,
+    additionalInfo: PrimerCheckoutVoucherAdditionalInfo? = nil
   ) {
     self.paymentId = paymentId
     self.status = status
@@ -36,6 +39,7 @@ public struct PaymentResult: Sendable, Equatable {
     self.amount = amount
     self.currencyCode = currencyCode
     self.paymentMethodType = paymentMethodType
+    self.additionalInfo = additionalInfo
   }
 }
 

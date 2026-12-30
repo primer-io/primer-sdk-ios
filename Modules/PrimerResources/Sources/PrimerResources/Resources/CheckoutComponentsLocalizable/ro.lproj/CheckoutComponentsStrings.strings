@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+40 21 123 4567";
 "primer_card_form_placeholder_retail" = "Selectați punctul de vânzare";
-"primer_card_form_retail_not_implemented" = "Selecția punctului de vânzare nu este încă implementată";
 "primer_card_form_title" = "Plătiți cu cardul";
 "primer_checkout_dismissing" = "Se închide...";
 "primer_checkout_error_button_other_methods" = "Alegeți alte metode de plată";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Plătește mai târziu";
 "primer_adyen_klarna_option_pay_over_time" = "Plătește eșalonat";
 "primer_adyen_klarna_option_pay_now" = "Plătește acum";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Plătiți la %@";
+"primer_retail_outlets_voucher_code_label" = "Cod de plată";
+"primer_retail_outlets_voucher_expires" = "Plătiți până la %@";
+"primer_retail_outlets_voucher_instructions" = "Arătați acest cod la casă și plătiți în numerar înainte să expire.";
+"primer_retail_outlets_voucher_copy" = "Copiați codul";
+"primer_retail_outlets_voucher_copied" = "Codul de plată a fost copiat";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debit direct";
 "accessibility_card_form_billing_address_country_hint" = "Deschide o listă pentru a selecta țara dvs.";

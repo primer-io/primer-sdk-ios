@@ -64,6 +64,18 @@ final class AccessibilityIdentifiersContractTests: XCTestCase {
         (Ids.AdyenKlarna.optionList, "primer_checkout_components_adyen_klarna_option_list"),
         (Ids.AdyenKlarna.backButton, "primer_checkout_components_adyen_klarna_back_button"),
         (Ids.AdyenKlarna.cancelButton, "primer_checkout_components_adyen_klarna_cancel_button"),
+        // RetailOutlets
+        (Ids.RetailOutlets.container, "primer_checkout_components_retail_outlets_container"),
+        (Ids.RetailOutlets.title, "primer_checkout_components_retail_outlets_title"),
+        (Ids.RetailOutlets.optionList, "primer_checkout_components_retail_outlets_option_list"),
+        (Ids.RetailOutlets.backButton, "primer_checkout_components_retail_outlets_back_button"),
+        (Ids.RetailOutlets.cancelButton, "primer_checkout_components_retail_outlets_cancel_button"),
+        (Ids.RetailOutlets.voucherContainer, "primer_checkout_components_retail_outlets_voucher_container"),
+        (Ids.RetailOutlets.voucherTitle, "primer_checkout_components_retail_outlets_voucher_title"),
+        (Ids.RetailOutlets.voucherCode, "primer_checkout_components_retail_outlets_voucher_code"),
+        (Ids.RetailOutlets.voucherExpiry, "primer_checkout_components_retail_outlets_voucher_expiry"),
+        (Ids.RetailOutlets.copyButton, "primer_checkout_components_retail_outlets_voucher_copy_button"),
+        (Ids.RetailOutlets.doneButton, "primer_checkout_components_retail_outlets_voucher_done_button"),
         // Klarna
         (Ids.Klarna.container, "primer_checkout_components_klarna_container"),
         (Ids.Klarna.logo, "primer_checkout_components_klarna_logo"),
@@ -164,6 +176,10 @@ final class AccessibilityIdentifiersContractTests: XCTestCase {
         XCTAssertEqual(
             Ids.AdyenKlarna.optionButton("PAY_LATER"),
             "primer_checkout_components_adyen_klarna_option_pay_later_button"
+        )
+        XCTAssertEqual(
+            Ids.RetailOutlets.optionButton("ALFAMART"),
+            "primer_checkout_components_retail_outlets_option_alfamart_button"
         )
         XCTAssertEqual(
             Ids.Klarna.categoryButton("PAY_NOW"),

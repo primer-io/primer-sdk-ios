@@ -1,0 +1,13 @@
+//
+//  RetailOutletsRepository.swift
+//
+//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+@available(iOS 15.0, *)
+@MainActor
+protocol RetailOutletsRepository: AnyObject {
+  func fetchOutlets() async throws -> [RetailOutlet]
+  /// Ends in `.pending` with the voucher in `additionalInfo`, as the shopper pays at the outlet later.
+  func pay(outletId: String) async throws -> PaymentResult
+}

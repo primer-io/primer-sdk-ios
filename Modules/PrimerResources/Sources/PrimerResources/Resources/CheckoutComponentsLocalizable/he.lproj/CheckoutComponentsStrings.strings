@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+972 3 123 4567";
 "primer_card_form_placeholder_retail" = "בחר נקודת מכירה";
-"primer_card_form_retail_not_implemented" = "בחירת נקודת מכירה טרם יושמה";
 "primer_card_form_title" = "שלם בכרטיס";
 "primer_checkout_dismissing" = "סוגר...";
 "primer_checkout_error_button_other_methods" = "בחר אמצעי תשלום אחרים";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "שלמו מאוחר יותר";
 "primer_adyen_klarna_option_pay_over_time" = "שלמו לאורך זמן";
 "primer_adyen_klarna_option_pay_now" = "שלמו כעת";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "שלמו ב-%@";
+"primer_retail_outlets_voucher_code_label" = "קוד תשלום";
+"primer_retail_outlets_voucher_expires" = "שלמו עד %@";
+"primer_retail_outlets_voucher_instructions" = "הציגו את הקוד הזה בקופה ושלמו במזומן לפני שתוקפו יפוג.";
+"primer_retail_outlets_voucher_copy" = "העתקת הקוד";
+"primer_retail_outlets_voucher_copied" = "קוד התשלום הועתק";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "חיוב ישיר";
 "accessibility_card_form_billing_address_country_hint" = "פותח רשימה לבחירת המדינה שלך";

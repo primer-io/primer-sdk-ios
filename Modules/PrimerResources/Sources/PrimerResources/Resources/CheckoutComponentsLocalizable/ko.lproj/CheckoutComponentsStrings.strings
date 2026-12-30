@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+82 2 1234 5678";
 "primer_card_form_placeholder_retail" = "매장 선택";
-"primer_card_form_retail_not_implemented" = "소매점 선택 기능이 아직 구현되지 않았습니다";
 "primer_card_form_title" = "카드로 결제";
 "primer_checkout_dismissing" = "닫는 중...";
 "primer_checkout_error_button_other_methods" = "다른 결제 수단 선택";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "나중에 결제";
 "primer_adyen_klarna_option_pay_over_time" = "시간을 두고 결제";
 "primer_adyen_klarna_option_pay_now" = "지금 결제";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "%@에서 결제하세요";
+"primer_retail_outlets_voucher_code_label" = "결제 코드";
+"primer_retail_outlets_voucher_expires" = "%@까지 결제하세요";
+"primer_retail_outlets_voucher_instructions" = "계산대에서 이 코드를 보여 주고 만료되기 전에 현금으로 결제하세요.";
+"primer_retail_outlets_voucher_copy" = "코드 복사";
+"primer_retail_outlets_voucher_copied" = "결제 코드가 복사되었습니다";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "자동 이체";
 "accessibility_card_form_billing_address_country_hint" = "국가를 선택하는 목록을 엽니다";

@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+372 5123 4567";
 "primer_card_form_placeholder_retail" = "Vali müügipunkt";
-"primer_card_form_retail_not_implemented" = "Jaemüügipunkti valimine pole veel rakendatud";
 "primer_card_form_title" = "Maksa kaardiga";
 "primer_checkout_dismissing" = "Sulgemine...";
 "primer_checkout_error_button_other_methods" = "Vali muud makseviisid";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Maksa hiljem";
 "primer_adyen_klarna_option_pay_over_time" = "Maksa järelmaksuga";
 "primer_adyen_klarna_option_pay_now" = "Maksa kohe";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Makske müügipunktis %@";
+"primer_retail_outlets_voucher_code_label" = "Maksekood";
+"primer_retail_outlets_voucher_expires" = "Makske hiljemalt %@";
+"primer_retail_outlets_voucher_instructions" = "Näidake seda koodi kassas ja makske sularahas enne selle aegumist.";
+"primer_retail_outlets_voucher_copy" = "Kopeeri kood";
+"primer_retail_outlets_voucher_copied" = "Maksekood kopeeritud";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Otsekorraldus";
 "accessibility_card_form_billing_address_country_hint" = "Avab loendi riigi valimiseks";

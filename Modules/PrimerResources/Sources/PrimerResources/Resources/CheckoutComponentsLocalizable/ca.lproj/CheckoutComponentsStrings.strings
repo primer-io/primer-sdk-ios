@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+34 93 123 4567";
 "primer_card_form_placeholder_retail" = "Seleccioneu el punt de venda";
-"primer_card_form_retail_not_implemented" = "La selecció del punt de venda encara no està implementada";
 "primer_card_form_title" = "Paga amb targeta";
 "primer_checkout_dismissing" = "Tancant...";
 "primer_checkout_error_button_other_methods" = "Tria altres mètodes de pagament";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Paga més tard";
 "primer_adyen_klarna_option_pay_over_time" = "Paga a terminis";
 "primer_adyen_klarna_option_pay_now" = "Paga ara";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Paga a %@";
+"primer_retail_outlets_voucher_code_label" = "Codi de pagament";
+"primer_retail_outlets_voucher_expires" = "Paga abans de %@";
+"primer_retail_outlets_voucher_instructions" = "Mostra aquest codi a la caixa i paga en efectiu abans que caduqui.";
+"primer_retail_outlets_voucher_copy" = "Copia el codi";
+"primer_retail_outlets_voucher_copied" = "S'ha copiat el codi de pagament";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Domiciliació bancària";
 "accessibility_card_form_billing_address_country_hint" = "Obre una llista per seleccionar el teu país";

@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+46 8 123 456 78";
 "primer_card_form_placeholder_retail" = "Välj butik";
-"primer_card_form_retail_not_implemented" = "Val av butik är inte implementerat än";
 "primer_card_form_title" = "Betala med kort";
 "primer_checkout_dismissing" = "Stänger...";
 "primer_checkout_error_button_other_methods" = "Välj andra betalningsmetoder";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Betala senare";
 "primer_adyen_klarna_option_pay_over_time" = "Delbetala";
 "primer_adyen_klarna_option_pay_now" = "Betala nu";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Betala hos %@";
+"primer_retail_outlets_voucher_code_label" = "Betalningskod";
+"primer_retail_outlets_voucher_expires" = "Betala senast %@";
+"primer_retail_outlets_voucher_instructions" = "Visa den här koden i kassan och betala kontant innan den går ut.";
+"primer_retail_outlets_voucher_copy" = "Kopiera kod";
+"primer_retail_outlets_voucher_copied" = "Betalningskoden har kopierats";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Autogiro";
 "accessibility_card_form_billing_address_country_hint" = "Öppnar en lista för att välja ditt land";

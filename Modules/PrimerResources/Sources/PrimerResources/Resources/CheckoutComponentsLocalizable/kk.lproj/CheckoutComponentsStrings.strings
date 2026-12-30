@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Электрондық пошта міндетті түрде толтырылуы керек";
 "primer_card_form_error_email_invalid" = "Электрондық пошта жарамсыз";
 "primer_card_form_error_phone_invalid" = "Жарамды телефон нөмірін енгізіңіз";
-"primer_card_form_retail_not_implemented" = "Сауда нүктесін таңдау әлі енгізілмеген";
 "primer_country_title" = "Мемлекетті таңдау";
 "primer_country_placeholder_search" = "Іздеу";
 "primer_country_selector_placeholder" = "Мемлекет таңдағыш";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Кейін төлеу";
 "primer_adyen_klarna_option_pay_over_time" = "Бөліп төлеу";
 "primer_adyen_klarna_option_pay_now" = "Қазір төлеу";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Төлем орны: %@";
+"primer_retail_outlets_voucher_code_label" = "Төлем коды";
+"primer_retail_outlets_voucher_expires" = "Төлеу мерзімі: %@";
+"primer_retail_outlets_voucher_instructions" = "Бұл кодты кассада көрсетіп, мерзімі өткенге дейін қолма-қол ақшамен төлеңіз.";
+"primer_retail_outlets_voucher_copy" = "Кодты көшіру";
+"primer_retail_outlets_voucher_copied" = "Төлем коды көшірілді";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Тікелей дебет";
 "accessibility_card_form_billing_address_country_hint" = "Еліңізді таңдау үшін тізім ашады";

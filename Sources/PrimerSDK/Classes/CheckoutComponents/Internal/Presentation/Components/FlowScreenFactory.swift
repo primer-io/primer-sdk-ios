@@ -116,7 +116,12 @@ struct FlowScreenFactory: LogReporter {
 
   @ViewBuilder
   private func makeSuccessView(result: PaymentResult) -> some View {
-    if scope.isSuccessScreenEnabled {
+    if scope.isSuccessScreenEnabled, let voucher = result.additionalInfo as? XenditCheckoutVoucherAdditionalInfo {
+      RetailOutletsVoucherScreen(voucher: voucher) {
+        logger.info(message: "Voucher screen done, calling completion callback")
+        onCompletion?(.success(result))
+      }
+    } else if scope.isSuccessScreenEnabled {
       SuccessScreen(result: result) {
         logger.info(message: "Success screen auto-dismiss, calling completion callback")
         onCompletion?(scope.currentState)

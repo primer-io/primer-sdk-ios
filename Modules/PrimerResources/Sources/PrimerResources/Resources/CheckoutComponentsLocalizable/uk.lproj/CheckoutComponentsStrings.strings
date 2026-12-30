@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+380 44 123 4567";
 "primer_card_form_placeholder_retail" = "Оберіть торгову точку";
-"primer_card_form_retail_not_implemented" = "Вибір торгової точки ще не реалізовано";
 "primer_card_form_title" = "Оплатити карткою";
 "primer_checkout_dismissing" = "Закриття...";
 "primer_checkout_error_button_other_methods" = "Обрати інші способи оплати";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Оплатити пізніше";
 "primer_adyen_klarna_option_pay_over_time" = "Оплатити частинами";
 "primer_adyen_klarna_option_pay_now" = "Оплатити зараз";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Оплатіть у торговій точці %@";
+"primer_retail_outlets_voucher_code_label" = "Код оплати";
+"primer_retail_outlets_voucher_expires" = "Оплатіть до %@";
+"primer_retail_outlets_voucher_instructions" = "Покажіть цей код на касі та оплатіть готівкою до закінчення терміну його дії.";
+"primer_retail_outlets_voucher_copy" = "Скопіювати код";
+"primer_retail_outlets_voucher_copied" = "Код оплати скопійовано";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Пряме дебетування";
 "accessibility_card_form_billing_address_country_hint" = "Відкриває список для вибору вашої країни";

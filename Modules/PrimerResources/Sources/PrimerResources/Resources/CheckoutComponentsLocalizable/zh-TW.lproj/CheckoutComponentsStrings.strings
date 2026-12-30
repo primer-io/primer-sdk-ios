@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+886 2 1234 5678";
 "primer_card_form_placeholder_retail" = "選擇據點";
-"primer_card_form_retail_not_implemented" = "零售據點選擇功能尚未實作";
 "primer_card_form_title" = "使用卡片付款";
 "primer_checkout_dismissing" = "關閉中...";
 "primer_checkout_error_button_other_methods" = "選擇其他付款方式";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "延後支付";
 "primer_adyen_klarna_option_pay_over_time" = "分期支付";
 "primer_adyen_klarna_option_pay_now" = "立即支付";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "在%@付款";
+"primer_retail_outlets_voucher_code_label" = "付款碼";
+"primer_retail_outlets_voucher_expires" = "請於%@前付款";
+"primer_retail_outlets_voucher_instructions" = "請在收銀台出示此付款碼，並於到期前以現金付款。";
+"primer_retail_outlets_voucher_copy" = "複製付款碼";
+"primer_retail_outlets_voucher_copied" = "已複製付款碼";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "直接扣款";
 "accessibility_card_form_billing_address_country_hint" = "開啟清單以選擇您的國家/地區";

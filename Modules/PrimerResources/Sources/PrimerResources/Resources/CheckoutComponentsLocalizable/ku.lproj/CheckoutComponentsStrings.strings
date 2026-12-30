@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "E-mail pêwîst e";
 "primer_card_form_error_email_invalid" = "E-mail ne derbasdar e";
 "primer_card_form_error_phone_invalid" = "Hejmarek têlefonê ya derbasdar binivîse";
-"primer_card_form_retail_not_implemented" = "Hilbijartina cihê firoşê hêj nehatiye pêkanîn";
 "primer_country_title" = "Welatê hilbijêre";
 "primer_country_placeholder_search" = "Lêgerîn";
 "primer_country_selector_placeholder" = "Hilbijêrê welatê";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Paşê bide";
 "primer_adyen_klarna_option_pay_over_time" = "Bi demê re bide";
 "primer_adyen_klarna_option_pay_now" = "Niha bide";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Li %@ bidin";
+"primer_retail_outlets_voucher_code_label" = "Koda dayînê";
+"primer_retail_outlets_voucher_expires" = "Berî %@ bidin";
+"primer_retail_outlets_voucher_instructions" = "Vê kodê li kasê nîşan bidin û berî ku dema wê biqede bi pereyê nexd bidin.";
+"primer_retail_outlets_voucher_copy" = "Kodê kopî bike";
+"primer_retail_outlets_voucher_copied" = "Koda dayînê hate kopîkirin";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debîta Rasterast";
 "accessibility_card_form_billing_address_country_hint" = "Lîsteyek vedike ji bo hilbijartina welatê te";

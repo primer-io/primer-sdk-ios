@@ -35,7 +35,7 @@ private struct DemoCheckoutModifier: ViewModifier {
     }
 }
 
-/// A terminal checkout outcome rendered as an alert. `nil` for non-terminal states.
+/// A terminal checkout outcome rendered as an alert. `nil` for non-terminal states and for a voucher, which stays in the SDK sheet.
 @available(iOS 15.0, *)
 private struct DemoCheckoutResult {
     let title: String
@@ -43,7 +43,7 @@ private struct DemoCheckoutResult {
 
     init?(_ state: PrimerCheckoutState) {
         switch state {
-        case let .success(result):
+        case let .success(result) where result.additionalInfo == nil:
             title = "Payment complete"
             message = "Payment \(result.paymentId) succeeded."
         case let .failure(error, checkoutData):

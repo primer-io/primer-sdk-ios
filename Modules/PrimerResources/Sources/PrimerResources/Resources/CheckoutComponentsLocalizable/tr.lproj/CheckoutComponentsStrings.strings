@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+90 212 123 45 67";
 "primer_card_form_placeholder_retail" = "Satış noktası seçin";
-"primer_card_form_retail_not_implemented" = "Satış noktası seçimi henüz uygulanmadı";
 "primer_card_form_title" = "Kartla öde";
 "primer_checkout_dismissing" = "Kapatılıyor...";
 "primer_checkout_error_button_other_methods" = "Diğer ödeme yöntemlerini seçin";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Daha sonra öde";
 "primer_adyen_klarna_option_pay_over_time" = "Zamana yayarak öde";
 "primer_adyen_klarna_option_pay_now" = "Şimdi öde";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Ödeme noktası: %@";
+"primer_retail_outlets_voucher_code_label" = "Ödeme kodu";
+"primer_retail_outlets_voucher_expires" = "Son ödeme tarihi: %@";
+"primer_retail_outlets_voucher_instructions" = "Bu kodu kasada gösterin ve süresi dolmadan nakit olarak ödeyin.";
+"primer_retail_outlets_voucher_copy" = "Kodu kopyala";
+"primer_retail_outlets_voucher_copied" = "Ödeme kodu kopyalandı";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Otomatik ödeme";
 "accessibility_card_form_billing_address_country_hint" = "Ülkenizi seçmek için bir liste açar";

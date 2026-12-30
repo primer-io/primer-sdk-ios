@@ -278,12 +278,6 @@ struct CardFormFieldsView: View {
       .focused($focusedField, equals: .email)
       .onSubmit { moveToNextField(from: .email) }
 
-    case .retailer:
-      Text(CheckoutComponentsStrings.retailOutletNotImplemented)
-        .primerTypography(.caption, tokens: tokens)
-        .foregroundColor(CheckoutColors.textSecondary(tokens: tokens))
-        .padding(PrimerSpacing.large(tokens: tokens))
-
     case .otp:
       OTPCodeInputField(
         label: CheckoutComponentsStrings.otpLabel,
@@ -293,7 +287,7 @@ struct CardFormFieldsView: View {
       .focused($focusedField, equals: .otp)
       .onSubmit { moveToNextField(from: .otp) }
 
-    case .phoneNumber, .unknown, .all:
+    case .retailer, .phoneNumber, .unknown, .all:
       EmptyView()
     }
   }

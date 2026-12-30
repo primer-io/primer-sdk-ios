@@ -186,3 +186,40 @@ final class PaymentCompletionHandlerStatusTests: XCTestCase {
         XCTAssertEqual(completedStatus(forPaymentStatus: "SUCCESS"), .success)
     }
 }
+
+// MARK: - Voucher Completion
+
+@available(iOS 15.0, *)
+@MainActor
+final class PaymentCompletionHandlerVoucherTests: XCTestCase {
+
+    func test_didCompleteCheckout_withXenditVoucher_reportsPendingResultWithVoucher() throws {
+        var result: Result<PaymentResult, Error>?
+        let sut = PaymentCompletionHandler(paymentMethodType: "XENDIT_RETAIL_OUTLETS") { result = $0 }
+        let voucher = XenditCheckoutVoucherAdditionalInfo(expiresAt: "Jan 1, 2050", couponCode: "ABC123", retailerName: "Alfamart")
+
+        sut.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(PrimerCheckoutData(
+            payment: PrimerCheckoutDataPayment(id: "pay_1", orderId: nil, paymentFailureReason: nil, status: "PENDING"),
+            additionalInfo: voucher
+        ))
+
+        let payment = try XCTUnwrap(result).get()
+        XCTAssertEqual(payment.status, .pending)
+        XCTAssertEqual((payment.additionalInfo as? XenditCheckoutVoucherAdditionalInfo)?.couponCode, "ABC123")
+        XCTAssertEqual(payment.paymentId, "pay_1")
+        XCTAssertEqual(payment.paymentMethodType, "XENDIT_RETAIL_OUTLETS")
+    }
+
+    func test_didCompleteCheckout_withCard_staysSuccessWithoutAdditionalInfo() throws {
+        var result: Result<PaymentResult, Error>?
+        let sut = PaymentCompletionHandler { result = $0 }
+
+        sut.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(PrimerCheckoutData(
+            payment: PrimerCheckoutDataPayment(id: "pay_1", orderId: nil, paymentFailureReason: nil, status: "SUCCESS")
+        ))
+
+        let payment = try XCTUnwrap(result).get()
+        XCTAssertEqual(payment.status, .success)
+        XCTAssertNil(payment.additionalInfo)
+    }
+}

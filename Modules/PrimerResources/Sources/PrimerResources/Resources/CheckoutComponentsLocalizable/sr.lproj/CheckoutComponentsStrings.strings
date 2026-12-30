@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+381 11 123-4567";
 "primer_card_form_placeholder_retail" = "Izaberite prodajno mesto";
-"primer_card_form_retail_not_implemented" = "Izbor prodajnog mesta još nije implementiran";
 "primer_card_form_title" = "Platite karticom";
 "primer_checkout_dismissing" = "Zatvaranje...";
 "primer_checkout_error_button_other_methods" = "Izaberite druge načine plaćanja";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Platite kasnije";
 "primer_adyen_klarna_option_pay_over_time" = "Platite na rate";
 "primer_adyen_klarna_option_pay_now" = "Platite odmah";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Platite na prodajnom mestu %@";
+"primer_retail_outlets_voucher_code_label" = "Kod za plaćanje";
+"primer_retail_outlets_voucher_expires" = "Platite najkasnije %@";
+"primer_retail_outlets_voucher_instructions" = "Pokažite ovaj kod na kasi i platite gotovinom pre nego što istekne.";
+"primer_retail_outlets_voucher_copy" = "Kopiraj kod";
+"primer_retail_outlets_voucher_copied" = "Kod za plaćanje je kopiran";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Direktno zaduženje";
 "accessibility_card_form_billing_address_country_hint" = "Otvara listu za izbor vaše zemlje";

@@ -20,6 +20,7 @@ final class FlowScreenFactoryCompletionTests: XCTestCase {
 
   private final class Recorder {
     var states: [PrimerCheckoutState] = []
+    var statesWhileShown: [PrimerCheckoutState] = []
   }
 
   override func setUp() async throws {
@@ -60,6 +61,53 @@ final class FlowScreenFactoryCompletionTests: XCTestCase {
       return XCTFail("Expected .success, got \(String(describing: recorder.states.first))")
     }
     XCTAssertEqual(received.paymentId, result.paymentId)
+  }
+
+  func test_successState_successScreenEnabled_completesAfterTheAutoDismiss() async {
+    let result = PaymentResult(paymentId: TestData.PaymentIds.success, status: .success, paymentMethodType: nil)
+    let recorder = await render(.success(result), successScreen: true, errorScreen: true, timeout: AnimationConstants.autoDismissDelay + 1)
+
+    XCTAssertEqual(recorder.states.count, 1)
+  }
+
+  // MARK: - Voucher screen
+
+  func test_voucherSuccess_successScreenEnabled_staysPastTheAutoDismiss() async {
+    let recorder = await render(.success(voucherResult), successScreen: true, errorScreen: true, timeout: AnimationConstants.autoDismissDelay + 1)
+
+    XCTAssertTrue(recorder.statesWhileShown.isEmpty)
+  }
+
+  // A swipe on the merchant's sheet removes the screen without Done; the success screen reports then too.
+  func test_voucherSuccess_removedBeforeDone_completesOnceWithTheVoucher() async {
+    let recorder = await render(.success(voucherResult), successScreen: true, errorScreen: true)
+
+    XCTAssertTrue(recorder.statesWhileShown.isEmpty)
+    XCTAssertEqual(recorder.states.count, 1)
+    guard case let .success(received) = recorder.states.first else {
+      return XCTFail("Expected .success, got \(String(describing: recorder.states.first))")
+    }
+    XCTAssertEqual(received.status, .pending)
+    XCTAssertEqual((received.additionalInfo as? XenditCheckoutVoucherAdditionalInfo)?.couponCode, "ABC123")
+  }
+
+  func test_voucherSuccess_successScreenDisabled_completesAtOnceWithTheVoucher() async {
+    let recorder = await render(.success(voucherResult), successScreen: false, errorScreen: true)
+
+    XCTAssertEqual(recorder.states.count, 1)
+    guard case let .success(received) = recorder.states.first else {
+      return XCTFail("Expected .success, got \(String(describing: recorder.states.first))")
+    }
+    XCTAssertEqual((received.additionalInfo as? XenditCheckoutVoucherAdditionalInfo)?.couponCode, "ABC123")
+  }
+
+  private var voucherResult: PaymentResult {
+    PaymentResult(
+      paymentId: TestData.PaymentIds.success,
+      status: .pending,
+      paymentMethodType: "XENDIT_RETAIL_OUTLETS",
+      additionalInfo: XenditCheckoutVoucherAdditionalInfo(expiresAt: "Jan 1, 2050", couponCode: "ABC123", retailerName: "Alfamart")
+    )
   }
 
   // MARK: - Harness sanity
@@ -123,8 +171,11 @@ final class FlowScreenFactoryCompletionTests: XCTestCase {
     // One extra tick so a second, unexpected delivery would be caught by the count assertions.
     try? await Task.sleep(nanoseconds: 50_000_000)
 
+    recorder.statesWhileShown = recorder.states
     window.isHidden = true
     window.rootViewController = nil
+    // Lets a completion sent on disappearance arrive.
+    try? await Task.sleep(nanoseconds: 100_000_000)
     return recorder
   }
 }

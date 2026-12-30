@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+84 28 1234 5678";
 "primer_card_form_placeholder_retail" = "Chọn cửa hàng";
-"primer_card_form_retail_not_implemented" = "Tính năng chọn cửa hàng bán lẻ chưa được triển khai";
 "primer_card_form_title" = "Thanh toán bằng thẻ";
 "primer_checkout_dismissing" = "Đang đóng...";
 "primer_checkout_error_button_other_methods" = "Chọn phương thức thanh toán khác";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Thanh toán sau";
 "primer_adyen_klarna_option_pay_over_time" = "Thanh toán theo thời gian";
 "primer_adyen_klarna_option_pay_now" = "Thanh toán ngay";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Thanh toán tại %@";
+"primer_retail_outlets_voucher_code_label" = "Mã thanh toán";
+"primer_retail_outlets_voucher_expires" = "Thanh toán trước %@";
+"primer_retail_outlets_voucher_instructions" = "Xuất trình mã này tại quầy thu ngân và thanh toán bằng tiền mặt trước khi mã hết hạn.";
+"primer_retail_outlets_voucher_copy" = "Sao chép mã";
+"primer_retail_outlets_voucher_copied" = "Đã sao chép mã thanh toán";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Ghi nợ trực tiếp";
 "accessibility_card_form_billing_address_country_hint" = "Mở danh sách để chọn quốc gia của bạn";

@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+371 2012 3456";
 "primer_card_form_placeholder_retail" = "Izvēlēties vietu";
-"primer_card_form_retail_not_implemented" = "Tirdzniecības vietas izvēle vēl nav ieviesta";
 "primer_card_form_title" = "Maksāt ar karti";
 "primer_checkout_dismissing" = "Notiek aizvēršana...";
 "primer_checkout_error_button_other_methods" = "Izvēlēties citas maksājuma metodes";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Maksā vēlāk";
 "primer_adyen_klarna_option_pay_over_time" = "Maksā pēc tam";
 "primer_adyen_klarna_option_pay_now" = "Maksā tagad";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Maksājiet tirdzniecības vietā %@";
+"primer_retail_outlets_voucher_code_label" = "Maksājuma kods";
+"primer_retail_outlets_voucher_expires" = "Samaksājiet līdz %@";
+"primer_retail_outlets_voucher_instructions" = "Uzrādiet šo kodu kasē un samaksājiet skaidrā naudā, pirms beidzas tā derīguma termiņš.";
+"primer_retail_outlets_voucher_copy" = "Kopēt kodu";
+"primer_retail_outlets_voucher_copied" = "Maksājuma kods nokopēts";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Tiešais debets";
 "accessibility_card_form_billing_address_country_hint" = "Atver sarakstu valsts atlasei";

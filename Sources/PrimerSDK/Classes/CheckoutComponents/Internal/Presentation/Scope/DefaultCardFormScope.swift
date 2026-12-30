@@ -187,8 +187,6 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
       updateLastName(value)
     case .email:
       updateEmail(value)
-    case .retailer:
-      updateRetailOutlet(value)
     case .otp:
       updateOtpCode(value)
     default:
@@ -339,10 +337,6 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
       lastSentNetwork = cardNetwork
       await interactor.selectNetwork(cardNetwork)
     }
-  }
-
-  func updateRetailOutlet(_ retailOutlet: String) {
-    structuredState.data[.retailer] = retailOutlet
   }
 
   func start() {}

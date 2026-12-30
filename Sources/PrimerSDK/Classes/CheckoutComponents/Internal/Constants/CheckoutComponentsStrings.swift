@@ -1029,14 +1029,6 @@ enum CheckoutComponentsStrings {
     comment: "Retail outlet invalid validation error"
   )
 
-  static let retailOutletNotImplemented = NSLocalizedString(
-    "primer_card_form_retail_not_implemented",
-    tableName: tableName,
-    bundle: .primerResources,
-    value: "Retail outlet selection not yet implemented",
-    comment: "Message for retail outlet feature not yet available"
-  )
-
   // MARK: - Vaulted Payment Method Accessibility
 
   static func a11yVaultedCard(network: String, last4: String, expiry: String, name: String?)
@@ -2228,6 +2220,62 @@ enum CheckoutComponentsStrings {
     default: rawName
     }
   }
+
+  // MARK: - Retail Outlets
+
+  static func retailOutletsVoucherTitle(_ retailerName: String) -> String {
+    let format = NSLocalizedString(
+      "primer_retail_outlets_voucher_title",
+      tableName: tableName,
+      bundle: .primerResources,
+      value: "Pay at %@",
+      comment: "Voucher screen title; the placeholder is the retail outlet name"
+    )
+    return String(format: format, retailerName)
+  }
+
+  static let retailOutletsVoucherCodeLabel = NSLocalizedString(
+    "primer_retail_outlets_voucher_code_label",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Payment code",
+    comment: "Label above the voucher code the shopper shows at the outlet"
+  )
+
+  static func retailOutletsVoucherExpires(_ expiresAt: String) -> String {
+    let format = NSLocalizedString(
+      "primer_retail_outlets_voucher_expires",
+      tableName: tableName,
+      bundle: .primerResources,
+      value: "Pay before %@",
+      comment: "Voucher deadline; the placeholder is a formatted date and time"
+    )
+    return String(format: format, expiresAt)
+  }
+
+  static let retailOutletsVoucherInstructions = NSLocalizedString(
+    "primer_retail_outlets_voucher_instructions",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Show this code at the cashier and pay in cash before it expires.",
+    comment: "How the shopper pays the voucher"
+  )
+
+  static let retailOutletsVoucherCopy = NSLocalizedString(
+    "primer_retail_outlets_voucher_copy",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Copy code",
+    comment: "Button that copies the voucher code"
+  )
+
+  static let retailOutletsVoucherCopied = NSLocalizedString(
+    "primer_retail_outlets_voucher_copied",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Payment code copied",
+    comment: "Confirmation after the voucher code is copied, also announced by VoiceOver"
+  )
 }
 
 // swiftlint:enable file_length

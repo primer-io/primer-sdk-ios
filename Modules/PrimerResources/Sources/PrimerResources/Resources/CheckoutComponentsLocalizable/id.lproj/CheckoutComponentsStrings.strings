@@ -145,7 +145,6 @@
 "primer_card_form_placeholder_otp" = "123456";
 "primer_card_form_placeholder_phone" = "+62 21 1234 5678";
 "primer_card_form_placeholder_retail" = "Pilih outlet";
-"primer_card_form_retail_not_implemented" = "Pemilihan outlet ritel belum tersedia";
 "primer_card_form_title" = "Bayar dengan kartu";
 "primer_checkout_dismissing" = "Menutup...";
 "primer_checkout_error_button_other_methods" = "Pilih metode pembayaran lain";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Bayar nanti";
 "primer_adyen_klarna_option_pay_over_time" = "Bayar seiring waktu";
 "primer_adyen_klarna_option_pay_now" = "Bayar sekarang";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Bayar di %@";
+"primer_retail_outlets_voucher_code_label" = "Kode pembayaran";
+"primer_retail_outlets_voucher_expires" = "Bayar sebelum %@";
+"primer_retail_outlets_voucher_instructions" = "Tunjukkan kode ini di kasir dan bayar tunai sebelum kedaluwarsa.";
+"primer_retail_outlets_voucher_copy" = "Salin kode";
+"primer_retail_outlets_voucher_copied" = "Kode pembayaran disalin";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debit Langsung";
 "accessibility_card_form_billing_address_country_hint" = "Membuka daftar untuk memilih negara Anda";

@@ -296,6 +296,12 @@ extension ComposableContainer {
         .with { _ in AdyenKlarnaRepositoryImpl() }
     }
 
+    await guardedRegister(RetailOutletsRepository.self) {
+      _ = try await container.register(RetailOutletsRepository.self)
+        .asTransient()
+        .with { _ in await RetailOutletsRepositoryImpl() }
+    }
+
     await guardedRegister(AchRepository.self) {
       _ = try await container.register(AchRepository.self)
         .asTransient()

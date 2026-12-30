@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Электрондук почта талап кылынат";
 "primer_card_form_error_email_invalid" = "Туура эмес электрондук почта";
 "primer_card_form_error_phone_invalid" = "Туура телефон номерин киргизиңиз";
-"primer_card_form_retail_not_implemented" = "Соода чекитин тандоо али ишке ашкан эмес";
 "primer_country_title" = "Өлкөнү тандоо";
 "primer_country_placeholder_search" = "Издөө";
 "primer_country_selector_placeholder" = "Өлкө тандагыч";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Кийин төлөө";
 "primer_adyen_klarna_option_pay_over_time" = "Бөлүп төлөө";
 "primer_adyen_klarna_option_pay_now" = "Азыр төлөө";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "Төлөм жери: %@";
+"primer_retail_outlets_voucher_code_label" = "Төлөм коду";
+"primer_retail_outlets_voucher_expires" = "Төлөө мөөнөтү: %@";
+"primer_retail_outlets_voucher_instructions" = "Бул кодду кассада көрсөтүп, мөөнөтү бүткөнгө чейин накталай төлөңүз.";
+"primer_retail_outlets_voucher_copy" = "Кодду көчүрүү";
+"primer_retail_outlets_voucher_copied" = "Төлөм коду көчүрүлдү";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Түз дебет";
 "accessibility_card_form_billing_address_country_hint" = "Өлкөңүздү тандоо үчүн тизме ачат";

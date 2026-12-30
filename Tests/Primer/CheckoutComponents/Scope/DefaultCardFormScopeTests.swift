@@ -746,7 +746,6 @@ final class DefaultCardFormScopeTests: XCTestCase {
             scope.updateField(.firstName, value: "John")
             scope.updateField(.lastName, value: "Doe")
             scope.updateField(.email, value: "john@example.com")
-            scope.updateField(.retailer, value: "Store A")
             scope.updateField(.otp, value: "123456")
 
             XCTAssertEqual(scope.getFieldValue(.cardholderName), "John Doe")
@@ -758,7 +757,6 @@ final class DefaultCardFormScopeTests: XCTestCase {
             XCTAssertEqual(scope.getFieldValue(.firstName), "John")
             XCTAssertEqual(scope.getFieldValue(.lastName), "Doe")
             XCTAssertEqual(scope.getFieldValue(.email), "john@example.com")
-            XCTAssertEqual(scope.getFieldValue(.retailer), "Store A")
             XCTAssertEqual(scope.getFieldValue(.otp), "123456")
         }
     }

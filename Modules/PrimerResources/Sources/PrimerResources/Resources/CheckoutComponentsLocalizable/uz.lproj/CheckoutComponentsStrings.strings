@@ -96,7 +96,6 @@
 "primer_card_form_error_email_required" = "Elektron pochtani kiritish shart";
 "primer_card_form_error_email_invalid" = "Elektron pochta noto'g'ri";
 "primer_card_form_error_phone_invalid" = "To'g'ri telefon raqamini kiriting";
-"primer_card_form_retail_not_implemented" = "Chakana savdo nuqtasini tanlash hali amalga oshirilmagan";
 "primer_country_title" = "Mamlakatni tanlang";
 "primer_country_placeholder_search" = "Qidirish";
 "primer_country_selector_placeholder" = "Mamlakat tanlash";
@@ -288,5 +287,14 @@
 "primer_adyen_klarna_option_pay_later" = "Keyinroq toʻlash";
 "primer_adyen_klarna_option_pay_over_time" = "Boʻlib toʻlash";
 "primer_adyen_klarna_option_pay_now" = "Hozir toʻlash";
+
+// Retail Outlets
+"primer_retail_outlets_voucher_title" = "To'lov joyi: %@";
+"primer_retail_outlets_voucher_code_label" = "To'lov kodi";
+"primer_retail_outlets_voucher_expires" = "To'lov muddati: %@";
+"primer_retail_outlets_voucher_instructions" = "Ushbu kodni kassada ko'rsating va muddati tugashidan oldin naqd pulda to'lang.";
+"primer_retail_outlets_voucher_copy" = "Kodni nusxalash";
+"primer_retail_outlets_voucher_copied" = "To'lov kodi nusxalandi";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "To'g'ridan-to'g'ri debet";
 "accessibility_card_form_billing_address_country_hint" = "Mamlakatingizni tanlash uchun ro'yxat ochadi";
