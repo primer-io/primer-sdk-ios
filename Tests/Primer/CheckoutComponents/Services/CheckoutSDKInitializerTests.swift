@@ -102,6 +102,7 @@ final class CheckoutSDKInitializerTests: XCTestCase {
         ConfigurationCache.shared.clearCache()
         PrimerAPIConfigurationModule.resetSession()
         PrimerAPIConfigurationModule.apiClient = nil
+        PrimerInternal.shared.checkoutSessionId = nil
     }
 
     private func configuration(coreUrl: String) -> PrimerAPIConfiguration {
