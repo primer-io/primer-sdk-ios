@@ -3,46 +3,22 @@ paths:
   - "Sources/PrimerSDK/Classes/CheckoutComponents/**/*.swift"
 ---
 
-# Accessibility (CheckoutComponents)
+# Accessibility rules
 
-WCAG 2.1 Level AA accessibility support (VoiceOver, Dynamic Type, keyboard navigation). All features are automatically applied.
+These rules apply to the CheckoutComponents code under `Sources/PrimerSDK/Classes/CheckoutComponents/`.
 
-## Key Patterns
-- **Identifiers**: `primer_checkout_components_{screen}_{component}_{element}` (snake_case). This is a cross-repo contract: the CC E2E page objects select on these strings. All identifiers live in the `AccessibilityIdentifiers` registry — never hardcode one in a view. Chrome rendered by shared components (the `Common` namespace: back, close, edit, done, delete, cancel, loading) omits the screen segment. Vaulted rows carry the vault token id: `primer_checkout_components_vaulted_payment_method_{id}_item`.
-- **Registry rules**: every declared member must have a call site (a Danger check warns when one does not). Dynamic builders take parameters from bounded, code-controlled domains (payment-method type, card network, country code). A rename must update the contract test (`AccessibilityIdentifiersContractTests`), the CC identifier convention doc in the e2e-tests repo, and the E2E page objects together.
-- **Wrapped text fields**: the editable UIKit field inside an identified container carries `{container_id}_input`, built with `AccessibilityIdentifiers.inputField(within:)`, so UI tests can address the control directly.
-- **Strings**: `accessibility_` key prefix in `Modules/PrimerResources/Sources/PrimerResources/Resources/CheckoutComponentsLocalizable/{LANG}.lproj/CheckoutComponentsStrings.strings` (57 languages); the Swift constants are the `a11y*` members of `CheckoutComponentsStrings`. Identifiers are never localized; labels and hints always are.
-- **Fonts**: Use `PrimerFont` methods for automatic Dynamic Type scaling
-- **Logging**: `logger.debug(message: "[A11Y] ...")` for debug-only accessibility logs
+- **AX1** Declare every CheckoutComponents accessibility identifier as a member of the `AccessibilityIdentifiers` registry and reference that member at the call site. Never write an identifier string literal in a view.
+- **AX2** Set the editable `UITextField` inside an identified CheckoutComponents field container to `AccessibilityIdentifiers.inputField(within:)` of the container's identifier, so UI tests can address the control directly.
+- **AX3** Take every CheckoutComponents accessibility label and hint from a localized `CheckoutComponentsStrings` member, never from a string literal.
+- **AX4** Prefix every CheckoutComponents accessibility debug log message with `[A11Y]`, as in `logger.debug(message: "[A11Y] ...")`.
 
-## Apply Accessibility (SwiftUI)
-```swift
-PrimerInputFieldContainer(...) { ... }
-    .accessibility(
-      config: AccessibilityConfiguration(
-        identifier: AccessibilityIdentifiers.CardForm.cardNumberField,
-        label: CheckoutComponentsStrings.a11yCardNumberLabel,
-        hint: CheckoutComponentsStrings.a11yCardNumberHint,
-        value: errorMessage,
-        traits: []
-      ),
-      combinesChildren: false
-    )
-```
+## Preferences
 
-## VoiceOver Announcements
-```swift
-let service: AccessibilityAnnouncementService = await container.resolve()
-service.announceError("Invalid card number")
-```
+Conventions from code review that need judgment. Follow them when you write or change code. A reviewer may ask for them. No automated gate depends on them.
 
-## Keyboard Navigation
-```swift
-@FocusState private var focusedField: PrimerInputElementType?
-
-TextField("Card Number", text: $cardNumber)
-    .focused($focusedField, equals: .cardNumber)
-    .onSubmit { focusedField = .expiry }
-```
-
-Contract: `Tests/Primer/CheckoutComponents/Accessibility/AccessibilityIdentifiersContractTests.swift`. Cross-platform convention: `CC_IDENTIFIER_CONVENTION.md` next to the CC scenario matrix in the e2e-tests repo.
+- Format an identifier as `primer_checkout_components_{screen}_{component}_{element}` in snake_case. Shared chrome in the `Common` namespace (back, close, edit, done, delete, cancel, loading) omits the screen segment.
+- Give a dynamic identifier builder only parameters from a bounded, code-controlled domain, such as a payment-method type, a card network or a country code.
+- When you rename an identifier, update `AccessibilityIdentifiersContractTests`, and the end-to-end page objects and convention doc that use the identifier, together.
+- Never localize an accessibility identifier.
+- Name accessibility string keys with the `accessibility_` prefix, and their Swift constants as `a11y` members of `CheckoutComponentsStrings`.
+- Use `PrimerFont` methods for text, so it scales with Dynamic Type.
