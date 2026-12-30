@@ -11,9 +11,8 @@ import SwiftUI
 import UIKit
 import XCTest
 
-/// Once the shopper has tapped the card the payment is committed, so `PrimerCheckoutPresenter.dismiss()` does not stop it
-/// and its outcome still reaches the delegate after `didDismiss`, as in the Drop-in. The checkout sits in a window,
-/// because the test host never shows a presented controller.
+/// `PrimerCheckoutPresenter.dismiss()` does not stop a payment that is processing, so its outcome still reaches the delegate
+/// after `didDismiss`, as in the Drop-in. The checkout sits in a window, because the test host never shows a presented controller.
 @available(iOS 15.0, *)
 @MainActor
 final class NolPayCloseOutcomeTests: XCTestCase {
@@ -34,7 +33,7 @@ final class NolPayCloseOutcomeTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        repository.releaseCompletePayment()
+        repository.releaseHeldPayment()
         sheet?.close()
         sheet = nil
         checkoutScope = nil
@@ -57,7 +56,7 @@ final class NolPayCloseOutcomeTests: XCTestCase {
         PrimerCheckoutPresenter.dismiss()
         try await waitUntil { self.delegate.didDismissCallCount == 1 }
         try await Task.sleep(nanoseconds: 200_000_000)
-        repository.releaseCompletePayment()
+        repository.releaseHeldPayment()
 
         try await waitUntil { self.delegate.didCompleteWithSuccessCallCount == 1 }
         XCTAssertEqual(delegate.didDismissCallCount, 1)
@@ -73,7 +72,7 @@ final class NolPayCloseOutcomeTests: XCTestCase {
         PrimerCheckoutPresenter.dismiss()
         try await waitUntil { self.delegate.didDismissCallCount == 1 }
         try await Task.sleep(nanoseconds: 200_000_000)
-        repository.releaseCompletePayment()
+        repository.releaseHeldPayment()
 
         try await waitUntil { self.delegate.didFailWithErrorCallCount == 1 }
         XCTAssertEqual(delegate.didDismissCallCount, 1)
@@ -82,10 +81,27 @@ final class NolPayCloseOutcomeTests: XCTestCase {
         XCTAssertEqual(repository.cancelPollingCallCount, 0)
     }
 
+    func test_dismissWhileTheCardIsAwaited_andThePaymentFails_reportsThatFailureOnce() async throws {
+        let timedOut = PrimerError.nolError(code: "1", message: "tap timed out")
+        repository.requestPaymentError = timedOut
+        try await presentAndTap(holding: "requestPayment")
+
+        PrimerCheckoutPresenter.dismiss()
+        try await waitUntil { self.delegate.didDismissCallCount == 1 }
+        repository.releaseHeldPayment()
+
+        try await waitUntil { self.delegate.didFailWithErrorCallCount == 1 }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(delegate.didFailWithErrorCallCount, 1)
+        XCTAssertEqual(delegate.didCompleteWithSuccessCallCount, 0)
+        XCTAssertEqual(delegate.didDismissCallCount, 1)
+        XCTAssertEqual(delegate.capturedError?.diagnosticsId, timedOut.diagnosticsId)
+    }
+
     // MARK: - Helpers
 
-    /// Presents a checkout with Nol Pay as its only method, as `presentCheckout` does, and taps a card.
-    private func presentAndTap() async throws {
+    /// Presents a checkout with Nol Pay as its only method, as `presentCheckout` does, and pays up to the held call.
+    private func presentAndTap(holding call: String = "completePayment") async throws {
         SDKSessionHelper.setUp(withPaymentMethods: [Mocks.PaymentMethods.nolPaymentMethod])
         let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
         _ = try await container.register(NolPayRepository.self)
@@ -128,9 +144,10 @@ final class NolPayCloseOutcomeTests: XCTestCase {
         nolPay.updatePhoneNumber("+971501234567")
         nolPay.submit()
         _ = try await awaitValue(nolPay.state, matching: { $0.step == .cards })
-        repository.holdsCompletePayment = true
+        repository.holdsRequestPayment = call == "requestPayment"
+        repository.holdsCompletePayment = call == "completePayment"
         nolPay.selectCard("0011223344")
-        try await waitUntil { self.repository.calls.contains("completePayment") }
+        try await waitUntil { self.repository.calls.contains(call) }
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {

@@ -225,7 +225,6 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
                 checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
                 return
             }
-            guard !Task.isCancelled else { return }
             checkoutScope.startProcessing(payingWith: self)
             internalState.step = .failure(failure.error.localizedDescription)
             checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)

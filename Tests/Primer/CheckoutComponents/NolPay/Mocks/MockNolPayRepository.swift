@@ -33,7 +33,9 @@ final class MockNolPayRepository: NolPayRepository {
     var completePaymentResult: Result<PaymentResult, Error> = .success(PaymentResult(paymentId: "pay_nol", status: .success))
     var whileCreatingPayment: (@MainActor () -> Void)?
     var whileCompletingPayment: (@MainActor () -> Void)?
-    /// Keeps `completePayment` waiting, as the poll and the resume do, until `releaseCompletePayment()`.
+    /// Keeps `requestPayment` waiting, as the NFC sheet does, until `releaseHeldPayment()`.
+    var holdsRequestPayment = false
+    /// Keeps `completePayment` waiting, as the poll and the resume do, until `releaseHeldPayment()`.
     var holdsCompletePayment = false
     private var held: CheckedContinuation<Void, Never>?
 
@@ -76,6 +78,7 @@ final class MockNolPayRepository: NolPayRepository {
 
     func requestPayment(_ payment: NolPayPayment, cardNumber: String) async throws {
         calls.append("requestPayment")
+        if holdsRequestPayment { await withCheckedContinuation { held = $0 } }
         if let requestPaymentError { throw requestPaymentError }
     }
 
@@ -86,7 +89,7 @@ final class MockNolPayRepository: NolPayRepository {
         return try completePaymentResult.get()
     }
 
-    func releaseCompletePayment() {
+    func releaseHeldPayment() {
         held?.resume()
         held = nil
     }
