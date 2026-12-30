@@ -11,7 +11,8 @@ import Foundation
 @available(iOS 15.0, *)
 protocol ProcessQRCodePaymentInteractor {
   func startPayment() async throws -> CreatedPayment<QRCodePaymentData>
-  func pollAndComplete(statusUrl: URL, paymentId: String) async throws -> PaymentResult
+  /// - Parameter onPollingCompleted: Runs between the poll and the resume; throwing stops the resume.
+  func pollAndComplete(statusUrl: URL, paymentId: String, onPollingCompleted: @MainActor () throws -> Void) async throws -> PaymentResult
   func cancelPolling()
 }
 
@@ -42,9 +43,10 @@ final class ProcessQRCodePaymentInteractorImpl: ProcessQRCodePaymentInteractor, 
     }
   }
 
-  func pollAndComplete(statusUrl: URL, paymentId: String) async throws -> PaymentResult {
+  func pollAndComplete(statusUrl: URL, paymentId: String, onPollingCompleted: @MainActor () throws -> Void) async throws -> PaymentResult {
     do {
       let resumeToken = try await repository.pollForCompletion(statusUrl: statusUrl)
+      try await onPollingCompleted()
       return try await repository.resumePayment(
         paymentId: paymentId,
         resumeToken: resumeToken,

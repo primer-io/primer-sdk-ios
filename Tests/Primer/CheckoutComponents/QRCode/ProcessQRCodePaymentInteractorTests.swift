@@ -93,7 +93,7 @@ final class ProcessQRCodePaymentInteractorTests: XCTestCase {
         let result = try await sut.pollAndComplete(
             statusUrl: QRCodeTestData.Constants.statusUrl,
             paymentId: QRCodeTestData.Constants.paymentId
-        )
+        ) {}
 
         XCTAssertEqual(mockRepository.pollForCompletionCallCount, 1)
         XCTAssertEqual(mockRepository.lastPollStatusUrl, QRCodeTestData.Constants.statusUrl)
@@ -113,7 +113,7 @@ final class ProcessQRCodePaymentInteractorTests: XCTestCase {
             _ = try await sut.pollAndComplete(
                 statusUrl: QRCodeTestData.Constants.statusUrl,
                 paymentId: QRCodeTestData.Constants.paymentId
-            )
+            ) {}
             XCTFail("Expected error to be thrown")
         } catch {
             XCTAssertTrue(error is PrimerError)
@@ -130,12 +130,27 @@ final class ProcessQRCodePaymentInteractorTests: XCTestCase {
             _ = try await sut.pollAndComplete(
                 statusUrl: QRCodeTestData.Constants.statusUrl,
                 paymentId: QRCodeTestData.Constants.paymentId
-            )
+            ) {}
             XCTFail("Expected error to be thrown")
         } catch {
             XCTAssertEqual(error as? TestError, .networkFailure)
             XCTAssertEqual(mockRepository.pollForCompletionCallCount, 1)
             XCTAssertEqual(mockRepository.resumePaymentCallCount, 1)
+        }
+    }
+
+    func test_pollAndComplete_stoppedBetweenThePollAndTheResume_doesNotResume() async {
+        mockRepository.pollResult = .success(QRCodeTestData.Constants.resumeToken)
+
+        do {
+            _ = try await sut.pollAndComplete(
+                statusUrl: QRCodeTestData.Constants.statusUrl,
+                paymentId: QRCodeTestData.Constants.paymentId
+            ) { throw CancellationError() }
+            XCTFail("Expected error to be thrown")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+            XCTAssertEqual(mockRepository.resumePaymentCallCount, 0)
         }
     }
 

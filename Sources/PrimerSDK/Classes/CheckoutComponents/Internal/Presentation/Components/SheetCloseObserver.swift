@@ -13,18 +13,18 @@ struct SheetCloseObserver: UIViewControllerRepresentable {
   let onWillClose: () -> Void
   let onStay: () -> Void
 
-  func makeUIViewController(context: Context) -> Controller {
+  func makeUIViewController(context _: Context) -> Controller {
     Controller()
   }
 
-  func updateUIViewController(_ controller: Controller, context: Context) {
+  func updateUIViewController(_ controller: Controller, context _: Context) {
     controller.onWillClose = onWillClose
     controller.onStay = onStay
   }
 
   final class Controller: UIViewController {
-    var onWillClose: () -> Void = {}
-    var onStay: () -> Void = {}
+    var onWillClose: (() -> Void)?
+    var onStay: (() -> Void)?
     private var isClosing = false
 
     override func viewDidLoad() {
@@ -39,7 +39,7 @@ struct SheetCloseObserver: UIViewControllerRepresentable {
       // A screen the merchant presents over the checkout is not a close.
       guard sheet.isBeingDismissed else { return }
       isClosing = true
-      onWillClose()
+      onWillClose?()
       sheet.transitionCoordinator?.animate(alongsideTransition: nil) { [weak self] context in
         if context.isCancelled { self?.stay() }
       }
@@ -54,7 +54,7 @@ struct SheetCloseObserver: UIViewControllerRepresentable {
     private func stay() {
       guard isClosing else { return }
       isClosing = false
-      onStay()
+      onStay?()
     }
   }
 }
