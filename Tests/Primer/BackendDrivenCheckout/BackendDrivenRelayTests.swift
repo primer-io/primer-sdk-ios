@@ -63,6 +63,23 @@ final class BackendDrivenRelayTests: XCTestCase {
         try await assertOutcomes(["failure", "dismissed"])
     }
 
+    // MARK: - Refresh
+
+    func test_refresh_whileARunLoadsItsEngine_keepsItsScope() async throws {
+        engine.close()
+        let scope = try await startFlow()
+        try await waitUntil { self.engine.isWaiting }
+        let session = try await makeSession(for: scope)
+
+        let refresh = Task { await session.refresh() }
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(session.phase, .ready, "The reload drops the scope of the running method")
+        XCTAssertNotNil(scope.paymentMethodScopeCache[config.type])
+        session.cancel()
+        refresh.cancel()
+    }
+
     // MARK: - Helpers
 
     /// The shopper swiped the inline sheet of a held payment away, paid by card and left the page, and then the card was declined.

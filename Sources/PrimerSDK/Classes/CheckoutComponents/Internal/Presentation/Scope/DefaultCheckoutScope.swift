@@ -693,6 +693,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
   }
 
+  /// A backend-driven run under way, also one before its pay request, which a reload would leave without its scope.
+  var hasBackendDrivenRun: Bool {
+    guard #available(iOS 16.0, *) else { return false }
+    return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.activeRun != nil }
+  }
+
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
     guard !isPaymentInProgress else { return logger.debug(message: "Ignoring \(method.type) while a payment runs") }
     // The merchant is still deciding on the method picked or the payment submitted before.
