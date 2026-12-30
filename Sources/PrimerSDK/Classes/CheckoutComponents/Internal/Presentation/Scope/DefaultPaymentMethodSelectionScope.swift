@@ -73,6 +73,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
       let vaultedMethods = try await repository.fetchVaultedPaymentMethods()
 
       checkoutScope?.setVaultedPaymentMethods(vaultedMethods)
+      checkoutScope?.setVaultedPaymentMethodsError(nil)
       syncSelectedVaultedPaymentMethod()
     } catch {
       logger.error(

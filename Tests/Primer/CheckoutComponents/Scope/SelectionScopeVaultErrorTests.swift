@@ -113,6 +113,24 @@ final class SelectionScopeVaultErrorTests: XCTestCase {
         XCTAssertEqual(sut.vaultedPaymentMethods.map(\.id), ["vault_1"])
     }
 
+    func test_refreshVaultedPaymentMethods_laterLoadSucceeds_clearsTheError() async throws {
+        // Given
+        repository.fetchVaultedPaymentMethodsError = TestError.networkFailure
+        sut = makeSut()
+        try await withTimeout(2.0) { [self] in
+            while sut.vaultedPaymentMethodsError == nil, !Task.isCancelled { await Task.yield() }
+        }
+
+        // When — the fetch that follows a delete succeeds
+        repository.fetchVaultedPaymentMethodsError = nil
+        repository.vaultedPaymentMethodsToReturn = [makeVaultedPaymentMethod()]
+        await sut.refreshVaultedPaymentMethods(reportsFailure: false)
+
+        // Then
+        XCTAssertNil(sut.vaultedPaymentMethodsError)
+        XCTAssertEqual(sut.vaultedPaymentMethods.map(\.id), ["vault_1"])
+    }
+
     /// Registers the scope as the checkout scope's selection scope, as `paymentMethodSelectionInternal` does.
     private func makeSut() -> DefaultPaymentMethodSelectionScope {
         let scope = DefaultPaymentMethodSelectionScope(checkoutScope: checkoutScope)
