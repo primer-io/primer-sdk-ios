@@ -147,7 +147,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       return
     }
 
-    // The gate lets a marked ACH payment through, so another method's running payment stops it here.
+    // Another method's payment can start after this one passed the gate.
     guard checkoutScope?.isPaymentInProgress != true else { return }
 
     logger.debug(message: "ACH mandate accepted")

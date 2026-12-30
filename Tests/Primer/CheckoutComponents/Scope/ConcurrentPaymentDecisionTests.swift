@@ -132,7 +132,7 @@ final class ConcurrentPaymentDecisionTests: XCTestCase {
         await waitUntil { self.payPalInteractor.executeCallCount == 1 }
     }
 
-    // ACH marks its payment as completing on the mandate tap, and the gate lets a marked ACH payment through.
+    // The other payment can start after ACH passed the gate.
     func test_anAchMandateAcceptedWhileAnotherPaymentCompletes_doesNotPay() async throws {
         sut.onBeforePaymentCreate = nil
         let achInteractor = MockProcessAchPaymentInteractor()
