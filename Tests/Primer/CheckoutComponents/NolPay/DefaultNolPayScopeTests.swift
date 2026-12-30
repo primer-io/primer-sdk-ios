@@ -66,7 +66,7 @@ final class DefaultNolPayScopeTests: XCTestCase {
 
     func test_submitPhoneNumber_whenTheLookupFails_endsTheCheckoutInFailure() async throws {
         repository.cardsResult = .failure(PrimerError.nolError(code: "500", message: "offline"))
-        sut.start()
+        try await openNolPay()
         sut.updatePhoneNumber("+971501234567")
 
         sut.submit()
@@ -75,6 +75,25 @@ final class DefaultNolPayScopeTests: XCTestCase {
         guard case let .failure(error, _) = checkoutScope.currentState, case .nolError = error else {
             return XCTFail("Expected the lookup error, got \(checkoutScope.currentState)")
         }
+    }
+
+    func test_lookupFailingAfterTheShopperLeft_reportsNothing_andAReentryStartsOver() async throws {
+        repository.cardsResult = .failure(PrimerError.nolError(code: "500", message: "offline"))
+        // Another method is paying by the time the lookup fails.
+        repository.whileListingCards = { [checkoutScope] in checkoutScope?.startProcessing(payingWith: nil) }
+        try await openNolPay()
+        sut.updatePhoneNumber("+971501234567")
+
+        sut.submit()
+
+        _ = try await awaitValue(sut.state, matching: { [repository] in repository?.calls.last == "linkedCards" && !$0.isLoading })
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+        if case let .failure(error, _) = checkoutScope.currentState, case .nolError = error {
+            XCTFail("A lookup the shopper left must not be reported")
+        }
+        sut.start()
+        let restarted = try await awaitFirst(sut.state)
+        XCTAssertEqual(restarted, PrimerNolPayState())
     }
 
     func test_selectCard_paysWithTheCardAndEndsInSuccess() async throws {
@@ -165,6 +184,13 @@ final class DefaultNolPayScopeTests: XCTestCase {
         sut.checkoutDidClose()
 
         XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    }
+
+    /// Puts Nol Pay on screen, as picking it does, once the checkout's own load no longer moves the navigation.
+    private func openNolPay() async throws {
+        _ = try await awaitValue(checkoutScope.state, matching: { if case .initializing = $0 { false } else { true } })
+        sut.start()
+        checkoutScope.updateNavigationState(.paymentMethod(NolPayPaymentMethod.paymentMethodType))
     }
 
     private func showCards() async throws -> PrimerNolPayState {

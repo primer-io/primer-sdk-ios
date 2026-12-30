@@ -30,6 +30,7 @@ final class MockNolPayRepository: NolPayRepository {
     var linkCardError: Error?
     var createPaymentResult: Result<NolPayPayment, Error> = .success(payment)
     var requestPaymentError: Error?
+    var whileListingCards: (@MainActor () -> Void)?
     var completePaymentResult: Result<PaymentResult, Error> = .success(PaymentResult(paymentId: "pay_nol", status: .success))
     var whileCreatingPayment: (@MainActor () -> Void)?
     var whileCompletingPayment: (@MainActor () -> Void)?
@@ -53,6 +54,7 @@ final class MockNolPayRepository: NolPayRepository {
 
     func linkedCards(for phoneNumber: NolPayPhoneNumber) async throws -> [String] {
         calls.append("linkedCards")
+        await whileListingCards?()
         return try cardsResult.get()
     }
 

@@ -232,6 +232,11 @@ final class DefaultNolPayScope: PrimerPaymentMethodScope, ObservableObject, LogR
     }
 
     private func fail(_ error: Error) {
+        // A lookup the shopper left must not put its error over what they do next.
+        guard checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
+            hasStarted = false
+            return
+        }
         let primerError = error as? PrimerError ?? .unknown(message: error.localizedDescription)
         internalState.step = .failure(primerError.localizedDescription)
         checkoutScope?.handlePaymentError(primerError)
