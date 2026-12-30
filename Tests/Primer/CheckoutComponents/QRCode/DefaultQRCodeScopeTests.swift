@@ -343,7 +343,95 @@ final class DefaultQRCodeScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.cancelPollingCallCount, 1)
     }
 
+    // MARK: - The resume cannot be stopped, so leaving waits for its outcome
+
+    func test_back_whileTheLastPollAnswers_doesNotResume() async throws {
+        let (sut, poll) = try await openQRCodeWhileItPolls()
+
+        sut.onBack()
+        poll.release()
+
+        try await assertNothingIsReported(by: sut)
+        XCTAssertEqual(mockInteractor.resumeCallCount, 0)
+    }
+
+    func test_back_whileThePaymentResumes_staysOnTheCodeAndReportsTheSuccess() async throws {
+        let (sut, resume) = try await openQRCodeWhileThePaymentResumes()
+        let state = try await awaitFirst(sut.state)
+        XCTAssertTrue(state.isCompletingPayment, "Back and Close stay on screen")
+
+        sut.onBack()
+
+        XCTAssertEqual(
+            checkoutScope?.checkoutNavigator.checkoutCoordinator.currentRoute,
+            .paymentMethod(qrMethod.type, .fromPaymentSelection)
+        )
+        try await assertTheResumedPaymentSucceeds(releasing: resume)
+    }
+
+    func test_closeWithoutAList_whileThePaymentResumes_reportsTheSuccess() async throws {
+        let (sut, resume) = try await openQRCodeWhileThePaymentResumes(presentationContext: .direct)
+
+        sut.cancel()
+
+        XCTAssertNotEqual(checkoutScope?.currentState, .dismissed)
+        try await assertTheResumedPaymentSucceeds(releasing: resume)
+    }
+
+    func test_inlineSheetSwipe_whileThePaymentResumes_reportsTheSuccess() async throws {
+        let (_, resume) = try await openQRCodeWhileThePaymentResumes()
+
+        InlineFlowHost(scope: try XCTUnwrap(checkoutScope)).handleSheetDismiss()
+
+        try await assertTheResumedPaymentSucceeds(releasing: resume)
+    }
+
+    func test_checkoutDidClose_whileThePaymentResumes_keepsItRunning() async throws {
+        let (_, resume) = try await openQRCodeWhileThePaymentResumes()
+
+        checkoutScope?.checkoutDidClose()
+
+        try await assertTheResumedPaymentSucceeds(releasing: resume)
+    }
+
+    func test_resumeFails_reportsTheFailureAndEndsTheCompletingStage() async throws {
+        mockInteractor.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
+        mockInteractor.pollAndCompleteResult = .success(QRCodeTestData.successPaymentResult)
+        mockInteractor.onResume = {
+            throw PrimerError.failedToResumePayment(paymentMethodType: QRCodeTestData.Constants.paymentMethodType, description: "declined")
+        }
+
+        let sut = try await openQRCode(presentationContext: .fromPaymentSelection)
+
+        let checkout = try XCTUnwrap(checkoutScope)
+        _ = try await awaitValue(checkout.state, matching: { if case .failure = $0 { true } else { false } })
+        XCTAssertFalse(checkout.isCompletingPayment)
+        let state = try await awaitFirst(sut.state)
+        XCTAssertFalse(state.isCompletingPayment)
+    }
+
     // MARK: - Helpers
+
+    /// Opens the QR code in a checkout that stays alive, pays it, and holds the resume, which then succeeds.
+    private func openQRCodeWhileThePaymentResumes(
+        presentationContext: PresentationContext = .fromPaymentSelection
+    ) async throws -> (DefaultQRCodeScope, HeldStep) {
+        let resume = HeldStep()
+        mockInteractor.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
+        mockInteractor.pollAndCompleteResult = .success(QRCodeTestData.successPaymentResult)
+        mockInteractor.onResume = { await resume.hold() }
+        let sut = try await openQRCode(presentationContext: presentationContext)
+        await resume.waitUntilReached()
+        return (sut, resume)
+    }
+
+    private func assertTheResumedPaymentSucceeds(releasing resume: HeldStep, line: UInt = #line) async throws {
+        resume.release()
+        let checkout = try XCTUnwrap(checkoutScope, line: line)
+        _ = try await awaitValue(checkout.state, matching: { if case .success = $0 { true } else { false } })
+        XCTAssertFalse(checkout.isCompletingPayment, line: line)
+        XCTAssertEqual(mockInteractor.cancelPollingCallCount, 0, line: line)
+    }
 
     /// Opens the QR code in a checkout that stays alive, and holds the payment while it is created.
     private func openQRCodeWhileThePaymentIsCreated(
