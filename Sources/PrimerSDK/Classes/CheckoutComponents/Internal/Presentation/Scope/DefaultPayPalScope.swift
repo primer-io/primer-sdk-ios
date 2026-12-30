@@ -100,6 +100,8 @@ final class DefaultPayPalScope: PrimerPayPalScope, ObservableObject, LogReporter
       do {
         try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.payPal.rawValue)
       } catch is CancellationError {
+        // A refused run never paid, so picking PayPal again must start it.
+        hasStarted = false
         internalState.step = .idle
         return
       }

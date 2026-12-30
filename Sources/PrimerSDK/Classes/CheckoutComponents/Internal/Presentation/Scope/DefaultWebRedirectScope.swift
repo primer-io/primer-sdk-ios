@@ -124,6 +124,8 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
             do {
                 try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
             } catch is CancellationError {
+                // A refused run never paid, so picking the method again must start it.
+                hasStarted = false
                 internalState.status = .idle
                 return
             }

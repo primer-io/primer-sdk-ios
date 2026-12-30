@@ -37,7 +37,11 @@ final class CreateResumePaymentService: CreateResumePaymentServiceProtocol {
     }
 
     func createPayment(paymentRequest: Request.Body.Payment.Create) async throws -> Response.Body.Payment {
-        defer { PrimerInternal.shared.currentIdempotencyKey = nil }
+        // A payment started while this request is out stores its own key, which must survive this one.
+        let idempotencyKey = PrimerInternal.shared.currentIdempotencyKey
+        defer {
+            if PrimerInternal.shared.currentIdempotencyKey == idempotencyKey { PrimerInternal.shared.currentIdempotencyKey = nil }
+        }
 
         guard let clientToken = PrimerAPIConfigurationModule.decodedJWTToken else {
             throw handled(primerError: .invalidClientToken())
