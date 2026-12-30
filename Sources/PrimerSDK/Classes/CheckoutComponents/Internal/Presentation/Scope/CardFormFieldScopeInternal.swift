@@ -59,6 +59,12 @@ protocol CardFormFieldScopeInternal: PrimerCardFormScope {
 @available(iOS 15.0, *)
 extension CardFormFieldScopeInternal {
   func formattedPayAmount(surchargeAmount: Int?) -> String? { nil }
-  func validateSetterInput(_ field: PrimerInputElementType) {}
-  func markFieldRendered(_ field: PrimerInputElementType) {}
+
+  func validateSetterInput(_: PrimerInputElementType) {
+    // Previews and test doubles keep no validation state.
+  }
+
+  func markFieldRendered(_: PrimerInputElementType) {
+    // Previews and test doubles keep no validation state.
+  }
 }
