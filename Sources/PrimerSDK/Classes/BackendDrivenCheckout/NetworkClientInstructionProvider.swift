@@ -15,6 +15,8 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     let networkService: NetworkServiceProtocol
     let generatedIdempotencyKey = UUID().uuidString
 
+    private let session = BackendDrivenSession()
+
     private static let defaultPollDelayMilliseconds = 1000
     private static let payAttempts = 4
     private static let startAttempts = 3
@@ -29,7 +31,11 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     }
 
     func fetchPayInstruction() async throws -> ClientInstruction {
-        let endpoint: BackendDrivenCheckoutEndpoint = .pay(paymentMethod: paymentMethod, idempotencyKey: payIdempotencyKey)
+        let endpoint: BackendDrivenCheckoutEndpoint = .pay(
+            paymentMethod: paymentMethod,
+            idempotencyKey: payIdempotencyKey,
+            session: session
+        )
         let response: ClientSessionInstructionResponse = try await request(endpoint, attempts: Self.payAttempts)
         return response.clientInstruction.toClientInstruction(response: response)
     }
@@ -37,14 +43,19 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     func fetchPayInstruction(paymentInstrumentTokenId: String) async throws -> ClientInstruction {
         let endpoint: BackendDrivenCheckoutEndpoint = .payWithToken(
             paymentInstrumentTokenId: paymentInstrumentTokenId,
-            idempotencyKey: payIdempotencyKey
+            idempotencyKey: payIdempotencyKey,
+            session: session
         )
         let response: ClientSessionInstructionResponse = try await request(endpoint, attempts: Self.payAttempts)
         return response.clientInstruction.toClientInstruction(response: response)
     }
 
     func fetchSetupFlow() async throws -> SetupFlow {
-        let endpoint: BackendDrivenCheckoutEndpoint = .setup(paymentMethod: paymentMethod, idempotencyKey: UUID().uuidString)
+        let endpoint: BackendDrivenCheckoutEndpoint = .setup(
+            paymentMethod: paymentMethod,
+            idempotencyKey: UUID().uuidString,
+            session: session
+        )
         switch try await request(endpoint, attempts: Self.startAttempts) as SetupStartResponse {
         case let .ended(ended):
             throw SetupEnded(reason: ended.reason)
@@ -54,7 +65,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     }
 
     func fetchSetupState(setupId: String, fingerprint: String?) async throws -> SetupState {
-        let endpoint: BackendDrivenCheckoutEndpoint = .pollSetup(setupId: setupId, fingerprint: fingerprint)
+        let endpoint: BackendDrivenCheckoutEndpoint = .pollSetup(setupId: setupId, fingerprint: fingerprint, session: session)
         let response: SetupStateResponse
         do {
             response = try await request(endpoint, attempts: Self.pollAttempts)
@@ -76,7 +87,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     }
 
     func fetchNextInstruction() async throws -> ClientInstruction {
-        let response: ClientSessionInstructionResponse = try await request(.expandClientSession)
+        let response: ClientSessionInstructionResponse = try await request(.expandClientSession(session: session))
         return response.clientInstruction.toClientInstruction(response: response)
     }
 

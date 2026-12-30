@@ -17,8 +17,4 @@ enum PrimerRuntimeHeaders {
             "Primer-SDK-Version": VersionUtils.releaseVersionNumber
         ].compactMapValues(\.self)
     }
-
-    static func idempotent(key: String) -> [String: String] {
-        `default`.merging(["X-Idempotency-Key": key]) { $1 }
-    }
 }

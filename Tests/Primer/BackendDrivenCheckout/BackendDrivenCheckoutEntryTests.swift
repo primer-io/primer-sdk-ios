@@ -117,7 +117,7 @@ final class BackendDrivenCheckoutSetupEndpointTests: XCTestCase {
         XCTAssertEqual(pay.headers?["X-Idempotency-Key"], "key-2")
         XCTAssertEqual(payWithToken.headers?["X-Idempotency-Key"], "key-3")
         XCTAssertNil(BackendDrivenCheckoutEndpoint.pollSetup(setupId: "setup-1", fingerprint: nil).headers?["X-Idempotency-Key"])
-        XCTAssertNil(BackendDrivenCheckoutEndpoint.expandClientSession.headers?["X-Idempotency-Key"])
+        XCTAssertNil(BackendDrivenCheckoutEndpoint.expandClientSession().headers?["X-Idempotency-Key"])
     }
 
     func testASetupStartSendsTheSameKeyEachTimeItIsSent() throws {

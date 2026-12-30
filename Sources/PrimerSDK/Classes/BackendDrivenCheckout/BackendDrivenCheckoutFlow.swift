@@ -118,12 +118,13 @@ final class BackendDrivenCheckoutFlow {
         orchestrator.onSetupStarted = { [weak self] in self?.setupId = $0 }
         await logStarted()
         presenter = SDUIPresentingResolver(present: host.presentUI)
-        PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(), for: .httpRequest)
+        let session = BackendDrivenSession()
+        PrimerStepResolverRegistry.shared.register(HTTPRequestResolver(session: session), for: .httpRequest)
         return Session(
             orchestrator: orchestrator,
             instructionProvider: makeInstructionProvider(config),
-            pciUrl: PrimerAPIConfigurationModule.apiConfiguration?.pciUrl,
-            coreUrl: PrimerAPIConfigurationModule.apiConfiguration?.coreUrl
+            pciUrl: session.configuration?.pciUrl,
+            coreUrl: session.configuration?.coreUrl
         )
     }
 
