@@ -111,6 +111,11 @@ final class DefaultRetailOutletsScope: PrimerRetailOutletsScope, ObservableObjec
             internalState.outlets = outlets
             internalState.status = .outletSelection
         } catch {
+            // A late failure must not cover what the shopper moved on to, such as a running payment.
+            guard checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
+                hasStarted = false
+                return
+            }
             let primerError = error as? PrimerError ?? .unknown(message: error.localizedDescription)
             internalState.status = .failure(primerError.localizedDescription)
             checkoutScope?.handlePaymentError(primerError)

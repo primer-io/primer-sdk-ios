@@ -42,12 +42,37 @@ final class DefaultRetailOutletsScopeTests: XCTestCase {
     }
 
     func test_start_withNoOutlets_endsInFailure() async throws {
+        try await openOutletsScreen()
         repository.fetchResult = .success([])
 
         sut.start()
 
         _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
         XCTAssertTrue(repository.paidOutletIds.isEmpty)
+    }
+
+    func test_start_whenTheListFailsAfterTheShopperLeft_dropsTheFailure() async throws {
+        // Given
+        try await openOutletsScreen()
+        repository.fetchResult = .failure(PrimerError.unknown(message: "timeout"))
+        sut.start()
+        // The list is still loading while another payment reaches the processing screen.
+        checkoutScope.updateNavigationState(.processing)
+        let checkoutState = checkoutScope.currentState
+
+        // When
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        // Then
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+        XCTAssertEqual(checkoutScope.currentState, checkoutState)
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.status, .loading)
+
+        repository.fetchResult = .success(MockRetailOutletsRepository.outlets)
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .outletSelection })
+        XCTAssertEqual(repository.fetchCallCount, 2)
     }
 
     func test_selectOutlet_paysWithItAndShowsTheVoucherOnTheSuccessRoute() async throws {
@@ -134,5 +159,13 @@ final class DefaultRetailOutletsScopeTests: XCTestCase {
             while repository.fetchCallCount < 2 { await Task.yield() }
         }
         _ = try await awaitValue(sut.state, matching: { $0.status == .outletSelection })
+    }
+
+    // The checkout's own load ends first, so it cannot replace the route afterwards.
+    private func openOutletsScreen() async throws {
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        checkoutScope.updateNavigationState(.paymentMethod(sut.paymentMethodType))
     }
 }
