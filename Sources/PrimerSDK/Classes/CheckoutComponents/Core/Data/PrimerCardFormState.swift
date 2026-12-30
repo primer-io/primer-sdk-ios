@@ -272,8 +272,8 @@ public struct PrimerCardFormState: Equatable {
     lhs.availableNetworks.map(\.network) == rhs.availableNetworks.map(\.network) &&
     lhs.surchargeAmountRaw == rhs.surchargeAmountRaw &&
     lhs.surchargeAmount == rhs.surchargeAmount &&
-    lhs.binData?.preferred?.network == rhs.binData?.preferred?.network &&
-    lhs.binData?.status == rhs.binData?.status
+    lhs.binData?.status == rhs.binData?.status &&
+    lhs.binData?.fieldValues == rhs.binData?.fieldValues
   }
 
   // MARK: - Convenience Properties
@@ -324,5 +324,21 @@ extension PrimerCardFormState {
     let lengths = CardNetwork(cardNumber: digits).validation?.lengths ?? Array(13...19)
     guard lengths.contains(digits.count), digits.isValidLuhn else { return "" }
     return digits.prefix(6) + String(repeating: "•", count: digits.count - 10) + digits.suffix(4)
+  }
+}
+
+// MARK: - BIN Data Values
+
+private extension PrimerBinData {
+  // One entry per network, so a network moving between preferred and alternatives still differs.
+  var fieldValues: [[String?]] {
+    [[firstDigits], preferred?.fieldValues ?? []] + alternatives.map(\.fieldValues)
+  }
+}
+
+private extension PrimerCardNetwork {
+  var fieldValues: [String?] {
+    [network.rawValue, displayName, issuerCountryCode, issuerName, accountFundingType, prepaidReloadableIndicator,
+     productUsageType, productCode, productName, issuerCurrencyCode, regionalRestriction, accountNumberType]
   }
 }
