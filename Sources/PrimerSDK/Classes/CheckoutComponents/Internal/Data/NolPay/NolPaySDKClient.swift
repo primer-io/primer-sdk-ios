@@ -53,9 +53,10 @@ extension NolPayPaymentMethod {
         }
 
         func linkedCards(mobileNumber: String, countryCode: String) async throws -> [String] {
-            try await call { sdk, done in
-                sdk.getAvailableCards(for: mobileNumber, with: countryCode) { done($0.map { $0.map(\.cardNumber) }) }
+            let cards = try await call { sdk, done in
+                sdk.getAvailableCards(for: mobileNumber, with: countryCode, completion: done)
             }
+            return cards.map(\.cardNumber)
         }
 
         func scanCard() async throws -> String {
