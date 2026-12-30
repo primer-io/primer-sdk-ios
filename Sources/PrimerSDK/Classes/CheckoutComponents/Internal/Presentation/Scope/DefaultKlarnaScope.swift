@@ -217,7 +217,9 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
 
   private func handleLoadError(_ error: Error, context: String) {
     // A load that fails after the shopper left must not end what is on screen now, such as another payment.
-    guard checkoutScope?.navigationState == .paymentMethod(PrimerPaymentMethodType.klarna.rawValue) else {
+    guard case let .paymentMethod(type)? = checkoutScope?.navigationState,
+      [PrimerPaymentMethodType.klarna, .primerTestKlarna].map(\.rawValue).contains(type)
+    else {
       hasStarted = false
       return
     }

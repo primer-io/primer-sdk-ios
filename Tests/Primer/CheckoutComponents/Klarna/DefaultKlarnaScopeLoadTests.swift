@@ -86,6 +86,18 @@ final class DefaultKlarnaScopeLoadTests: XCTestCase {
         XCTAssertEqual(checkoutScope.navigationState, .failure(loadError))
     }
 
+    // The DEBUG test method uses the same scope under its own type.
+    func test_sessionFails_onTheTestKlarnaScreen_showsTheErrorScreen() async throws {
+        mockInteractor.createSessionError = loadError
+        let scope = try await makeScopeShowingKlarna()
+        checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.primerTestKlarna.rawValue))
+
+        scope.start()
+        try await releaseAndSettle()
+
+        XCTAssertEqual(checkoutScope.navigationState, .failure(loadError))
+    }
+
     // MARK: - Category Taps
 
     func test_selectPaymentCategory_theOneAlreadyLoading_isIgnored() async throws {
