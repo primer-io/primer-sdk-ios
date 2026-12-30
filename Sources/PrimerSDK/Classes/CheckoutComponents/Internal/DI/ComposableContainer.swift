@@ -193,28 +193,6 @@ extension ComposableContainer {
         }
     }
 
-    await guardedRegister(ProcessAdyenKlarnaPaymentInteractor.self) {
-      _ = try await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
-        .asTransient()
-        .with { resolver in
-          ProcessAdyenKlarnaPaymentInteractorImpl(
-            repository: try await resolver.resolve(AdyenKlarnaRepository.self),
-            analytics: try? await resolver.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
-          )
-        }
-    }
-
-    await guardedRegister(ProcessWebRedirectPaymentInteractor.self) {
-      _ = try await container.register(ProcessWebRedirectPaymentInteractor.self)
-        .asTransient()
-        .with { resolver in
-          ProcessWebRedirectPaymentInteractorImpl(
-            repository: try await resolver.resolve(WebRedirectRepository.self),
-            analytics: try? await resolver.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
-          )
-        }
-    }
-
     await guardedRegister(ProcessApplePayPaymentInteractor.self) {
       _ = try await container.register(ProcessApplePayPaymentInteractor.self)
         .asTransient()

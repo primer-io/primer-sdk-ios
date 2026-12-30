@@ -726,7 +726,7 @@ final class BackendDrivenCloseOutcomeTests: XCTestCase {
 }
 
 /// Holds the pay request until the test answers it, as the backend does while a payment is created.
-private final class HeldPayInstructionProvider: ClientInstructionProvider {
+final class HeldPayInstructionProvider: ClientInstructionProvider {
     private var pending: CheckedContinuation<ClientInstruction, Error>?
     var isWaiting: Bool { pending != nil }
 
@@ -752,7 +752,7 @@ private final class HeldPayInstructionProvider: ClientInstructionProvider {
 
 /// Holds a flow while it loads its engine, before it may send anything.
 @MainActor
-private final class EngineGate {
+final class EngineGate {
     private var isOpen = true
     private var pending: CheckedContinuation<Void, Never>?
     var isWaiting: Bool { pending != nil }

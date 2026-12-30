@@ -129,6 +129,28 @@ final class PrimerCheckoutPresenterLateEventTests: XCTestCase {
         XCTAssertEqual(delegate.didFailWithErrorCallCount, 1)
     }
 
+    // A backend-driven payment runs behind the card, so the card's decline is not the last outcome owed.
+    func test_dismissWhileTwoPaymentsRun_reportsTheFirstOnesFailureThenTheOthersSuccessOnce() {
+        // Given
+        let navigator = present(showing: .processing, in: sheet)
+        navigator.checkoutCoordinator.paymentOutlivesClose = { true }
+        let completion = sut.onCompletion(for: navigator, settings: settings)
+        var callbacks: [String] = []
+        delegate.onDidDismiss = { callbacks.append("dismiss") }
+        delegate.onDidFail = { callbacks.append("failure") }
+        delegate.onDidSucceed = { callbacks.append("success") }
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        completion(.failure(makeError(), checkoutData: nil))
+        navigator.checkoutCoordinator.paymentOutlivesClose = { false }
+        completion(.success(oldResult))
+        completion(.success(oldResult))
+
+        // Then
+        XCTAssertEqual(callbacks, ["dismiss", "failure", "success"])
+    }
+
     func test_dismissWhileAPaymentRuns_thenTheCloseStopsIt_reportsNothingMore() {
         // Given - a redirect payment, which the close stops
         let navigator = present(showing: .processing, in: sheet)

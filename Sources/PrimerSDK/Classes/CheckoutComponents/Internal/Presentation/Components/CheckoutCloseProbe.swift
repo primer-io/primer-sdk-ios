@@ -12,21 +12,21 @@ import SwiftUI
 struct CheckoutCloseProbe: UIViewControllerRepresentable {
   let onClose: () -> Void
 
-  func makeUIViewController(context: Context) -> Controller {
+  func makeUIViewController(context _: Context) -> Controller {
     Controller()
   }
 
-  func updateUIViewController(_ controller: Controller, context: Context) {
+  func updateUIViewController(_ controller: Controller, context _: Context) {
     controller.onClose = onClose
   }
 
-  static func dismantleUIViewController(_ controller: Controller, coordinator: ()) {
+  static func dismantleUIViewController(_ controller: Controller, coordinator _: ()) {
     // SwiftUI calls this while it tears its graph down, where changing observed state is an access conflict.
     DispatchQueue.main.async { controller.close() }
   }
 
   final class Controller: UIViewController {
-    var onClose: () -> Void = {}
+    var onClose: (() -> Void)?
     private var isClosed = false
 
     override func viewDidLoad() {
@@ -49,7 +49,7 @@ struct CheckoutCloseProbe: UIViewControllerRepresentable {
     func close() {
       guard !isClosed else { return }
       isClosed = true
-      onClose()
+      onClose?()
     }
   }
 }

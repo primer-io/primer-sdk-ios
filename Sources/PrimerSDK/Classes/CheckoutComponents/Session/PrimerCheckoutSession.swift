@@ -204,7 +204,7 @@ public final class PrimerCheckoutSession: ObservableObject {
   public func refresh() async {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
     guard case .ready = phase, let checkoutScope, !isRefreshing, !hasCompleted, !checkoutScope.outlivesClose,
-          !checkoutScope.isAwaitingPaymentDecision else { return }
+          !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.hasBackendDrivenRun else { return }
     isRefreshing = true
     defer { isRefreshing = false }
 

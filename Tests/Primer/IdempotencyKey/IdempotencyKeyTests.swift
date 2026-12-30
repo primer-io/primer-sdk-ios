@@ -5,8 +5,8 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import PrimerFoundation
-@testable import PrimerSDK
 @_spi(PrimerInternal) @testable import PrimerNetworking
+@testable import PrimerSDK
 import XCTest
 
 final class IdempotencyKeyTests: XCTestCase {
@@ -242,6 +242,33 @@ final class IdempotencyKeyTests: XCTestCase {
 
         // Then
         XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
+    }
+
+    func test_createPayment_shouldKeepTheKeyOfAPaymentStartedMeanwhile() async throws {
+        // Given
+        let apiClient = MockCreateResumeAPIClient(createResponse: .success(.init(
+            id: "id",
+            paymentId: "paymentId",
+            amount: 1,
+            currencyCode: "EUR",
+            status: .success
+        )))
+        AppState.current.clientToken = MockAppState.mockClientToken
+        PrimerInternal.shared.currentIdempotencyKey = "key-of-the-left-payment"
+        apiClient.onCreate = { PrimerInternal.shared.currentIdempotencyKey = "key-of-the-next-payment" }
+
+        let sut = CreateResumePaymentService(
+            paymentMethodType: "PAYMENT_CARD",
+            apiClient: apiClient
+        )
+
+        // When
+        _ = try await sut.createPayment(
+            paymentRequest: Request.Body.Payment.Create(token: "123")
+        )
+
+        // Then
+        XCTAssertEqual(PrimerInternal.shared.currentIdempotencyKey, "key-of-the-next-payment")
     }
 
     // MARK: - NetworkRequestFactory Integration Tests

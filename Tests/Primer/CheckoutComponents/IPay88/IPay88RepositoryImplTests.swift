@@ -193,6 +193,23 @@ final class IPay88RepositoryImplTests: XCTestCase {
         XCTAssertFalse(tokenized)
     }
 
+    func test_createPayment_closedWhileTokenizing_createsNoPayment() async throws {
+        var created = false
+        paymentService.onCreatePayment = { _ in
+            created = true
+            return IPay88TestData.paymentResponse()
+        }
+        tokenizationService.onTokenize = { [unowned self] _ in
+            sut.cancelPolling(paymentMethodType: IPay88TestData.type)
+            return .success(IPay88TestData.tokenData)
+        }
+
+        let error = await primerError { _ = try await self.sut.createPayment() }
+
+        guard case .cancelled = error else { return XCTFail("Expected cancelled, got \(String(describing: error))") }
+        XCTAssertFalse(created, "A payment was created for a closed checkout")
+    }
+
     func test_resetCancellation_afterACancel_opensThePageAgain() async throws {
         sut.cancelPolling(paymentMethodType: IPay88TestData.type)
         await setPageResult(.completed)

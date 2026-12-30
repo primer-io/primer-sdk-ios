@@ -653,11 +653,14 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     currentPaymentMethodScope = nil
     lastPaymentAttempt = nil
     paymentMethodScopeCache.removeAll()
+    stopObservingNavigation()
+    navigator.dismiss()
+  }
 
+  /// The observation keeps the scope alive, so a closed checkout is released only after this.
+  func stopObservingNavigation() {
     navigationObservationTask?.cancel()
     navigationObservationTask = nil
-
-    navigator.dismiss()
   }
 
   /// Fails a method that cannot start before any of its UI shows. Not a payment attempt, so no funnel event.
@@ -694,6 +697,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     guard !isPaymentInProgress else { return true }
     guard #available(iOS 16.0, *) else { return false }
     return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
+  }
+
+  /// A backend-driven run under way, also one before its pay request, which a reload would leave without its scope.
+  var hasBackendDrivenRun: Bool {
+    guard #available(iOS 16.0, *) else { return false }
+    return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.activeRun != nil }
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
@@ -773,6 +782,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    // Without a handler nothing below checks this, so a run the shopper left would still take an idempotency key.
+    try Task.checkCancellation()
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -781,6 +793,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    try Task.checkCancellation()
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -801,6 +815,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
     if hasPaid { throw CancellationError() }
+  }
+
+  private func refusePaymentWhileAnotherRuns(_ paymentMethodType: String) throws {
+    // ACH marks its own payment as completing before it asks.
+    let isCompletingAnother = isCompletingPayment && paymentMethodType != PrimerPaymentMethodType.stripeAch.rawValue
+    if navigationState == .processing || isCompletingAnother { throw CancellationError() }
   }
 
   private func paymentDecision(
