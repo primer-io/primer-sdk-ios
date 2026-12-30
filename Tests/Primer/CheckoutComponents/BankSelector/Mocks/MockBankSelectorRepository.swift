@@ -11,6 +11,7 @@ import Foundation
 final class MockBankSelectorRepository: BankSelectorRepository {
 
     var fetchBanksResult: Result<[BankSelectorBank], Error> = .success(MockBankSelectorRepository.banks)
+    var onFetchBanks: (() async -> Void)?
 
     private(set) var fetchBanksCallCount = 0
     private(set) var lastPaymentMethodType: String?
@@ -24,6 +25,7 @@ final class MockBankSelectorRepository: BankSelectorRepository {
     func fetchBanks(paymentMethodType: String) async throws -> [BankSelectorBank] {
         fetchBanksCallCount += 1
         lastPaymentMethodType = paymentMethodType
+        await onFetchBanks?()
         return try fetchBanksResult.get()
     }
 }

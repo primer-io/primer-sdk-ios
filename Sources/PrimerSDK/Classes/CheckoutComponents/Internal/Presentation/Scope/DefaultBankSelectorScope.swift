@@ -119,6 +119,11 @@ final class DefaultBankSelectorScope: PrimerBankSelectorScope, ObservableObject,
             internalState.banks = try await repository.fetchBanks(paymentMethodType: paymentMethodType)
             internalState.status = .bankSelection
         } catch {
+            // The shopper left, so the failure must not cover what runs now, which may be another payment.
+            guard checkoutScope?.navigationState == .paymentMethod(paymentMethodType) else {
+                hasStarted = false
+                return
+            }
             let primerError = error as? PrimerError ?? .unknown(message: error.localizedDescription)
             internalState.status = .failure(primerError.localizedDescription)
             checkoutScope?.handlePaymentError(primerError)

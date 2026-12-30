@@ -94,12 +94,38 @@ final class DefaultBankSelectorScopeTests: XCTestCase {
     }
 
     func test_start_fetchFailure_endsInFailure() async throws {
+        try await openDotPay()
         repository.fetchBanksResult = .failure(PrimerError.unknown(message: "offline"))
 
         sut.start()
 
         _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
         XCTAssertEqual(interactor.executeCallCount, 0)
+        guard case .failure = checkoutScope.navigationState else { return XCTFail("The checkout must show the failure") }
+    }
+
+    func test_start_fetchFailureAfterTheShopperLeft_reportsNothingAndFetchesAgain() async throws {
+        // Given
+        try await openDotPay()
+        let checkoutState = checkoutScope.currentState
+        repository.fetchBanksResult = .failure(PrimerError.unknown(message: "offline"))
+        // The shopper pays with another method while the banks load.
+        repository.onFetchBanks = { [checkoutScope] in await checkoutScope?.startProcessing(payingWith: nil) }
+
+        // When
+        sut.start()
+        // why: asserting no failure follows, so give the fetch time to fail
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        // Then
+        XCTAssertEqual(checkoutScope.navigationState, .processing)
+        XCTAssertEqual(checkoutScope.currentState, checkoutState)
+
+        repository.onFetchBanks = nil
+        repository.fetchBanksResult = .success(MockBankSelectorRepository.banks)
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .bankSelection })
+        XCTAssertEqual(repository.fetchBanksCallCount, 2)
     }
 
     func test_closingTheBankPage_isNoFailure() async throws {
@@ -151,6 +177,14 @@ final class DefaultBankSelectorScopeTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The test checkout's own start-up fails, so waits for that before it opens Dot Pay.
+    private func openDotPay() async throws {
+        try await withTimeout(2.0) { [self] in
+            while case .initializing = checkoutScope.currentState { await Task.yield() }
+        }
+        checkoutScope.updateNavigationState(.paymentMethod(dotPay))
+    }
 
     /// Back and Close drop the merchant's decision, so the later answer pays nothing and the checkout reports no outcome.
     private func leaveWhileTheMerchantDecides(_ leave: () -> Void) async throws {
