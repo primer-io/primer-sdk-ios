@@ -115,6 +115,15 @@ final class NetworkClientInstructionProviderTests: XCTestCase {
         XCTAssertEqual(networkService.requests.map(\.hasBody), [true, true, true, false, false])
     }
 
+    func testAPollIsSentAgainAfterAServerError() async throws {
+        networkService.answers = [.failure(serverError(500)), .failure(URLError(.timedOut)), .success(Self.waitResponse)]
+
+        let instruction = try await makeSUT().fetchNextInstruction()
+
+        guard case .wait = instruction else { return XCTFail("Expected the instruction of the third answer, got \(instruction)") }
+        XCTAssertEqual(networkService.requests.count, 3)
+    }
+
     private static let waitResponse = #"{"clientInstruction": {"type": "WAIT", "pollDelayMilliseconds": 0}}"#
 
     private func makeSUT() throws -> NetworkClientInstructionProvider {

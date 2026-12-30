@@ -87,7 +87,7 @@ struct NetworkClientInstructionProvider: ClientInstructionProvider {
     }
 
     func fetchNextInstruction() async throws -> ClientInstruction {
-        let response: ClientSessionInstructionResponse = try await request(.expandClientSession(session: session))
+        let response: ClientSessionInstructionResponse = try await request(.expandClientSession(session: session), attempts: Self.pollAttempts)
         return response.clientInstruction.toClientInstruction(response: response)
     }
 
