@@ -389,6 +389,7 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
   // MARK: - Submit / performPayment Tests
 
   func test_submit_withValidForm_transitionsOutOfReady() async throws {
+    (PrimerAPIConfigurationModule.apiClient as? MockPrimerAPIClient)?.mockedNetworkDelay = 0
     fillValidForm()
     _ = try await awaitValue(sut.state, matching: { $0.isFormValid })
 
@@ -396,6 +397,8 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
 
     let finalState = try await awaitValue(sut.state, matching: { $0.status != .ready })
     XCTAssertNotEqual(finalState.status, .ready)
+    // why: the payment reads the shared API client off the main thread, which tearDown clears
+    _ = try await awaitValue(sut.state, matching: { $0.status == .success })
   }
 
   func test_submit_whenInteractorThrows_eventuallyFails() async throws {
