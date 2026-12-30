@@ -291,6 +291,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
 
   /// Manual selection from the co-badge selector — pins the network so auto-detection won't override it.
   func updateSelectedCardNetwork(_ network: String) {
+    // A running payment already holds its network, so a late pick would only change the session under it.
+    guard !structuredState.isLoading else { return }
     applySelectedNetwork(network, userInitiated: true)
   }
 

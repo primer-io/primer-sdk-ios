@@ -205,6 +205,7 @@ public struct CardNetworkFieldContent: View {
         options: session.scope.cardFormUIOptions ?? PrimerCardFormUIOptions(),
         onNetworkSelected: nil
       )
+      .disabled(session.state.isLoading)
     } else {
       EmptyView()
     }
