@@ -127,8 +127,7 @@ final class CheckoutSDKInitializer {
     PrimerInternal.shared.sdkIntegrationType = .checkoutComponents
     PrimerInternal.shared.sdkIntegrationProduct = .checkoutComponents
     PrimerInternal.shared.intent = .checkout
-    let checkoutSessionId = UUID().uuidString
-    self.checkoutSessionId = checkoutSessionId
+    checkoutSessionId = UUID().uuidString
     navigator.checkoutCoordinator.checkoutSessionId = checkoutSessionId
     PrimerInternal.shared.checkoutSessionId = checkoutSessionId
   }
