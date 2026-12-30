@@ -23,6 +23,8 @@ struct PrimerQRCodeState: Equatable, @unchecked Sendable {
   var status: Status
   var paymentMethod: CheckoutPaymentMethod?
   var qrCodeImageData: Data?
+  /// True while the paid code's payment resumes, which the shopper can no longer leave.
+  var isCompletingPayment = false
 
   init(
     status: Status = .loading,

@@ -106,6 +106,56 @@ final class ConcurrentPaymentDecisionTests: XCTestCase {
         XCTAssertEqual(vaultInteractor.executeCallCount, 0, "The saved card paid after the shopper left")
     }
 
+    // A two-finger tap, or an app that calls both in one turn: neither payment runs yet when both pass the entry checks.
+    func test_aSavedCardPayAndAPayPalPickInTheSameTurn_onlyOnePays() async {
+        sut.onBeforePaymentCreate = nil
+
+        let savedCardPayment = Task { await selection.payWithVaultedPaymentMethod() }
+        sut.handlePaymentMethodSelection(payPal)
+        await savedCardPayment.value
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(vaultInteractor.executeCallCount + payPalInteractor.executeCallCount, 1)
+    }
+
+    // The other payment took the screen after PayPal had started and before it reached the gate.
+    func test_aPickRefusedForARunningPayment_paysWhenPickedAfterThatOneFailed() async {
+        sut.onBeforePaymentCreate = nil
+        sut.updateNavigationState(.processing)
+        sut.paymentMethodScopeCache[payPal.type]?.start()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(payPalInteractor.executeCallCount, 0, "PayPal paid next to the running payment")
+
+        sut.updateNavigationState(.paymentMethodSelection)
+        sut.handlePaymentMethodSelection(payPal)
+
+        await waitUntil { self.payPalInteractor.executeCallCount == 1 }
+    }
+
+    // ACH marks its payment as completing on the mandate tap, and the gate lets a marked ACH payment through.
+    func test_anAchMandateAcceptedWhileAnotherPaymentCompletes_doesNotPay() async throws {
+        sut.onBeforePaymentCreate = nil
+        let achInteractor = MockProcessAchPaymentInteractor()
+        achInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        achInteractor.stripeDataToReturn = AchTestData.defaultStripeData
+        achInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        achInteractor.mandateResultToReturn = AchTestData.fullMandateResult
+        let ach = DefaultAchScope(checkoutScope: sut, processAchInteractor: achInteractor)
+        ach.start()
+        _ = try await awaitValue(ach.state, matching: { $0.step == .userDetailsCollection })
+        ach.submitUserDetails()
+        _ = try await awaitValue(ach.state, matching: { $0.step == .bankAccountCollection })
+        ach.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
+        _ = try await awaitValue(ach.state, matching: { $0.step == .mandateAcceptance })
+
+        sut.isCompletingPayment = true
+        ach.acceptMandate()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(achInteractor.completePaymentCallCount, 0)
+        XCTAssertTrue(sut.isCompletingPayment, "The other payment lost its mark")
+    }
+
     // MARK: - Helpers
 
     private static func savedCard() -> PrimerHeadlessUniversalCheckout.VaultedPaymentMethod {

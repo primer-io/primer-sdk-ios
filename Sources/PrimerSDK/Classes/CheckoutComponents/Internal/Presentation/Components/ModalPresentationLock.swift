@@ -12,13 +12,13 @@ import SwiftUI
 struct ModalPresentationLock: UIViewRepresentable {
   let isLocked: Bool
 
-  func makeUIView(context: Context) -> LockView {
+  func makeUIView(context _: Context) -> LockView {
     let view = LockView()
     view.isUserInteractionEnabled = false
     return view
   }
 
-  func updateUIView(_ view: LockView, context: Context) {
+  func updateUIView(_ view: LockView, context _: Context) {
     view.isLocked = isLocked
   }
 

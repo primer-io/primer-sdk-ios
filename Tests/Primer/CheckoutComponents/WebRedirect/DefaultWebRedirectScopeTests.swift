@@ -497,6 +497,30 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
         XCTAssertEqual(accessibility.errors, [CheckoutComponentsStrings.a11yWebRedirectFailure(error.localizedDescription)])
     }
 
+    @MainActor
+    func test_start_afterAPaymentRefusedForARunningOne_startsAgain() async throws {
+        let interactor = mockInteractor!
+        interactor.paymentResultToReturn = PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
+        let checkoutScope = try await ContainerTestHelpers.createSettledCheckoutScope()
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_SOFORT",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: interactor,
+            repository: mockRepository
+        )
+        checkoutScope.updateNavigationState(.processing)
+        scope.start()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(interactor.executeCallCount, 0)
+
+        checkoutScope.updateNavigationState(.paymentMethodSelection)
+        scope.start()
+
+        try await withTimeout(2.0) {
+            while interactor.executeCallCount < 1 { await Task.yield() }
+        }
+    }
+
     // MARK: - cancel Tests
 
     @MainActor
