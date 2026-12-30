@@ -238,6 +238,18 @@ final class DefaultCheckoutScopeRetryTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .paymentMethod(card.type))
     }
 
+    func test_retryPayment_afterAnAbortedSubmitOnACardFormOfAnotherType_reopensIt() async throws {
+        let bancontact = InternalPaymentMethod(
+            id: "bancontact", type: PrimerPaymentMethodType.adyenBancontactCard.rawValue, name: "Bancontact"
+        )
+        sut.availablePaymentMethods.append(bancontact)
+        sut.handlePaymentMethodSelection(bancontact)
+
+        try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 1, cardFormType: bancontact.type)
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(bancontact.type))
+    }
+
     func test_retryPayment_afterAnAbortedSubmitWithNothingAttempted_isNotOffered() async throws {
         try await assertRetryAfterAnAbortedCardSubmit(asksTheMerchant: 1)
 
@@ -246,6 +258,7 @@ final class DefaultCheckoutScopeRetryTests: XCTestCase {
 
     private func assertRetryAfterAnAbortedCardSubmit(
         asksTheMerchant expected: Int,
+        cardFormType: String = TestData.PaymentMethodTypes.card,
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
@@ -254,6 +267,7 @@ final class DefaultCheckoutScopeRetryTests: XCTestCase {
             processCardPaymentInteractor: MockProcessCardPaymentInteractor(),
             configurationService: MockConfigurationService.withDefaultConfiguration()
         )
+        sut.paymentMethodScopeCache[cardFormType] = cardForm
         var asked = 0
         sut.onBeforePaymentCreate = { _, decide in
             asked += 1

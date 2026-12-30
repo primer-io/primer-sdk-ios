@@ -860,7 +860,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func recordFailedCardAttempt(_ scope: any PrimerPaymentMethodScope) {
     switch lastPaymentAttempt {
     case nil: return
-    case let .restart(method) where method.type == PrimerPaymentMethodType.paymentCard.rawValue: return
+    case let .restart(method) where paymentMethodScopeCache[method.type] === scope: return
     default: lastPaymentAttempt = .resubmit(scope)
     }
   }
