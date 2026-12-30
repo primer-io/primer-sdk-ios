@@ -19,6 +19,8 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
   var owesOutcome = false
   /// Whether a close leaves the payment running, such as a backend-driven one past its pay request. Set by the scope.
   var paymentOutlivesClose: () -> Bool = { false }
+  /// This checkout's own legacy session id, which the presenter ends on a close. The global may hold another checkout's.
+  var checkoutSessionId: String?
   private(set) var lastPaymentMethodRoute: CheckoutRoute?
 
   var currentRoute: CheckoutRoute {
