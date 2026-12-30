@@ -25,6 +25,26 @@ final class AchRepositoryImplStopTests: XCTestCase {
         try await super.tearDown()
     }
 
+    func test_startPaymentAndGetStripeData_stoppedWhileTokenizing_createsNoPayment() async {
+        let paymentService = MockCreateResumePaymentService()
+        var createPaymentCalls = 0
+        paymentService.onCreatePayment = { _ in
+            createPaymentCalls += 1
+            return nil
+        }
+        let sut = makeRepository(configuration: RecordingConfigurationModule(), paymentService: paymentService) {
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+
+        let result = await Task { try await sut.startPaymentAndGetStripeData() }.result
+
+        XCTAssertEqual(createPaymentCalls, 0)
+        guard case let .failure(error as PrimerError) = result, case let .cancelled(type, _) = error else {
+            return XCTFail("Expected the run to end cancelled, got \(result)")
+        }
+        XCTAssertEqual(type, PrimerPaymentMethodType.stripeAch.rawValue)
+    }
+
     // The payment request cannot be cancelled, so a run stopped while it is out still gets its answer.
     func test_startPaymentAndGetStripeData_stoppedWhileThePaymentIsCreated_storesNoClientToken() async throws {
         let created = NetworkSelectionGate()
@@ -71,7 +91,8 @@ final class AchRepositoryImplStopTests: XCTestCase {
 
     private func makeRepository(
         configuration: RecordingConfigurationModule,
-        paymentService: CreateResumePaymentServiceProtocol
+        paymentService: CreateResumePaymentServiceProtocol,
+        whileTokenizing: @escaping () -> Void = {}
     ) -> AchRepositoryImpl {
         let settings = PrimerSettings(
             paymentMethodOptions: PrimerPaymentMethodOptions(
@@ -84,7 +105,10 @@ final class AchRepositoryImplStopTests: XCTestCase {
         )
         DependencyContainer.register(settings as PrimerSettingsProtocol)
         let tokenization = MockTokenizationService()
-        tokenization.onTokenize = { _ in .success(AchTestData.mockTokenData) }
+        tokenization.onTokenize = { _ in
+            whileTokenizing()
+            return .success(AchTestData.mockTokenData)
+        }
         return AchRepositoryImpl(
             tokenizationService: tokenization,
             settings: settings,

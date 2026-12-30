@@ -295,7 +295,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       if !Task.isCancelled { handleError(error, context: "user details update") }
       return
     }
-    // A stopped run ends here and again after the gate, the last point before the payment is created.
+    // A stopped run ends here, again after the gate, and once more between tokenization and the payment.
     guard !Task.isCancelled else {
       return logger.debug(message: "ACH details saved after the shopper left, creating no payment")
     }

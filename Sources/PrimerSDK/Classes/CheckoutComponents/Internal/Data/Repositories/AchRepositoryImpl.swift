@@ -92,6 +92,8 @@ final class AchRepositoryImpl: AchRepository, LogReporter {
       throw ACHHelpers.getInvalidTokenError()
     }
 
+    // Tokenization ignores cancellation, so a run stopped while it was out must not create the payment.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue) }
     let paymentService = createPaymentServiceFactory(PrimerPaymentMethodType.stripeAch.rawValue)
 
     let paymentRequest = Request.Body.Payment.Create(token: token)
