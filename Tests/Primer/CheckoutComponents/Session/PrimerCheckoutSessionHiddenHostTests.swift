@@ -287,6 +287,46 @@ final class PrimerCheckoutSessionHiddenHostTests: XCTestCase {
     XCTAssertTrue(current === otherContainer)
   }
 
+  // MARK: - An outcome while the host was hidden, then another checkout
+
+  func test_start_afterItPaidAndAnotherCheckoutOpened_reportsTheSuccessAndLeavesTheOtherCheckout() async throws {
+    let sut = try await makeHiddenSession()
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    let (_, otherContainer) = try await openAnotherCheckout()
+    let other = PrimerCheckoutSession(clientToken: "other_client_token")
+    PrimerDelegateProxy.clientSessionObserver = other
+    defer { PrimerDelegateProxy.clientSessionObserver = nil }
+
+    try await withTimeout(2.0) { await sut.start() }
+
+    guard completions.count == 1, case .success = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+    let current = await DIContainer.current as? Container
+    XCTAssertTrue(current === otherContainer, "The paid session set itself up again")
+    XCTAssertTrue(PrimerDelegateProxy.clientSessionObserver === other, "The other checkout hears of no client-session update")
+  }
+
+  func test_start_afterItsPaymentFailedAndAnotherCheckoutOpened_reportsThatFailureOnce() async throws {
+    let sut = try await makeHiddenSession()
+    let declined = PrimerError.unknown(message: "declined")
+    scope.handlePaymentError(declined)
+    _ = try await openAnotherCheckout()
+
+    var isFinished = false
+    let shownAgain = Task {
+      await sut.start()
+      isFinished = true
+    }
+    defer { shownAgain.cancel() }
+    try await waitUntil { isFinished }
+
+    let reports = completions.filter {
+      if case let .failure(error, _) = $0 { error.diagnosticsId == declined.diagnosticsId } else { false }
+    }
+    XCTAssertEqual(reports.count, 1, "Got \(completions)")
+  }
+
   // MARK: - Helpers
 
   /// A ready session on its own setup whose host is hidden, so nothing waits on its `start()`.

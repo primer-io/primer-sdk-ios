@@ -123,11 +123,15 @@ public final class PrimerCheckoutSession: ObservableObject {
     // A host shown again after a tab switch or a push reports what the running session does from now on.
     if let running = checkoutScope, !hasCompleted {
       // Another checkout may have replaced the container and session id this one runs on, so it ends and builds again.
-      // A payment under way keeps them, because its 3DS or redirect step reads them.
+      // A payment under way keeps them, because its 3DS or redirect step reads them, and a paid one has nothing left to run.
       var mustSetUpAgain = false
-      if !running.isPaymentInProgress, let initializer { mustSetUpAgain = await initializer.mustSetUpAgain }
+      if !running.isPaymentInProgress, !running.hasPaid, let initializer { mustSetUpAgain = await initializer.mustSetUpAgain }
       if checkoutScope === running, !hasCompleted {
         if !mustSetUpAgain { return await observeCheckoutState(running) }
+        // Failed while the host was hidden, so nobody heard of it yet.
+        if case let .failure(error, _) = running.currentState, error.diagnosticsId != lastFailureId {
+          onCompletion?(running.currentState)
+        }
         let replaced = initializer
         cancel()
         replacedInitializer = replaced
@@ -191,7 +195,8 @@ public final class PrimerCheckoutSession: ObservableObject {
     scope.onShippingOptionChange = onShippingOptionChange
     scope.idempotencyKeyProvider = idempotencyKey
     checkoutScope = scope
-    PrimerDelegateProxy.clientSessionObserver = self
+    // A paid session only reports its outcome, so the slot stays with a newer one.
+    if !scope.hasPaid { PrimerDelegateProxy.clientSessionObserver = self }
 
     for await checkoutState in scope.state {
       // `cancel()` detaches the scope before its `.dismissed` arrives; this loop must not deliver it
