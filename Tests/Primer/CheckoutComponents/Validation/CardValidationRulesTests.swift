@@ -60,6 +60,22 @@ final class CardValidationRulesTests: XCTestCase {
         XCTAssertTrue(result.isValid)
     }
 
+    func test_validateCardNumber_coBadgedCard_withOneOfItsNetworksAllowed_returnsValid() {
+        let rule = CardNumberRule(allowedCardNetworks: [.cartesBancaires])
+        let result = rule.validate(TestData.CardNumbers.coBadgedCartesBancairesVisa, detectedNetworks: [.visa, .cartesBancaires])
+
+        XCTAssertTrue(result.isValid)
+    }
+
+    func test_validateCardNumber_withNoDetectedNetworkAllowed_returnsUnsupportedError() {
+        // BIN 43600000 is Cartes Bancaires only, although the leading digits read as Visa.
+        let rule = CardNumberRule(allowedCardNetworks: [.visa])
+        let result = rule.validate("4360000001000005", detectedNetworks: [.cartesBancaires])
+
+        XCTAssertFalse(result.isValid)
+        XCTAssertEqual(result.errorCode, TestData.ErrorCodes.unsupportedCardType)
+    }
+
     // MARK: - CVV Validation Tests
 
     func test_validateCVV_withValidCVVs_returnsValid() {

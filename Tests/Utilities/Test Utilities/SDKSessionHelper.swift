@@ -18,6 +18,7 @@ final class SDKSessionHelper {
                       paymentMethodOptions: [[String: Any]]? = nil,
                       checkoutModules: [PrimerAPIConfiguration.CheckoutModule]? = nil,
                       showTestId: Bool = false,
+                      allowedCardNetworks: [String] = ["VISA", "MASTERCARD", "AMEX", "DISCOVER"],
                       configureAppState: (MockAppState) -> Void = { _ in }) {
         let paymentMethods = paymentMethods ?? [
             Mocks.PaymentMethods.paymentCardPaymentMethod
@@ -25,7 +26,7 @@ final class SDKSessionHelper {
         let session = ClientSession.APIResponse(clientSessionId: "client_session_id",
                                                 paymentMethod: .init(vaultOnSuccess: false,
                                                                      options: paymentMethodOptions,
-                                                                     orderedAllowedCardNetworks: ["VISA", "MASTERCARD", "AMEX", "DISCOVER"],
+                                                                     orderedAllowedCardNetworks: allowedCardNetworks,
                                                                      descriptor: nil),
                                                 order: order,
                                                 customer: customer,

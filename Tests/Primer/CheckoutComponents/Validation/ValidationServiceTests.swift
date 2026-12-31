@@ -46,6 +46,20 @@ final class ValidationServiceTests: XCTestCase {
         XCTAssertFalse(result.isValid)
     }
 
+    func test_validateCardNumber_sameNumber_isCheckedAgainForNewDetectedNetworks() {
+        let card = TestData.CardNumbers.coBadgedCartesBancairesVisa
+
+        XCTAssertFalse(sut.validateCardNumber(card, detectedNetworks: [.visa], allowedCardNetworks: [.cartesBancaires]).isValid)
+        XCTAssertTrue(sut.validateCardNumber(card, detectedNetworks: [.cartesBancaires], allowedCardNetworks: [.cartesBancaires]).isValid)
+    }
+
+    func test_validateCardNumber_allowedNetworksOverride_isCachedApartFromTheSessionList() {
+        let card = TestData.CardNumbers.validVisa
+
+        XCTAssertFalse(sut.validateCardNumber(card, detectedNetworks: [], allowedCardNetworks: [.cartesBancaires]).isValid)
+        XCTAssertTrue(sut.validateCardNumber(card).isValid)
+    }
+
     // MARK: - Expiry Validation Tests
 
     func test_validateExpiry_withValidDate_returnsValid() {

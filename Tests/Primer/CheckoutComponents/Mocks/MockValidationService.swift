@@ -25,7 +25,11 @@ final class MockValidationService: ValidationService {
 
     // MARK: - ValidationService Protocol
 
-    func validateCardNumber(_ number: String) -> ValidationResult {
+    func validateCardNumber(
+        _ number: String,
+        detectedNetworks: [CardNetwork],
+        allowedCardNetworks: [CardNetwork]?
+    ) -> ValidationResult {
         validateFieldCallCount += 1
         lastFieldType = .cardNumber
         lastFieldValue = number

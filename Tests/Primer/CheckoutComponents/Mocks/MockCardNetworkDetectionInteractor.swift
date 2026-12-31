@@ -15,12 +15,32 @@ final class MockCardNetworkDetectionInteractor: CardNetworkDetectionInteractor {
     private(set) var detectNetworksCallCount = 0
     private(set) var selectNetworkCallCount = 0
     private(set) var lastSelectedNetwork: CardNetwork?
+    private(set) var lastDetectedNumber: String?
 
-    private let networkStreamPair = AsyncStream<[CardNetwork]>.makeStream()
-    private let binStreamPair = AsyncStream<PrimerBinData>.makeStream()
+    private var networkStreamPair = AsyncStream<[CardNetwork]>.makeStream()
+    private var binStreamPair = AsyncStream<PrimerBinData>.makeStream()
+    private var didHandOutNetworkStream = false
+    private var didHandOutBinStream = false
 
-    var networkDetectionStream: AsyncStream<[CardNetwork]> { networkStreamPair.stream }
-    var binDataStream: AsyncStream<PrimerBinData> { binStreamPair.stream }
+    /// Like the real repository, every access after the first returns a fresh stream, because a stream
+    /// ends for good once its consumer is cancelled.
+    var networkDetectionStream: AsyncStream<[CardNetwork]> {
+        if didHandOutNetworkStream {
+            networkStreamPair.continuation.finish()
+            networkStreamPair = AsyncStream<[CardNetwork]>.makeStream()
+        }
+        didHandOutNetworkStream = true
+        return networkStreamPair.stream
+    }
+
+    var binDataStream: AsyncStream<PrimerBinData> {
+        if didHandOutBinStream {
+            binStreamPair.continuation.finish()
+            binStreamPair = AsyncStream<PrimerBinData>.makeStream()
+        }
+        didHandOutBinStream = true
+        return binStreamPair.stream
+    }
 
     /// Drives the network-detection stream so tests can simulate co-badge BIN emissions on demand.
     func emitNetworks(_ networks: [CardNetwork]) {
@@ -33,6 +53,7 @@ final class MockCardNetworkDetectionInteractor: CardNetworkDetectionInteractor {
 
     func detectNetworks(for cardNumber: String) async {
         detectNetworksCallCount += 1
+        lastDetectedNumber = cardNumber
     }
 
     func selectNetwork(_ network: CardNetwork) async {
@@ -44,5 +65,6 @@ final class MockCardNetworkDetectionInteractor: CardNetworkDetectionInteractor {
         detectNetworksCallCount = 0
         selectNetworkCallCount = 0
         lastSelectedNetwork = nil
+        lastDetectedNumber = nil
     }
 }

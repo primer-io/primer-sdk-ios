@@ -9,7 +9,12 @@ import Foundation
 @_spi(PrimerInternal) import PrimerFoundation
 
 protocol ValidationService {
-  func validateCardNumber(_ number: String) -> ValidationResult
+  /// `detectedNetworks`: BIN networks, empty for the leading digits. `allowedCardNetworks`: `nil` for the session's list.
+  func validateCardNumber(
+    _ number: String,
+    detectedNetworks: [CardNetwork],
+    allowedCardNetworks: [CardNetwork]?
+  ) -> ValidationResult
   func validateExpiry(month: String, year: String) -> ValidationResult
   func validateCVV(_ cvv: String, cardNetwork: CardNetwork) -> ValidationResult
   func validateCardholderName(_ name: String) -> ValidationResult
@@ -29,6 +34,12 @@ protocol ValidationService {
   @available(iOS 15.0, *)
   func validateFieldWithStructuredResult(type: PrimerInputElementType, value: String?)
     -> FieldError?
+}
+
+extension ValidationService {
+  func validateCardNumber(_ number: String, detectedNetworks: [CardNetwork] = []) -> ValidationResult {
+    validateCardNumber(number, detectedNetworks: detectedNetworks, allowedCardNetworks: nil)
+  }
 }
 
 /// INTERNAL PERFORMANCE OPTIMIZATION: Validation Result Cache
@@ -118,14 +129,19 @@ final class DefaultValidationService: ValidationService {
 
 extension DefaultValidationService {
 
-  func validateCardNumber(_ number: String) -> ValidationResult {
-    // INTERNAL OPTIMIZATION: Use caching for card number validation
+  func validateCardNumber(
+    _ number: String,
+    detectedNetworks: [CardNetwork],
+    allowedCardNetworks: [CardNetwork]?
+  ) -> ValidationResult {
+    // INTERNAL OPTIMIZATION: Use caching for card number validation, keyed on the networks that decide it
     cache.cachedValidation(
       input: number,
-      type: "cardNumber"
+      type: "cardNumber",
+      context: "\(detectedNetworks.map(\.rawValue))|\(allowedCardNetworks?.map(\.rawValue).description ?? "session")"
     ) {
-      let rule = rulesFactory.createCardNumberRule(allowedCardNetworks: nil)
-      return rule.validate(number)
+      let rule = rulesFactory.createCardNumberRule(allowedCardNetworks: allowedCardNetworks)
+      return rule.validate(number, detectedNetworks: detectedNetworks)
     }
   }
 

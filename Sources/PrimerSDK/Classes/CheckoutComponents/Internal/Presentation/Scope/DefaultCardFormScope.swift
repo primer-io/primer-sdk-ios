@@ -61,6 +61,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   /// and BIN stream) must not overwrite it while it remains in `availableNetworks`.
   private var userSelectedNetwork: CardNetwork?
   private var currentCardData: PrimerCardData?
+  /// Set by `cancel()`, so a late BIN lookup does not select the card while the shopper pays with another method.
+  private var hasLeft = false
   private var hasTrackedSelection = false
   private var hasTrackedDetailsEntered = false
 
@@ -94,6 +96,12 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
       setupNetworkDetectionStream()
       setupBinDataStream()
     }
+  }
+
+  // The tasks wait on streams the repository owns and hold that repository, so only cancelling frees it.
+  deinit {
+    networkDetectionTask?.cancel()
+    binDataTask?.cancel()
   }
 
   func getCardNetworkForCvv() -> CardNetwork {
@@ -134,7 +142,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
           // auto-defaulted first network), so the displayed amount matches what the backend charges.
           // Only a pin, while it is the network shown, goes out as the preferred network (prepareCardPaymentData).
           updateSurchargeAmount(for: effective)
-          if !structuredState.isLoading {
+          if !structuredState.isLoading, !hasLeft {
             handleNetworkSelection(effective.rawValue)
           }
         } else {
@@ -200,6 +208,9 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     // Keystrokes arrive digits-only, but a programmatic write may carry grouping spaces. Store
     // digits so masking, network detection and the field formatter all see one shape.
     let digits = cardNumber.filter(\.isWholeNumber)
+    hasLeft = false
+    // A pick belongs to the card it was made for, even when the next card offers the same network.
+    if !digits.hasPrefix(structuredState.data[.cardNumber].prefix(8)) { userSelectedNetwork = nil }
     structuredState.data[.cardNumber] = digits
     updateCardData()
 
@@ -345,7 +356,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     structuredState.data[.retailer] = retailOutlet
   }
 
-  func start() {}
+  func start() { hasLeft = false }
 
   func submit() {
     Task { [self] in
@@ -362,12 +373,10 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     }
   }
 
+  // Detection keeps running: an inline form stays on the page, and picking Card again reuses this scope.
   func cancel() {
     guard !structuredState.isLoading else { return }
-    networkDetectionTask?.cancel()
-    networkDetectionTask = nil
-    binDataTask?.cancel()
-    binDataTask = nil
+    hasLeft = true
     networkSelectionTask?.cancel()
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }

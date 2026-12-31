@@ -56,13 +56,16 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   private var vaultPaymentCompletionHandler: PaymentCompletionHandler?
   private var cardPaymentCompletionHandler: PaymentCompletionHandler?
 
-  private var rawCardData = PrimerCardData(
+  // Read by the RawDataManager delegate extension (separate file), so the getter is not `private`.
+  private(set) var rawCardData = PrimerCardData(
     cardNumber: "", expiryDate: "", cvv: "", cardholderName: "")
   // swiftformat:disable:next wrap
   // Accessed by the RawDataManager delegate extension (separate file), so not `private`.
-  let (networkDetectionStream, networkDetectionContinuation) = AsyncStream<[CardNetwork]>.makeStream()
+  private(set) var (networkDetectionStream, networkDetectionContinuation) = AsyncStream<[CardNetwork]>.makeStream()
   // swiftformat:disable:next wrap
-  let (binDataStream, binDataContinuation) = AsyncStream<PrimerBinData>.makeStream()
+  private(set) var (binDataStream, binDataContinuation) = AsyncStream<PrimerBinData>.makeStream()
+  private var didHandOutNetworkStream = false
+  private var didHandOutBinStream = false
   // Last detected networks to avoid duplicate notifications
   var lastDetectedNetworks: [CardNetwork] = []
   let analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
@@ -71,6 +74,9 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   private var configurationServiceFactory: (() -> ConfigurationService)?
   private let rawDataManagerFactory: RawDataManagerFactoryProtocol
   private let vaultManagerFactory: (() -> any VaultManagerProtocol)?
+  private let binLookup: CardValidationService?
+  /// Longest a submit waits for the BIN lookup; past it the card's leading digits decide.
+  var binLookupTimeout: TimeInterval = 3
 
   init(
     clientSessionActionsFactory: @escaping () -> ClientSessionActionsProtocol = {
@@ -79,13 +85,15 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     configurationServiceFactory: (() -> ConfigurationService)? = nil,
     rawDataManagerFactory: RawDataManagerFactoryProtocol = DefaultRawDataManagerFactory(),
     vaultManagerFactory: (() -> any VaultManagerProtocol)? = nil,
-    analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil
+    analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil,
+    binLookup: CardValidationService? = nil
   ) {
     self.clientSessionActionsFactory = clientSessionActionsFactory
     self.configurationServiceFactory = configurationServiceFactory
     self.rawDataManagerFactory = rawDataManagerFactory
     self.vaultManagerFactory = vaultManagerFactory
     self.analyticsInteractor = analyticsInteractor
+    self.binLookup = binLookup
   }
 
   private func injectConfigurationService() async {
@@ -155,7 +163,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     selectedNetwork: CardNetwork?,
     surchargeNetwork: CardNetwork? = nil
   ) async throws -> PaymentResult {
-    try await withCheckedThrowingContinuation { continuation in
+    try await rejectUnsupportedCard(cardNumber)
+    return try await withCheckedThrowingContinuation { continuation in
       let oneShot = OneShotContinuation(continuation)
       Task { @MainActor [self] in
         do {
@@ -193,6 +202,34 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
         }
       }
     }
+  }
+
+  private func rejectUnsupportedCard(_ cardNumber: String) async throws {
+    // The form can still show the networks of a number pasted over, so this number's own are looked up.
+    let lookup = binLookup ?? (rawDataManager?.rawDataTokenizationBuilder as? PrimerRawCardDataTokenizationBuilder)?.cardValidationService
+    let networks = await detectedNetworks(forCardNumber: cardNumber, using: lookup)
+    let result = CardNumberRule().validate(cardNumber, detectedNetworks: networks)
+    guard result.errorCode == "unsupported-card-type", let message = result.errorMessage else { return }
+    throw PrimerError.underlyingErrors(errors: [PrimerValidationError.invalidCardType(message: message)])
+  }
+
+  // Unstructured on purpose: a stalled lookup that ignores cancellation must not hold the payment.
+  private func detectedNetworks(forCardNumber cardNumber: String, using lookup: CardValidationService?) async -> [CardNetwork] {
+    guard let lookup else { return [] }
+    let timeout = UInt64(binLookupTimeout * 1_000_000_000)
+    let metadata = try? await withCheckedThrowingContinuation { (continuation: CheckedContinuation<PrimerCardNumberEntryMetadata?, Error>) in
+      let oneShot = OneShotContinuation(continuation)
+      let timer = Task {
+        try? await Task.sleep(nanoseconds: timeout)
+        oneShot.resume(returning: nil)
+      }
+      Task {
+        let metadata = await lookup.remoteMetadata(forCardNumber: cardNumber)
+        timer.cancel()
+        oneShot.resume(returning: metadata)
+      }
+    }
+    return metadata?.detectedCardNetworks.items.map(\.network) ?? []
   }
 
   private func createCardData(
@@ -309,12 +346,30 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     }
   }
 
+  // A refresh builds a second card form scope over this repository, so every call after the first
+  // starts a fresh stream and ends the previous one, whose consumer would otherwise split the values.
+  // Both are called from the main-actor card form scope only.
   nonisolated func getNetworkDetectionStream() -> AsyncStream<[CardNetwork]> {
-    networkDetectionStream
+    MainActor.assumeIsolated {
+      if didHandOutNetworkStream {
+        networkDetectionContinuation.finish()
+        (networkDetectionStream, networkDetectionContinuation) = AsyncStream.makeStream()
+        lastDetectedNetworks = []
+      }
+      didHandOutNetworkStream = true
+      return networkDetectionStream
+    }
   }
 
   nonisolated func getBinDataStream() -> AsyncStream<PrimerBinData> {
-    binDataStream
+    MainActor.assumeIsolated {
+      if didHandOutBinStream {
+        binDataContinuation.finish()
+        (binDataStream, binDataContinuation) = AsyncStream.makeStream()
+      }
+      didHandOutBinStream = true
+      return binDataStream
+    }
   }
 
   @MainActor
@@ -325,13 +380,14 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     }
 
     let sanitizedCardNumber = cardNumber.replacingOccurrences(of: " ", with: "")
+    let previousBin = rawCardData.cardNumber.prefix(8)
     rawCardData.cardNumber = sanitizedCardNumber
 
-    // If card number is too short for BIN lookup (< 8 digits) and we have cached networks, clear them
-    // This ensures the picker disappears when user deletes below the BIN lookup threshold
-    if sanitizedCardNumber.count < 8, !lastDetectedNetworks.isEmpty {
-      lastDetectedNetworks = []
-      networkDetectionContinuation.yield([])
+    // A new BIN (a paste) takes its leading digits' network, so paying before the lookup answers still sends one.
+    if sanitizedCardNumber.count < 8 || !sanitizedCardNumber.hasPrefix(previousBin), !lastDetectedNetworks.isEmpty {
+      let network = CardNetwork(cardNumber: sanitizedCardNumber)
+      lastDetectedNetworks = sanitizedCardNumber.count < 8 || network == .unknown ? [] : [network]
+      networkDetectionContinuation.yield(lastDetectedNetworks)
     }
 
     rawDataManager?.rawData = rawCardData

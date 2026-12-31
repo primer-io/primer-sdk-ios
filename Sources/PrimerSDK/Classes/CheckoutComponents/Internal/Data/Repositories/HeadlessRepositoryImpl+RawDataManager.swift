@@ -33,10 +33,16 @@ extension HeadlessRepositoryImpl: @preconcurrency PrimerHeadlessUniversalCheckou
     forState cardState: PrimerValidationState
   ) {
     guard let metadataModel = metadata as? PrimerCardNumberEntryMetadata,
-      cardState is PrimerCardNumberEntryState
+      let cardState = cardState as? PrimerCardNumberEntryState
     else {
       return
     }
+
+    // A late lookup for a number the shopper has since replaced or shortened must not bring back its networks.
+    let bin = cardState.cardNumber.prefix(8)
+    let currentBin = rawCardData.cardNumber.prefix(8)
+    guard bin.hasPrefix(currentBin) || currentBin.hasPrefix(bin), metadataModel.source == .local || bin == currentBin
+    else { return }
 
     // Extract networks following traditional SDK pattern
     let primerNetworks: [PrimerCardNetwork] = if metadataModel.source == .remote,
@@ -69,6 +75,8 @@ extension HeadlessRepositoryImpl: @preconcurrency PrimerHeadlessUniversalCheckou
     _ rawDataManager: PrimerHeadlessUniversalCheckout.RawDataManager,
     didReceiveBinData binData: PrimerBinData
   ) {
+    // Complete BIN data comes from a lookup, which can answer after the number is cleared or shortened.
+    guard binData.status != .complete || rawCardData.cardNumber.count >= 8 else { return }
     binDataContinuation.yield(binData)
   }
 }

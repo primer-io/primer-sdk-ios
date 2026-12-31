@@ -65,12 +65,15 @@ struct ProgrammaticFieldValue: ViewModifier {
       let validationService = try? container.resolveSync(ValidationService.self)
     else { return }
 
-    // The generic path assumes a 3-digit CVV, so an Amex prefill needs the network-aware rule.
-    let isValid = field == .cvv
-      ? validationService.validateCVV(
-        value, cardNetwork: scope.currentState.selectedNetwork?.network ?? .unknown
-      ).isValid
-      : validationService.validateField(type: field, value: value).isValid
+    // The generic path assumes a 3-digit CVV and ignores BIN networks, so both fields need their network-aware rule.
+    let isValid = switch field {
+    case .cvv:
+      validationService.validateCVV(value, cardNetwork: scope.currentState.selectedNetwork?.network ?? .unknown).isValid
+    case .cardNumber:
+      validationService.validateCardNumber(value, detectedNetworks: scope.currentState.availableNetworks.map(\.network)).isValid
+    default:
+      validationService.validateField(type: field, value: value).isValid
+    }
 
     scope.updateValidationStateIfNeeded(for: field, isValid: isValid)
   }

@@ -35,7 +35,11 @@
 
     // MARK: - ValidationService Protocol Implementation
 
-    func validateCardNumber(_ number: String) -> ValidationResult {
+    func validateCardNumber(
+      _: String,
+      detectedNetworks _: [CardNetwork],
+      allowedCardNetworks _: [CardNetwork]?
+    ) -> ValidationResult {
       if shouldFailValidation {
         return ValidationResult(
           isValid: false, errorCode: "validation_error", errorMessage: errorMessage)
