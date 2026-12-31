@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Buni faqat to'lovingiz haqida sizni xabardor qilish uchun foydalanamiz";
 "primer_ach_button_continue" = "Davom etish";
 "primer_ach_mandate_title" = "Avtorizatsiya";
-"primer_ach_mandate_button_accept" = "Roziman";
-"primer_ach_mandate_button_decline" = "Bekor qilish";
-"primer_ach_mandate_template" = "\"Roziman\" tugmasini bosish orqali siz %1$@ga yuqorida koʻrsatilgan bank hisobidan %1$@ xizmatlaridan foydalanish va/yoki %1$@dan mahsulotlar sotib olish natijasida yuzaga keladigan toʻlovlar uchun qarzdor boʻlgan har qanday summani, %1$@ veb-sayti va shartlariga muvofiq, ushbu avtorizatsiya bekor qilinmaguncha yechib olish huquqini berasiz. Siz ushbu avtorizatsiyani istalgan vaqtda %1$@ga 30 (oʻttiz) kun oldin xabar berib oʻzgartirishingiz yoki bekor qilishingiz mumkin.";
+"primer_ach_mandate_button_accept" = "Qabul qilish";
+"primer_ach_mandate_button_decline" = "To'lovni bekor qilish";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "Endi siz bank hisobingizdan mablagʻ yechib olinishiga ruxsat berdingiz. Toʻlov muvaffaqiyatli undirilgach, sizga elektron pochta orqali xabar beriladi.";
 "accessibility_ach_continue_hint" = "Bank hisobini tanlashga o'ting";
 "accessibility_ach_mandate_accept_hint" = "Avtorizatsiyani qabul qiling va to'lovni yakunlang";
 "accessibility_ach_mandate_decline_hint" = "Rad eting va to'lovni bekor qiling";

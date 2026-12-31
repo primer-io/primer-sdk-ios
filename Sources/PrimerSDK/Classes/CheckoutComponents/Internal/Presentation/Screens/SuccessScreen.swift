@@ -43,8 +43,8 @@ struct SuccessScreen: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.Success.title)
             .accessibilityAddTraits(.isHeader)
 
-          // Secondary redirect message
-          Text(CheckoutComponentsStrings.redirectConfirmationMessage)
+          // Secondary message: the debit authorization for ACH, the redirect for the rest
+          Text(CheckoutComponentsStrings.successSubtitle(for: result.paymentMethodType))
             .primerTypography(.bodyMedium, tokens: tokens)
             .foregroundColor(CheckoutColors.textSecondary(tokens: tokens))
             .multilineTextAlignment(.center)

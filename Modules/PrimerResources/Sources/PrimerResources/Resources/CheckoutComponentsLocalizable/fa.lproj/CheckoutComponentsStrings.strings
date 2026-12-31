@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "ما فقط از این برای اطلاع‌رسانی درباره پرداخت شما استفاده می‌کنیم";
 "primer_ach_button_continue" = "ادامه";
 "primer_ach_mandate_title" = "مجوز";
-"primer_ach_mandate_button_accept" = "موافقم";
-"primer_ach_mandate_button_decline" = "لغو";
-"primer_ach_mandate_template" = "با کلیک بر روی \"موافقم\"، شما به %1$@ اجازه می‌دهید هر مبلغ بدهی بابت هزینه‌های ناشی از استفاده شما از خدمات %1$@ و/یا خرید محصولات از %1$@ را طبق وب‌سایت و شرایط %1$@، از حساب بانکی مشخص شده در بالا برداشت کند، تا زمانی که این مجوز لغو شود. شما می‌توانید این مجوز را در هر زمان با اطلاع‌رسانی به %1$@ با ۳۰ (سی) روز اخطار قبلی تغییر دهید یا لغو کنید.";
+"primer_ach_mandate_button_accept" = "پذیرفتن";
+"primer_ach_mandate_button_decline" = "لغو پرداخت";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "اکنون اجازه برداشت از حساب بانکی خود را داده‌اید. پس از دریافت موفق پرداخت، از طریق ایمیل به شما اطلاع داده خواهد شد.";
 "accessibility_ach_continue_hint" = "ادامه به انتخاب حساب بانکی";
 "accessibility_ach_mandate_accept_hint" = "پذیرش مجوز و تکمیل پرداخت";
 "accessibility_ach_mandate_decline_hint" = "رد کردن و لغو پرداخت";

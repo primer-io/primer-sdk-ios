@@ -21,7 +21,7 @@ enum AchTestData {
         static let emailAddress = "john.doe@example.com"
         static let stripeClientSecret = "pi_test_secret_123"
         static let paymentId = "pay_test_123"
-        static let mandateText = "By clicking 'I Agree', you authorize Test Merchant to debit..."
+        static let mandateText = "By clicking Accept, you authorize Test Merchant to debit..."
         static let merchantName = "Test Merchant"
         static let sdkCompleteUrl = URL(string: "https://api.primer.io/sdk-complete")!
         static let mockToken = "mock_client_token"

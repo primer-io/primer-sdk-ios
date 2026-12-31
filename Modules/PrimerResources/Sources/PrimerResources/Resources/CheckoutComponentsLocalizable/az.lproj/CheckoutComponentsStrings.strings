@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Bunu yalnız ödənişiniz haqqında sizi məlumatlandırmaq üçün istifadə edəcəyik";
 "primer_ach_button_continue" = "Davam et";
 "primer_ach_mandate_title" = "Səlahiyyət";
-"primer_ach_mandate_button_accept" = "Razıyam";
-"primer_ach_mandate_button_decline" = "Ləğv et";
-"primer_ach_mandate_template" = "\"Razıyam\" düyməsinə klikləməklə, siz %1$@ şirkətinə yuxarıda göstərilən bank hesabından %1$@ xidmətlərindən istifadəniz və/və ya %1$@ məhsullarının alışı ilə bağlı yaranan ödənişlər üçün borclu olduğunuz istənilən məbləği, %1$@ veb-saytı və şərtlərinə uyğun olaraq, bu səlahiyyət ləğv edilənədək silinməsinə icazə verirsiniz. Bu səlahiyyəti istənilən vaxt %1$@ şirkətinə 30 (otuz) gün əvvəl bildiriş verməklə dəyişdirə və ya ləğv edə bilərsiniz.";
+"primer_ach_mandate_button_accept" = "Qəbul et";
+"primer_ach_mandate_button_decline" = "Ödənişi ləğv et";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "Artıq bank hesabınızdan vəsait silinməsinə icazə verdiniz. Ödəniş uğurla tutulduqdan sonra sizə e-poçt vasitəsilə bildiriş göndəriləcək.";
 "accessibility_ach_continue_hint" = "Bank hesabı seçiminə davam edin";
 "accessibility_ach_mandate_accept_hint" = "Avtorizasiyanı qəbul edin və ödənişi tamamlayın";
 "accessibility_ach_mandate_decline_hint" = "Rədd edin və ödənişi ləğv edin";

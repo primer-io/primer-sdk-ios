@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "ہم اسے صرف آپ کی ادائیگی کے بارے میں آپ کو آگاہ رکھنے کے لیے استعمال کریں گے";
 "primer_ach_button_continue" = "جاری رکھیں";
 "primer_ach_mandate_title" = "اجازت";
-"primer_ach_mandate_button_accept" = "میں متفق ہوں";
-"primer_ach_mandate_button_decline" = "منسوخ کریں";
-"primer_ach_mandate_template" = "\"میں متفق ہوں\" پر کلک کرکے، آپ %1$@ کو اوپر بیان کردہ بینک اکاؤنٹ سے %1$@ کی خدمات کے استعمال اور/یا %1$@ سے مصنوعات کی خریداری سے پیدا ہونے والے چارجز کے لیے واجب الادا کسی بھی رقم کو، %1$@ کی ویب سائٹ اور شرائط کے مطابق، جب تک یہ اجازت منسوخ نہ ہو، کاٹنے کی اجازت دیتے ہیں۔ آپ %1$@ کو 30 (تیس) دن پہلے نوٹس دے کر کسی بھی وقت اس اجازت میں ترمیم یا منسوخی کر سکتے ہیں۔";
+"primer_ach_mandate_button_accept" = "قبول کریں";
+"primer_ach_mandate_button_decline" = "ادائیگی منسوخ کریں";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "آپ نے اب اپنے بینک اکاؤنٹ سے رقم کاٹنے کی اجازت دے دی ہے۔ ادائیگی کامیابی سے وصول ہونے پر آپ کو ای میل کے ذریعے مطلع کیا جائے گا۔";
 "accessibility_ach_continue_hint" = "بینک اکاؤنٹ کے انتخاب پر جاری رکھیں";
 "accessibility_ach_mandate_accept_hint" = "اجازت قبول کریں اور ادائیگی مکمل کریں";
 "accessibility_ach_mandate_decline_hint" = "مسترد کریں اور ادائیگی منسوخ کریں";

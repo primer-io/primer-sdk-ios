@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Kasutame seda ainult selleks, et teid oma makse kohta kursis hoida";
 "primer_ach_button_continue" = "Jätka";
 "primer_ach_mandate_title" = "Volitus";
-"primer_ach_mandate_button_accept" = "Nõustun";
-"primer_ach_mandate_button_decline" = "Tühista";
-"primer_ach_mandate_template" = "Klõpsates \"Nõustun\", volitate %1$@ debiteerima ülaltoodud pangakontot mis tahes võlgnetava summa ulatuses tasude eest, mis tulenevad %1$@ teenuste kasutamisest ja/või %1$@ toodete ostmisest, vastavalt %1$@ veebisaidile ja tingimustele, kuni see volitus tühistatakse. Võite seda volitust igal ajal muuta või tühistada, teatades sellest %1$@-le 30 (kolmkümmend) päeva ette.";
+"primer_ach_mandate_button_accept" = "Nõustu";
+"primer_ach_mandate_button_decline" = "Tühista makse";
+"primer_ach_mandate_template" = "Klõpsates nupul Nõustu, volitad %1$@ debiteerima valitud pangakontolt mis tahes võlgnetava summa, mis tuleneb %1$@ teenuste kasutamisest ja/või toodete ostmisest %1$@-lt, vastavalt %1$@ veebisaidile ja tingimustele, kuni see volitus tühistatakse. Võid seda volitust igal ajal muuta või tühistada, teatades sellest %1$@-le 30 (kolmekümne) päevase etteteatamisajaga.\n\nKui kasutad %1$@ teenuseid või ostad perioodiliselt lisatooteid vastavalt %1$@ tingimustele, volitad %1$@ perioodiliselt debiteerima oma pangakontot. Maksed, mis jäävad väljapoole eespool volitatud regulaarseid debiteerimisi, debiteeritakse alles pärast sinu loa saamist.";
+"primer_ach_success_subtitle" = "Oled nüüd andnud loa oma pangakontolt raha debiteerimiseks. Sind teavitatakse e-kirjaga, kui makse on edukalt kogutud.";
 "accessibility_ach_continue_hint" = "Jätka pangakonto valimisega";
 "accessibility_ach_mandate_accept_hint" = "Nõustu autoriseerimisega ja lõpeta makse";
 "accessibility_ach_mandate_decline_hint" = "Keeldu ja tühista makse";

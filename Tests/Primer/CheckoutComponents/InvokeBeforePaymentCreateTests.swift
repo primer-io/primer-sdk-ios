@@ -358,14 +358,18 @@ final class InvokeBeforePaymentCreateTests: XCTestCase {
         XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
     }
 
-    // ACH marks its own payment as completing on the mandate tap, before it asks.
-    func test_invokeBeforePaymentCreate_forAchMarkedAsCompleting_continues() async throws {
+    // ACH asks before its payment exists, so a payment that completes then is another method's.
+    func test_invokeBeforePaymentCreate_forAchWhileAnotherPaymentCompletes_throwsCancellationError() async throws {
         // Given
         let scope = try await ContainerTestHelpers.createSettledCheckoutScope()
         scope.isCompletingPayment = true
 
-        // When / Then — should not throw
-        try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+        // When
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue) }
+
+        // Then
+        let outcome = try await outcome(of: gate)
+        XCTAssertThrowsError(try outcome?.get()) { XCTAssertTrue($0 is CancellationError) }
     }
 
     // MARK: - Helper

@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "We gebruiken dit alleen om u op de hoogte te houden van uw betaling";
 "primer_ach_button_continue" = "Doorgaan";
 "primer_ach_mandate_title" = "Autorisatie";
-"primer_ach_mandate_button_accept" = "Ik ga akkoord";
-"primer_ach_mandate_button_decline" = "Annuleren";
-"primer_ach_mandate_template" = "Door op \"Ik ga akkoord\" te klikken, machtigt u %1$@ om de hierboven vermelde bankrekening te debiteren voor elk verschuldigd bedrag voor kosten die voortvloeien uit uw gebruik van de diensten van %1$@ en/of aankoop van producten van %1$@, overeenkomstig de website en voorwaarden van %1$@, totdat deze machtiging wordt ingetrokken. U kunt deze machtiging te allen tijde wijzigen of annuleren door %1$@ hiervan op de hoogte te stellen met 30 (dertig) dagen voorafgaande kennisgeving.";
+"primer_ach_mandate_button_accept" = "Accepteren";
+"primer_ach_mandate_button_decline" = "Betaling annuleren";
+"primer_ach_mandate_template" = "Door op Accepteren te klikken, machtigt u %1$@ om de geselecteerde bankrekening te debiteren voor elk verschuldigd bedrag dat voortvloeit uit uw gebruik van de diensten van %1$@ en/of de aankoop van producten van %1$@, in overeenstemming met de website en voorwaarden van %1$@, totdat deze machtiging wordt ingetrokken. U kunt deze machtiging op elk moment wijzigen of annuleren door %1$@ hiervan 30 (dertig) dagen van tevoren op de hoogte te stellen.\n\nAls u periodiek gebruikmaakt van de diensten van %1$@ of periodiek extra producten koopt in overeenstemming met de voorwaarden van %1$@, machtigt u %1$@ om uw bankrekening periodiek te debiteren. Betalingen die buiten de hierboven toegestane periodieke incasso's vallen, worden pas gedebiteerd nadat uw machtiging is verkregen.";
+"primer_ach_success_subtitle" = "U heeft nu toestemming gegeven om uw bankrekening te debiteren. U ontvangt een e-mail zodra de betaling succesvol is geïnd.";
 "accessibility_ach_continue_hint" = "Doorgaan naar selectie van bankrekening";
 "accessibility_ach_mandate_accept_hint" = "Accepteer de autorisatie en voltooi de betaling";
 "accessibility_ach_mandate_decline_hint" = "Weiger en annuleer de betaling";

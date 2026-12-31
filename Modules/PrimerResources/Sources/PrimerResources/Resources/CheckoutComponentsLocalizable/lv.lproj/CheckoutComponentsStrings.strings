@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Mēs to izmantosim tikai, lai informētu jūs par jūsu maksājumu";
 "primer_ach_button_continue" = "Turpināt";
 "primer_ach_mandate_title" = "Autorizācija";
-"primer_ach_mandate_button_accept" = "Es piekrītu";
-"primer_ach_mandate_button_decline" = "Atcelt";
-"primer_ach_mandate_template" = "Noklikšķinot uz \"Es piekrītu\", jūs pilnvarojat %1$@ norakstīt no iepriekš norādītā bankas konta jebkuru parāda summu par maksājumiem, kas rodas, izmantojot %1$@ pakalpojumus un/vai iegādājoties produktus no %1$@, saskaņā ar %1$@ vietni un noteikumiem, līdz šī pilnvara tiek atsaukta. Jūs varat mainīt vai atcelt šo pilnvaru jebkurā laikā, paziņojot %1$@ 30 (trīsdesmit) dienas iepriekš.";
+"primer_ach_mandate_button_accept" = "Piekrītu";
+"primer_ach_mandate_button_decline" = "Atcelt maksājumu";
+"primer_ach_mandate_template" = "Noklikšķinot uz Piekrītu, jūs pilnvarojat %1$@ debitēt izvēlēto bankas kontu par jebkuru maksājamo summu, kas rodas jums izmantojot %1$@ pakalpojumus un/vai iegādājoties produktus no %1$@, saskaņā ar %1$@ tīmekļa vietni un noteikumiem, līdz šis pilnvarojums tiek atsaukts. Jūs varat jebkurā laikā grozīt vai atcelt šo pilnvarojumu, paziņojot par to %1$@ 30 (trīsdesmit) dienas iepriekš.\n\nJa jūs periodiski izmantojat %1$@ pakalpojumus vai iegādājaties papildu produktus saskaņā ar %1$@ noteikumiem, jūs pilnvarojat %1$@ periodiski debitēt jūsu bankas kontu. Maksājumi, kas neietilpst iepriekš atļautajos regulārajos debitējumos, tiks debitēti tikai pēc jūsu pilnvarojuma saņemšanas.";
+"primer_ach_success_subtitle" = "Tagad esat autorizējis savu bankas kontu debitēšanai. Jūs saņemsiet paziņojumu pa e-pastu, tiklīdz maksājums būs veiksmīgi iekasēts.";
 "accessibility_ach_continue_hint" = "Turpināt uz bankas konta atlasi";
 "accessibility_ach_mandate_accept_hint" = "Pieņemt autorizāciju un pabeigt maksājumu";
 "accessibility_ach_mandate_decline_hint" = "Noraidīt un atcelt maksājumu";

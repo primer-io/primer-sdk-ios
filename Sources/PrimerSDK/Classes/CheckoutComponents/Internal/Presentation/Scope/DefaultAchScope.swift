@@ -51,6 +51,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
   private var currentEmailAddress = ""
 
   private var stripeData: AchStripeData?
+  private var userDetailsTask: Task<Void, Never>?
 
   init(
     checkoutScope: DefaultCheckoutScope,
@@ -84,11 +85,21 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     // Without a list to return to, closing would end the checkout as `.dismissed` while the payment completes.
     guard returnToSelection || !checkoutScope.isPaymentInProgress else { return }
     logger.debug(message: "ACH payment cancelled")
+    userDetailsTask?.cancel()
     // From the list, the close button after the mandate leaves the screen but not the payment.
     checkoutScope.cancelActivePaymentMethod(
       returnToSelection: returnToSelection,
       abandonsMethod: !checkoutScope.isPaymentInProgress
     )
+  }
+
+  /// Leaving the form stops its details save, so a save that lands later asks no merchant and creates no payment.
+  func prepareForReentry() {
+    userDetailsTask?.cancel()
+  }
+
+  func checkoutDidClose() {
+    userDetailsTask?.cancel()
   }
 
   func updateFirstName(_ value: String) {
@@ -111,11 +122,22 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "Cannot submit user details: validation failed")
       return
     }
+    guard internalState.step == .userDetailsCollection else {
+      logger.warn(message: "Cannot submit user details in current step: \(internalState.step)")
+      return
+    }
 
     logger.debug(message: "Submitting ACH user details")
 
-    Task { [self] in
-      await patchUserDetailsAndCreateBankCollector()
+    let detailsState = internalState
+    internalState = PrimerAchState(
+      step: .loading,
+      userDetails: internalState.userDetails,
+      isSubmitEnabled: false
+    )
+
+    userDetailsTask = Task { [self] in
+      await patchUserDetailsAndCreateBankCollector(restoringOnCancel: detailsState)
     }
   }
 
@@ -125,14 +147,13 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       return
     }
 
-    // The gate lets a marked ACH payment through, so another method's running payment stops it here.
+    // Another method's payment can start after this one passed the gate.
     guard checkoutScope?.isPaymentInProgress != true else { return }
 
     logger.debug(message: "ACH mandate accepted")
     // Set on the tap, so no close lands before the payment starts.
     checkoutScope?.isCompletingPayment = true
 
-    let mandateState = internalState
     internalState = PrimerAchState(
       step: .processing,
       userDetails: internalState.userDetails,
@@ -142,25 +163,6 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
 
     Task { [self] in
       defer { checkoutScope?.isCompletingPayment = false }
-      do {
-        try await checkoutScope?.invokeBeforePaymentCreate(
-          paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
-        )
-      } catch is CancellationError {
-        internalState = mandateState
-        return
-      } catch {
-        handleError(error, context: "before payment create")
-        return
-      }
-
-      internalState = PrimerAchState(
-        step: .processing,
-        userDetails: internalState.userDetails,
-        mandateText: internalState.mandateText,
-        isSubmitEnabled: false
-      )
-
       await processPayment()
     }
   }
@@ -171,6 +173,8 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "ACH checkout scope was deallocated during mandate decline")
       return
     }
+    // The debit completes once the mandate is accepted, so a decline before the screen changes must not end the checkout.
+    guard !checkoutScope.isCompletingPayment else { return }
     // Declining the mandate is a deliberate user cancellation, not a payment failure.
     checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
@@ -181,6 +185,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.warn(message: "ACH checkout scope was deallocated during navigation back")
       return
     }
+    prepareForReentry()
     checkoutScope.checkoutNavigator.navigateBack()
   }
 
@@ -275,18 +280,12 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     )
   }
 
-  private func patchUserDetailsAndCreateBankCollector() async {
+  private func patchUserDetailsAndCreateBankCollector(restoringOnCancel detailsState: PrimerAchState) async {
     stripeData = nil
     guard checkoutScope != nil else {
       logger.warn(message: "ACH checkout scope was deallocated before patching user details")
       return
     }
-
-    internalState = PrimerAchState(
-      step: .loading,
-      userDetails: internalState.userDetails,
-      isSubmitEnabled: false
-    )
 
     do {
       try await processAchInteractor.patchUserDetails(
@@ -294,13 +293,36 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         lastName: currentLastName,
         emailAddress: currentEmailAddress
       )
+    } catch {
+      // A shopper who left while the details saved is not shown their failure.
+      if !Task.isCancelled { handleError(error, context: "user details update") }
+      return
+    }
+    // A stopped run ends here, again after the gate, and once more between tokenization and the payment.
+    guard !Task.isCancelled else {
+      return logger.debug(message: "ACH details saved after the shopper left, creating no payment")
+    }
+
+    do {
+      guard let checkoutScope else {
+        logger.warn(message: "ACH checkout scope was deallocated before payment creation")
+        return
+      }
+      // After the details are on the session, as in Drop-in, and before the payment exists, so an abort leaves none.
+      do {
+        try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue)
+      } catch is CancellationError {
+        internalState = detailsState
+        return
+      }
+      try Task.checkCancellation()
 
       let stripeData: AchStripeData
       switch try await processAchInteractor.startPaymentAndGetStripeData() {
       case let .requiresAction(action):
         stripeData = action
       case let .completed(result):
-        checkoutScope?.handlePaymentSuccess(result)
+        checkoutScope.handlePaymentSuccess(result)
         return
       }
       self.stripeData = stripeData
@@ -315,22 +337,24 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
 
       bankCollectorViewController = collectorVC
 
-      let userDetails = PrimerAchState.UserDetails(
-        firstName: currentFirstName,
-        lastName: currentLastName,
-        emailAddress: currentEmailAddress
-      )
-
       internalState = PrimerAchState(
         step: .bankAccountCollection,
-        userDetails: userDetails,
+        userDetails: PrimerAchState.UserDetails(firstName: currentFirstName, lastName: currentLastName, emailAddress: currentEmailAddress),
         isSubmitEnabled: false
       )
 
       logger.debug(message: "ACH bank collector created, transitioning to bank account collection")
     } catch {
+      // The shopper left this run, so it reports nothing; any other failure still does.
+      guard !isStopped(error) else { return }
       handleError(error, context: "payment creation and bank collector setup")
     }
+  }
+
+  private func isStopped(_ error: Error) -> Bool {
+    guard Task.isCancelled else { return false }
+    if case .cancelled = PaymentFailure(unwrapping: error).error { return true }
+    return error is CancellationError
   }
 
   private func transitionToMandateAcceptance() async {

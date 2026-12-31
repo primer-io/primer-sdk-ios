@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Біз мұны тек сіздің төлеміңіз туралы хабардар ету үшін қолданамыз";
 "primer_ach_button_continue" = "Жалғастыру";
 "primer_ach_mandate_title" = "Авторизация";
-"primer_ach_mandate_button_accept" = "Келісемін";
-"primer_ach_mandate_button_decline" = "Болдырмау";
-"primer_ach_mandate_template" = "\"Келісемін\" түймесін басу арқылы сіз %1$@ компаниясына %1$@ қызметтерін пайдаланудан және/немесе %1$@ өнімдерін сатып алудан туындаған төлемдер үшін жоғарыда көрсетілген банк шотынан кез келген қарыз сомасын %1$@ веб-сайты мен шарттарына сәйкес, осы авторизация жойылғанша алуға рұқсат бересіз. Бұл авторизацияны кез келген уақытта %1$@ компаниясына 30 (отыз) күн бұрын хабарлау арқылы өзгертуге немесе болдырмауға болады.";
+"primer_ach_mandate_button_accept" = "Қабылдау";
+"primer_ach_mandate_button_decline" = "Төлемді болдырмау";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "Сіз енді банк шотыңыздан қаражат алуға рұқсат бердіңіз. Төлем сәтті алынғаннан кейін сізге электрондық пошта арқылы хабарланады.";
 "accessibility_ach_continue_hint" = "Банк шотын таңдауға өту";
 "accessibility_ach_mandate_accept_hint" = "Авторизацияны қабылдап, төлемді аяқтау";
 "accessibility_ach_mandate_decline_hint" = "Бас тартып, төлемді болдырмау";

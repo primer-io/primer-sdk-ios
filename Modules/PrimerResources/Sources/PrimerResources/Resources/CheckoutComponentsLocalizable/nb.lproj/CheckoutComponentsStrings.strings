@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Vi bruker dette bare for å holde deg oppdatert om betalingen din";
 "primer_ach_button_continue" = "Fortsett";
 "primer_ach_mandate_title" = "Autorisasjon";
-"primer_ach_mandate_button_accept" = "Jeg godtar";
-"primer_ach_mandate_button_decline" = "Avbryt";
-"primer_ach_mandate_template" = "Ved å klikke på \"Jeg godtar\" autoriserer du %1$@ til å belaste bankkontoen som er angitt ovenfor for ethvert skyldig beløp for gebyrer som oppstår fra din bruk av %1$@s tjenester og/eller kjøp av produkter fra %1$@, i henhold til %1$@s nettsted og vilkår, inntil denne autorisasjonen tilbakekalles. Du kan endre eller kansellere denne autorisasjonen når som helst ved å gi %1$@ beskjed med 30 (tretti) dagers varsel.";
+"primer_ach_mandate_button_accept" = "Godta";
+"primer_ach_mandate_button_decline" = "Avbryt betaling";
+"primer_ach_mandate_template" = "Ved å klikke på Godta, gir du %1$@ fullmakt til å belaste den valgte bankkontoen for ethvert skyldig beløp som følge av din bruk av %1$@s tjenester og/eller kjøp av produkter fra %1$@, i samsvar med %1$@s nettsted og vilkår, inntil denne fullmakten tilbakekalles. Du kan når som helst endre eller kansellere denne fullmakten ved å gi %1$@ 30 (tretti) dagers varsel.\n\nHvis du bruker %1$@s tjenester eller kjøper flere produkter periodisk i henhold til %1$@s vilkår, gir du %1$@ fullmakt til å belaste bankkontoen din periodisk. Betalinger som faller utenfor de ovennevnte godkjente faste belastningene, vil kun bli belastet etter at din fullmakt er innhentet.";
+"primer_ach_success_subtitle" = "Du har nå godkjent at bankkontoen din kan belastes. Du vil bli varslet på e-post når betalingen er belastet.";
 "accessibility_ach_continue_hint" = "Fortsett til valg av bankkonto";
 "accessibility_ach_mandate_accept_hint" = "Godta autorisasjonen og fullfør betalingen";
 "accessibility_ach_mandate_decline_hint" = "Avslå og avbryt betalingen";

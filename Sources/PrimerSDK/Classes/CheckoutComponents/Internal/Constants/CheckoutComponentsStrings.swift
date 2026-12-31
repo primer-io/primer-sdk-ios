@@ -1005,6 +1005,10 @@ enum CheckoutComponentsStrings {
     comment: "Message shown on success screen about upcoming redirect"
   )
 
+  static func successSubtitle(for paymentMethodType: String?) -> String {
+    paymentMethodType == PrimerPaymentMethodType.stripeAch.rawValue ? achSuccessSubtitle : redirectConfirmationMessage
+  }
+
   static let implementationComingSoon = NSLocalizedString(
     "primer_misc_coming_soon",
     tableName: tableName,
@@ -1910,7 +1914,7 @@ enum CheckoutComponentsStrings {
     "primer_ach_mandate_button_accept",
     tableName: tableName,
     bundle: .primerResources,
-    value: "I Agree",
+    value: "Accept",
     comment: "ACH mandate accept button text"
   )
 
@@ -1918,7 +1922,7 @@ enum CheckoutComponentsStrings {
     "primer_ach_mandate_button_decline",
     tableName: tableName,
     bundle: .primerResources,
-    value: "Cancel",
+    value: "Cancel payment",
     comment: "ACH mandate decline button text"
   )
 
@@ -1927,11 +1931,31 @@ enum CheckoutComponentsStrings {
       "primer_ach_mandate_template",
       tableName: tableName,
       bundle: .primerResources,
-      value: "By clicking \"I Agree\", you authorize %@ to debit the bank account specified above for any amount owed for charges arising from your use of %@'s services and/or purchase of products from %@, pursuant to %@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %@ with 30 (thirty) days notice.",
+      value: """
+      By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising \
+      from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until \
+      this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ \
+      with 30 (thirty) days notice.
+
+      If you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize \
+      %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will \
+      only be debited after your authorization is obtained.
+      """,
       comment: "ACH mandate template text. Parameter is merchant name."
     )
-    return String(format: format, merchantName, merchantName, merchantName, merchantName, merchantName)
+    return String(format: format, merchantName)
   }
+
+  static let achSuccessSubtitle = NSLocalizedString(
+    "primer_ach_success_subtitle",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: """
+    You have now authorized your bank account to be debited. \
+    You will be notified via email once the payment has been collected successfully.
+    """,
+    comment: "Success screen message after a Stripe ACH payment"
+  )
 
   // MARK: ACH Accessibility Strings
 

@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Chúng tôi chỉ sử dụng thông tin này để cập nhật cho bạn về thanh toán của bạn";
 "primer_ach_button_continue" = "Tiếp tục";
 "primer_ach_mandate_title" = "Ủy quyền";
-"primer_ach_mandate_button_accept" = "Tôi đồng ý";
-"primer_ach_mandate_button_decline" = "Hủy";
-"primer_ach_mandate_template" = "Bằng cách nhấp vào \"Tôi đồng ý\", bạn cho phép %1$@ ghi nợ tài khoản ngân hàng được chỉ định ở trên cho bất kỳ khoản tiền nào phải trả cho các khoản phí phát sinh từ việc sử dụng dịch vụ của %1$@ và/hoặc mua sản phẩm từ %1$@, theo trang web và điều khoản của %1$@, cho đến khi ủy quyền này bị thu hồi. Bạn có thể sửa đổi hoặc hủy ủy quyền này bất cứ lúc nào bằng cách thông báo cho %1$@ trước 30 (ba mươi) ngày.";
+"primer_ach_mandate_button_accept" = "Chấp nhận";
+"primer_ach_mandate_button_decline" = "Hủy thanh toán";
+"primer_ach_mandate_template" = "Bằng cách nhấp vào Chấp nhận, bạn ủy quyền cho %1$@ ghi nợ tài khoản ngân hàng đã chọn cho bất kỳ khoản tiền nào phải trả phát sinh từ việc bạn sử dụng dịch vụ của %1$@ và/hoặc mua sản phẩm từ %1$@, theo trang web và điều khoản của %1$@, cho đến khi ủy quyền này bị thu hồi. Bạn có thể sửa đổi hoặc hủy ủy quyền này bất kỳ lúc nào bằng cách thông báo cho %1$@ trước 30 (ba mươi) ngày.\n\nNếu bạn sử dụng dịch vụ của %1$@ hoặc mua thêm sản phẩm định kỳ theo điều khoản của %1$@, bạn ủy quyền cho %1$@ ghi nợ tài khoản ngân hàng của bạn định kỳ. Các khoản thanh toán nằm ngoài các khoản ghi nợ định kỳ được ủy quyền ở trên sẽ chỉ được ghi nợ sau khi nhận được sự ủy quyền của bạn.";
+"primer_ach_success_subtitle" = "Bạn hiện đã ủy quyền ghi nợ tài khoản ngân hàng của mình. Bạn sẽ được thông báo qua email khi khoản thanh toán được thu thành công.";
 "accessibility_ach_continue_hint" = "Tiếp tục đến lựa chọn tài khoản ngân hàng";
 "accessibility_ach_mandate_accept_hint" = "Chấp nhận ủy quyền và hoàn tất thanh toán";
 "accessibility_ach_mandate_decline_hint" = "Từ chối và hủy thanh toán";

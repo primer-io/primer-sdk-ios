@@ -86,6 +86,25 @@ final class AchFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    func test_merchantAbortOnSubmit_sendsUnselectedAndCreatesNoPayment() async throws {
+        sut = try await makeSettledScope(paymentMethods: [achMethod])
+        sut.onBeforePaymentCreate = { _, decide in decide(.abortPaymentCreation(withErrorMessage: nil)) }
+        let scope = try achScope()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+
+        scope.submitUserDetails()
+
+        try await funnel.waitFor(.paymentMethodUnselected)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentMethodUnselected, ach, attempt: 1, reason: "merchant_abort")
+        ])
+        XCTAssertEqual(interactor.startPaymentAndGetStripeDataCallCount, 0)
+    }
+
     func test_declinedPayment_isAFailure() async throws {
         interactor.completePaymentError = declined()
         sut = try await makeSettledScope(paymentMethods: [achMethod])

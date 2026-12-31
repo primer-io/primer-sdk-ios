@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Em ê tenê vê bikar bînin da ku we li ser dravdana we agahdar bikin";
 "primer_ach_button_continue" = "Bidomîne";
 "primer_ach_mandate_title" = "Destûr";
-"primer_ach_mandate_button_accept" = "Ez razî me";
-"primer_ach_mandate_button_decline" = "Betal bike";
-"primer_ach_mandate_template" = "Bi tikandina \"Ez razî me\", hûn destûr didin %1$@ ku ji hesabê bankê yê ku li jor hatiye diyarkirin ji bo her mîqdarê deyndarî ji bo lêçûnên ku ji bikaranîna karûbarên %1$@ û/an kirîna hilberên ji %1$@ derdikevin, li gorî malpera û mercên %1$@, heya ku ev destûr were betalkirin, were derxistin. Hûn dikarin vê destûrê her dem bi agahdarkirina %1$@ bi 30 (sî) roj berê biguherînin an betal bikin.";
+"primer_ach_mandate_button_accept" = "Qebûl bike";
+"primer_ach_mandate_button_decline" = "Dravdanê betal bike";
+"primer_ach_mandate_template" = "By clicking Accept, you authorize %1$@ to debit the selected bank account for any amount owed for charges arising from your use of %1$@'s services and/or purchase of products from %1$@, pursuant to %1$@'s website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to %1$@ with 30 (thirty) days notice.\n\nIf you use %1$@'s services or purchase additional products periodically pursuant to %1$@'s terms, you authorize %1$@ to debit your bank account periodically. Payments that fall outside the regular debits authorized above will only be debited after your authorization is obtained.";
+"primer_ach_success_subtitle" = "We niha destûr da ku ji hesabê bankê yê we pere were derxistin. Gava ku dravdan bi serkeftî were berhevkirin, hûn ê bi e-nameyê werin agahdarkirin.";
 "accessibility_ach_continue_hint" = "Berdewamî hilbijartina hesabê bankê";
 "accessibility_ach_mandate_accept_hint" = "Destûrnameyê qebûl bike û dravdanê temam bike";
 "accessibility_ach_mandate_decline_hint" = "Red bike û dravdanê betal bike";

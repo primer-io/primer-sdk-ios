@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "Käytämme tätä vain pitääksemme sinut ajan tasalla maksustasi";
 "primer_ach_button_continue" = "Jatka";
 "primer_ach_mandate_title" = "Valtuutus";
-"primer_ach_mandate_button_accept" = "Hyväksyn";
-"primer_ach_mandate_button_decline" = "Peruuta";
-"primer_ach_mandate_template" = "Klikkaamalla \"Hyväksyn\" valtuutat %1$@:n veloittamaan yllä määritettyä pankkitiliä kaikista velkasummista, jotka johtuvat %1$@:n palveluiden käytöstäsi ja/tai %1$@:n tuotteiden ostamisesta, %1$@:n verkkosivuston ja ehtojen mukaisesti, kunnes tämä valtuutus peruutetaan. Voit muuttaa tai peruuttaa tämän valtuutuksen milloin tahansa ilmoittamalla siitä %1$@:lle 30 (kolmekymmentä) päivää etukäteen.";
+"primer_ach_mandate_button_accept" = "Hyväksy";
+"primer_ach_mandate_button_decline" = "Peruuta maksu";
+"primer_ach_mandate_template" = "Napsauttamalla Hyväksy valtuutat %1$@:n veloittamaan valitulta pankkitililtä minkä tahansa velkaantuneen summan, joka johtuu %1$@:n palvelujen käytöstä ja/tai tuotteiden ostamisesta %1$@:lta, %1$@:n verkkosivuston ja ehtojen mukaisesti, kunnes tämä valtuutus peruutetaan. Voit muuttaa tai peruuttaa tämän valtuutuksen milloin tahansa ilmoittamalla siitä %1$@:lle 30 (kolmenkymmenen) päivän varoitusajalla.\n\nJos käytät %1$@:n palveluja tai ostat lisätuotteita säännöllisesti %1$@:n ehtojen mukaisesti, valtuutat %1$@:n veloittamaan pankkitiliäsi säännöllisesti. Maksut, jotka eivät kuulu edellä valtuutettuihin säännöllisiin veloituksiin, veloitetaan vasta, kun valtuutuksesi on saatu.";
+"primer_ach_success_subtitle" = "Olet nyt valtuuttanut pankkitilisi veloittamisen. Sinulle ilmoitetaan sähköpostitse, kun maksu on veloitettu onnistuneesti.";
 "accessibility_ach_continue_hint" = "Jatka pankkitilin valintaan";
 "accessibility_ach_mandate_accept_hint" = "Hyväksy valtuutus ja viimeistele maksu";
 "accessibility_ach_mandate_decline_hint" = "Hylkää ja peruuta maksu";

@@ -223,9 +223,10 @@
 "primer_ach_email_disclaimer" = "我們只會使用此資訊向您更新付款狀態";
 "primer_ach_button_continue" = "繼續";
 "primer_ach_mandate_title" = "授權";
-"primer_ach_mandate_button_accept" = "我同意";
-"primer_ach_mandate_button_decline" = "取消";
-"primer_ach_mandate_template" = "撳「我同意」，即表示您授權 %1$@ 根據 %1$@ 嘅網站同條款，從上述指定嘅銀行賬戶中扣除因使用 %1$@ 服務同/或從 %1$@ 購買產品而產生嘅任何應付費用金額，直至該授權被撤銷。您可以隨時提前 30（三十）日通知 %1$@ 嚟修改或取消此授權。";
+"primer_ach_mandate_button_accept" = "接受";
+"primer_ach_mandate_button_decline" = "取消付款";
+"primer_ach_mandate_template" = "點擊「接受」，即表示您授權%1$@從所選銀行帳戶中扣除因您使用%1$@的服務及/或向%1$@購買產品而產生的任何欠款，具體依據%1$@的網站及條款執行，直至此授權被撤銷為止。您可以隨時透過提前30（三十）天通知%1$@來修改或取消此授權。\n\n如果您根據%1$@的條款定期使用%1$@的服務或購買額外產品，即表示您授權%1$@定期從您的銀行帳戶扣款。超出上述授權的定期扣款範圍之外的付款，只有在獲得您的授權後才會被扣除。";
+"primer_ach_success_subtitle" = "您現已授權從您的銀行帳戶扣款。付款成功收取後，您將收到電郵通知。";
 "accessibility_ach_continue_hint" = "繼續選擇銀行帳戶";
 "accessibility_ach_mandate_accept_hint" = "接受授權並完成付款";
 "accessibility_ach_mandate_decline_hint" = "拒絕並取消付款";
