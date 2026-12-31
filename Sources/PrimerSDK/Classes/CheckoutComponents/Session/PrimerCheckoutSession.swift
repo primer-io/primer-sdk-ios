@@ -233,8 +233,11 @@ public final class PrimerCheckoutSession: ObservableObject {
   }
 
   /// Tears the session down: dismisses the checkout scope, clears the DI container, drops cached
-  /// sub-sessions, and resets to a restartable state. A payment that is running when you call it still reports its
-  /// outcome through `onCompletion`. Idempotent.
+  /// sub-sessions, and resets to a restartable state. Idempotent.
+  ///
+  /// A payment that cannot be stopped, such as a card payment, still reports its outcome through `onCompletion`.
+  /// Other payments stop, and `onCompletion` receives `.dismissed` or nothing. A stopped payment can already exist
+  /// on the backend, so rely on your webhook for its result.
   ///
   /// The modifier calls this when its view leaves the hierarchy: a closed sheet, a pop or a removed
   /// view. A tab switch, a screen pushed over the view or the app going to the background keep the
