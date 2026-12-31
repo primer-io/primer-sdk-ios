@@ -48,14 +48,17 @@ public struct PrimerCheckout: View {
   ///   - primerSettings: Configuration settings including payment options and UI preferences. Default: `PrimerSettings()`
   ///   - primerTheme: Theme configuration for design tokens. Default: `PrimerCheckoutTheme()`
   ///   - onCompletion: Receives `.failure` once per failed attempt, including a failed initialization,
-  ///     while the checkout stays open for a retry. Then `.success` or `.dismissed` exactly once.
+  ///     while the checkout stays open for a retry. Then `.success` or `.dismissed` at most once. A swipe
+  ///     that closes your own sheet before any payment or `onBeforePaymentCreate` call reports nothing.
+  ///     The same view presented again after a close starts a new checkout with its own outcome, unless
+  ///     the earlier payment still runs.
   ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address. Default: `nil`
   ///   - onShippingOptionChange: Express Checkout commit of the selected option. Default: `nil`
   ///   - onBeforePaymentCreate: Called before each payment is created. Answer the decision handler to continue,
   ///     optionally with an idempotency key, or to abort. Until you answer, the sheet can be swiped away only with `.gestures`
   ///     in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. A swipe the shopper drags back
-  ///     drops it too, so the next pay tap asks you again; while the sheet opens its only method, and for a backend-driven
-  ///     method, which asks as it opens, it asks you again at once.
+  ///     drops it too, so the next pay tap asks you again; while the sheet opens its only method, and for a method that asks
+  ///     as it opens, such as a backend-driven one, it asks you again at once.
   ///     Default: `nil`
   public init(
     clientToken: String,
@@ -421,7 +424,7 @@ struct InternalCheckout: View, LogReporter {
 }
 
 /// Gives `PrimerCheckout` the session's completion contract: `.failure` once per failed attempt, then
-/// `.success` or `.dismissed` exactly once.
+/// `.success` or `.dismissed` at most once.
 @available(iOS 15.0, *)
 @MainActor
 final class CheckoutOutcomeRelay {

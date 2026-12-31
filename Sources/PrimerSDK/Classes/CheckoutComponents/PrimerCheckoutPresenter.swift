@@ -21,7 +21,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   `nil` otherwise. See `PrimerCheckoutState.failure`.
     func primerCheckoutPresenterDidFailWithError(_ error: PrimerError, checkoutData: PrimerCheckoutData?)
 
-    /// Called when the checkout closes. After `dismiss()` during a payment, that payment's outcome can still follow.
+    /// Called when the shopper or `dismiss()` closes the checkout without a success. Not called when a failure closes the
+    /// sheet because `isErrorScreenEnabled` is `false`. If a payment continues after the close, its outcome can still follow.
     func primerCheckoutPresenterDidDismiss()
 }
 
@@ -99,7 +100,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
     ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
-    ///     idempotency key, or to abort. A swipe before you answer drops the decision and closes the checkout.
+    ///     idempotency key, or to abort. If the sheet closes before you answer, the decision drops and no payment starts.
+    ///     An answer while the shopper still drags the sheet can start the payment.
     /// - Note: This method is not @objc compatible due to PrimerSettings parameter. For Objective-C, use the overload without settings parameter.
     public static func presentCheckout(
         clientToken: String,
@@ -134,7 +136,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
     ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
-    ///     idempotency key, or to abort. A swipe before you answer drops the decision and closes the checkout.
+    ///     idempotency key, or to abort. If the sheet closes before you answer, the decision drops and no payment starts.
+    ///     An answer while the shopper still drags the sheet can start the payment.
     public static func presentCheckout(
         clientToken: String,
         from viewController: UIViewController,
@@ -161,10 +164,12 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
     /// Dismiss the CheckoutComponents UI
     ///
-    /// A payment already processing, such as a card payment or Apple Pay after authorization, does not stop, as in the
-    /// Drop-in: the delegate gets `primerCheckoutPresenterDidDismiss()`, and later that payment's success or failure.
+    /// A payment that the SDK cannot stop, such as a card payment or Apple Pay after authorization, continues. The delegate
+    /// gets `primerCheckoutPresenterDidDismiss()`, and also that payment's success or failure when it ends. A web redirect
+    /// other than PayPal, or a wait for the shopper's app or a QR code, stops. No outcome follows, unless the request that
+    /// creates or resumes the payment is already under way.
     /// - Parameters:
-    ///   - animated: Whether to animate the dismissal
+    ///   - animated: Has no effect. The dismissal is always animated.
     ///   - completion: Optional completion handler
     @objc public static func dismiss(
         animated: Bool = true,
@@ -476,7 +481,8 @@ extension PrimerCheckoutPresenter {
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
     ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
-    ///     idempotency key, or to abort. A swipe before you answer drops the decision and closes the checkout.
+    ///     idempotency key, or to abort. If the sheet closes before you answer, the decision drops and no payment starts.
+    ///     An answer while the shopper still drags the sheet can start the payment.
     /// - Note: This method is not @objc compatible due to PrimerSettings parameter. For Objective-C, use the method that takes a UIViewController.
     public static func presentCheckout(
         clientToken: String,

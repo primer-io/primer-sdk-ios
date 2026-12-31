@@ -153,7 +153,7 @@ extension MyViewController: PrimerCheckoutPresenterDelegate {
     }
 
     func primerCheckoutPresenterDidDismiss() {
-        // Checkout was dismissed without completion
+        // The checkout closed without a success. A payment that still runs can report its outcome later.
     }
 }
 ```
