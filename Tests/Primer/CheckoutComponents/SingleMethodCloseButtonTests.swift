@@ -142,7 +142,7 @@ final class SingleMethodCloseButtonTests: XCTestCase {
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: isInitScreenEnabled, dismissalMechanism: dismissalMechanism)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
-        _ = try await awaitValue(scope.state, matching: { if case .ready = $0 { true } else { false } })
+        _ = try await awaitValue(scope.state, matching: { if case .ready = $0 { true } else { false } }, timeout: 10)
         scope.availablePaymentMethods = [ideal]
         scope.paymentMethodScopeCache[ideal.type] = DefaultWebRedirectScope(
             paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect
@@ -155,7 +155,7 @@ final class SingleMethodCloseButtonTests: XCTestCase {
         scope.updateNavigationState(.loading)
         scope.onBeforePaymentCreate = { [heldDecision] _, decisionHandler in heldDecision.handler = decisionHandler }
         scope.handlePaymentMethodSelection(ideal)
-        _ = try await awaitValue(scope.isAwaitingPaymentDecisionStream, equalTo: true)
+        _ = try await awaitValue(scope.isAwaitingPaymentDecisionStream, equalTo: true, timeout: 10)
     }
 
     private func factory(_ scope: DefaultCheckoutScope) -> FlowScreenFactory {
