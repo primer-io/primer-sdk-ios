@@ -102,10 +102,10 @@ public final class PrimerSelectionSession: ObservableObject {
   }
 
   /// Presents the SDK's saved-payment-methods screen, where the customer can pick a different method
-  /// or delete one. Works both inline and in the managed ``PrimerCheckout`` modal.
+  /// or delete one. The screen opens in a sheet over your layout.
   ///
   /// ``PrimerVaultedPaymentMethods`` already wires this into its default header. Ignored while a payment
-  /// is processing.
+  /// is processing, and while `onBeforePaymentCreate` waits for your decision.
   public func showAll() {
     scope.showAllVaultedPaymentMethods()
   }
