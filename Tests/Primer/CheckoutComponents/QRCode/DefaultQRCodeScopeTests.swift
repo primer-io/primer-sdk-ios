@@ -413,6 +413,14 @@ final class DefaultQRCodeScopeTests: XCTestCase {
         try await assertTheResumedPaymentSucceeds(releasing: resume)
     }
 
+    func test_outlivesClose_whileThePaymentResumes_isTrue() async throws {
+        let (_, resume) = try await openQRCodeWhileThePaymentResumes()
+
+        XCTAssertEqual(checkoutScope?.outlivesClose, true, "A close would report `.dismissed` over the paid code")
+
+        try await assertTheResumedPaymentSucceeds(releasing: resume)
+    }
+
     func test_resumeFails_reportsTheFailureAndEndsTheCompletingStage() async throws {
         mockInteractor.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
         mockInteractor.pollAndCompleteResult = .success(QRCodeTestData.successPaymentResult)

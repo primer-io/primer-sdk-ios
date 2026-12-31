@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "کد ۶ رقمی را از برنامه بانکی خود وارد کنید";
 "accessibility_form_redirect_otp_label" = "کد ۶ رقمی BLIK، الزامی";
 "accessibility_form_redirect_phone_hint" = "شماره تلفن ثبت‌شده در MBWay را وارد کنید";
+"accessibility_form_redirect_ovo_phone_hint" = "شماره تلفن ثبت‌شده در OVO را وارد کنید";
 "accessibility_form_redirect_phone_label" = "شماره تلفن، الزامی";
 "primer_form_redirect_blik_otp_helper" = "برنامه بانکی خود را باز کنید و کد BLIK ایجاد کنید.";
 "primer_form_redirect_blik_otp_label" = "کد ۶ رقمی";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "پرداخت با BLIK";
 "primer_form_redirect_mbway_pending_message" = "پرداخت خود را در برنامه MB WAY تکمیل کنید";
 "primer_form_redirect_mbway_submit_button" = "پرداخت با MB WAY";
+"primer_form_redirect_ovo_pending_message" = "پرداخت خود را در برنامه OVO تکمیل کنید";
+"primer_form_redirect_ovo_submit_button" = "پرداخت با OVO";
 "primer_form_redirect_otp_code_invalid" = "یک کد ۶ رقمی معتبر وارد کنید";
 "primer_form_redirect_otp_code_required" = "کد OTP الزامی است";
 "primer_form_redirect_pending_message" = "پرداخت خود را در برنامه تکمیل کنید";

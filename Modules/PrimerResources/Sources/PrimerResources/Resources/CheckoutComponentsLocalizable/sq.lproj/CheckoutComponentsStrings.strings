@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Shkruani kodin 6-shifror nga aplikacioni juaj bankar";
 "accessibility_form_redirect_otp_label" = "Kodi BLIK 6-shifror, i detyrueshëm";
 "accessibility_form_redirect_phone_hint" = "Shkruani numrin e telefonit të regjistruar në MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Shkruani numrin e telefonit të regjistruar në OVO";
 "accessibility_form_redirect_phone_label" = "Numri i telefonit, i detyrueshëm";
 "primer_form_redirect_blik_otp_helper" = "Hapni aplikacionin tuaj bankar dhe gjeneroni një kod BLIK.";
 "primer_form_redirect_blik_otp_label" = "Kodi 6-shifror";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Paguaj me BLIK";
 "primer_form_redirect_mbway_pending_message" = "Përfundoni pagesën në aplikacionin MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Paguaj me MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Përfundoni pagesën në aplikacionin OVO";
+"primer_form_redirect_ovo_submit_button" = "Paguaj me OVO";
 "primer_form_redirect_otp_code_invalid" = "Shkruani një kod të vlefshëm 6-shifror";
 "primer_form_redirect_otp_code_required" = "Kodi OTP është i detyrueshëm";
 "primer_form_redirect_pending_message" = "Përfundoni pagesën në aplikacion";

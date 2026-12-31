@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Εισαγάγετε τον 6ψήφιο κωδικό από την τραπεζική σας εφαρμογή";
 "accessibility_form_redirect_otp_label" = "6ψήφιος κωδικός BLIK, υποχρεωτικό";
 "accessibility_form_redirect_phone_hint" = "Εισαγάγετε τον αριθμό τηλεφώνου που είναι καταχωρημένος στο MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Εισαγάγετε τον αριθμό τηλεφώνου που είναι καταχωρημένος στο OVO";
 "accessibility_form_redirect_phone_label" = "Αριθμός τηλεφώνου, υποχρεωτικό";
 "primer_form_redirect_blik_otp_helper" = "Ανοίξτε την τραπεζική σας εφαρμογή και δημιουργήστε έναν κωδικό BLIK.";
 "primer_form_redirect_blik_otp_label" = "6ψήφιος κωδικός";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Πληρωμή με BLIK";
 "primer_form_redirect_mbway_pending_message" = "Ολοκληρώστε την πληρωμή στην εφαρμογή MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Πληρωμή με MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Ολοκληρώστε την πληρωμή στην εφαρμογή OVO";
+"primer_form_redirect_ovo_submit_button" = "Πληρωμή με OVO";
 "primer_form_redirect_otp_code_invalid" = "Εισαγάγετε έναν έγκυρο 6ψήφιο κωδικό";
 "primer_form_redirect_otp_code_required" = "Ο κωδικός OTP είναι υποχρεωτικός";
 "primer_form_redirect_pending_message" = "Ολοκληρώστε την πληρωμή στην εφαρμογή";

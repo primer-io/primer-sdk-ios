@@ -164,10 +164,12 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
     /// Dismiss the CheckoutComponents UI
     ///
-    /// A payment already processing, such as a card payment or Apple Pay after authorization, does not stop, as in the
-    /// Drop-in: the delegate gets `primerCheckoutPresenterDidDismiss()`, and later that payment's success or failure.
+    /// A payment that the SDK cannot stop, such as a card payment or Apple Pay after authorization, continues. The delegate
+    /// gets `primerCheckoutPresenterDidDismiss()`, and also that payment's success or failure when it ends. A web redirect
+    /// other than PayPal, or a wait for the shopper's app or a QR code, stops. No outcome follows, unless the request that
+    /// creates or resumes the payment is already under way.
     /// - Parameters:
-    ///   - animated: Whether to animate the dismissal
+    ///   - animated: Has no effect. The dismissal is always animated.
     ///   - completion: Optional completion handler
     @objc public static func dismiss(
         animated: Bool = true,
@@ -270,11 +272,14 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         dismissDirectly { [weak self] in self?.handleCheckoutDismiss(endingSession: sessionId) }
     }
 
-    /// A payment under way cannot be stopped, so the sheet stays until its outcome, as in the Drop-in.
+    /// As in the Drop-in, a payment under way keeps the sheet until its outcome, except its wait for the shopper's app.
     /// A swipe while the merchant gate waits closes the checkout, which drops the decision.
     var allowsInteractiveDismiss: Bool {
-        if case .processing = activeNavigator?.checkoutCoordinator.currentRoute { return false }
-        return activeNavigator?.checkoutCoordinator.isCompletingPayment != true
+        guard let coordinator = activeNavigator?.checkoutCoordinator else { return true }
+        // Apple Pay after authorization and ACH after the mandate complete off the processing screen.
+        if coordinator.isCompletingPayment { return false }
+        guard case .processing = coordinator.currentRoute else { return true }
+        return coordinator.isAwaitingExternalCompletion
     }
 
     /// The shopper swiped the sheet away. UIKit reports this only for interactive dismissal, so the

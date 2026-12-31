@@ -31,6 +31,11 @@ struct CheckoutScopeObserver: View, LogReporter {
     // No stack of its own: nested in a host's NavigationStack(path:), one pops the checkout and the next path change crashes.
     makeContentView()
       .background(CheckoutColors.background(tokens: designTokensManager.tokens))
+      // The swipe starts the close well before the checkout ends the wait, and the presenter's sheet hosts this view too.
+      .background(SheetCloseObserver(
+        onWillClose: { scope.holdExternalCompletionWait(true) },
+        onStay: { scope.holdExternalCompletionWait(false) }
+      ))
   }
 
   private func makeContentView() -> some View {

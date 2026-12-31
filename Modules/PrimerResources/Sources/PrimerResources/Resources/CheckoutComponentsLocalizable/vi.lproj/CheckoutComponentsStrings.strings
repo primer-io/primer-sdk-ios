@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Nhập mã 6 chữ số từ ứng dụng ngân hàng";
 "accessibility_form_redirect_otp_label" = "Mã BLIK 6 chữ số, bắt buộc";
 "accessibility_form_redirect_phone_hint" = "Nhập số điện thoại đã đăng ký với MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Nhập số điện thoại đã đăng ký với OVO";
 "accessibility_form_redirect_phone_label" = "Số điện thoại, bắt buộc";
 "primer_form_redirect_blik_otp_helper" = "Mở ứng dụng ngân hàng và tạo mã BLIK.";
 "primer_form_redirect_blik_otp_label" = "Mã 6 chữ số";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Thanh toán bằng BLIK";
 "primer_form_redirect_mbway_pending_message" = "Hoàn tất thanh toán trong ứng dụng MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Thanh toán bằng MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Hoàn tất thanh toán trong ứng dụng OVO";
+"primer_form_redirect_ovo_submit_button" = "Thanh toán bằng OVO";
 "primer_form_redirect_otp_code_invalid" = "Nhập mã 6 chữ số hợp lệ";
 "primer_form_redirect_otp_code_required" = "Yêu cầu mã OTP";
 "primer_form_redirect_pending_message" = "Hoàn tất thanh toán trong ứng dụng";

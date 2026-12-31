@@ -18,6 +18,8 @@ enum FormRedirectTestData {
     enum Constants {
         static let blikPaymentMethodType = "ADYEN_BLIK"
         static let mbwayPaymentMethodType = "ADYEN_MBWAY"
+        static let ovoPaymentMethodType = "XENDIT_OVO"
+        static let validOvoNumber = "81234567890"
         static let validBlikCode = "123456"
         static let invalidBlikCode = "12345"
         static let validPhoneNumber = "912345678"

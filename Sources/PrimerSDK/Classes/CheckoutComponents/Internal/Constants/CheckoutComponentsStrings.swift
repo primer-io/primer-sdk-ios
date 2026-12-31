@@ -1251,7 +1251,7 @@ enum CheckoutComponentsStrings {
     comment: "VoiceOver hint for Klarna finalize button"
   )
 
-  // MARK: - Form Redirect Strings (BLIK, MBWay)
+  // MARK: - Form Redirect Strings (BLIK, MBWay, OVO)
 
   static let blikOtpLabel = NSLocalizedString(
     "primer_form_redirect_blik_otp_label",
@@ -1309,6 +1309,14 @@ enum CheckoutComponentsStrings {
     comment: "MBWay pending screen message"
   )
 
+  static let formRedirectOvoPendingMessage = NSLocalizedString(
+    "primer_form_redirect_ovo_pending_message",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Complete your payment in the OVO app",
+    comment: "OVO pending screen message"
+  )
+
   static let otpCodeRequired = NSLocalizedString(
     "primer_form_redirect_otp_code_required",
     tableName: tableName,
@@ -1359,6 +1367,14 @@ enum CheckoutComponentsStrings {
     comment: "VoiceOver hint for MBWay phone number field"
   )
 
+  static let a11yFormRedirectOvoPhoneHint = NSLocalizedString(
+    "accessibility_form_redirect_ovo_phone_hint",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Enter your phone number registered with OVO",
+    comment: "VoiceOver hint for OVO phone number field"
+  )
+
   static let payWithBlik = NSLocalizedString(
     "primer_form_redirect_blik_submit_button",
     tableName: tableName,
@@ -1373,6 +1389,14 @@ enum CheckoutComponentsStrings {
     bundle: .primerResources,
     value: "Pay with MB WAY",
     comment: "MBWay submit button text"
+  )
+
+  static let payWithOvo = NSLocalizedString(
+    "primer_form_redirect_ovo_submit_button",
+    tableName: tableName,
+    bundle: .primerResources,
+    value: "Pay with OVO",
+    comment: "OVO submit button text"
   )
 
   // MARK: - Accessibility Strings

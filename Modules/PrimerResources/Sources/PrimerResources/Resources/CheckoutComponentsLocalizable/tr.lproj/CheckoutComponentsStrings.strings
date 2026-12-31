@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Banka uygulamanızdaki 6 haneli kodu girin";
 "accessibility_form_redirect_otp_label" = "6 haneli BLIK kodu, zorunlu";
 "accessibility_form_redirect_phone_hint" = "MBWay'e kayıtlı telefon numaranızı girin";
+"accessibility_form_redirect_ovo_phone_hint" = "OVO'ya kayıtlı telefon numaranızı girin";
 "accessibility_form_redirect_phone_label" = "Telefon numarası, zorunlu";
 "primer_form_redirect_blik_otp_helper" = "Banka uygulamanızı açın ve bir BLIK kodu oluşturun.";
 "primer_form_redirect_blik_otp_label" = "6 haneli kod";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "BLIK ile öde";
 "primer_form_redirect_mbway_pending_message" = "Ödemenizi MB WAY uygulamasında tamamlayın";
 "primer_form_redirect_mbway_submit_button" = "MB WAY ile öde";
+"primer_form_redirect_ovo_pending_message" = "Ödemenizi OVO uygulamasında tamamlayın";
+"primer_form_redirect_ovo_submit_button" = "OVO ile öde";
 "primer_form_redirect_otp_code_invalid" = "Geçerli bir 6 haneli kod girin";
 "primer_form_redirect_otp_code_required" = "OTP kodu gereklidir";
 "primer_form_redirect_pending_message" = "Ödemenizi uygulamada tamamlayın";

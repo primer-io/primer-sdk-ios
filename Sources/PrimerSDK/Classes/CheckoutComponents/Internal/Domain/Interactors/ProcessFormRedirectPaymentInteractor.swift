@@ -12,10 +12,12 @@ import Foundation
 protocol ProcessFormRedirectPaymentInteractor {
 
   /// - Parameter onPollingStarted: Invoked when polling begins, signaling the user needs to complete payment in an external app
+  /// - Parameter onPollingCompleted: Awaited when polling ends, before the payment resumes. A throw ends the payment without the resume.
   func execute(
     paymentMethodType: String,
     sessionInfo: any OffSessionPaymentSessionInfo,
-    onPollingStarted: (() -> Void)?
+    onPollingStarted: (() -> Void)?,
+    onPollingCompleted: (@MainActor () async throws -> Void)?
   ) async throws -> PaymentResult
 
   func cancelPolling(paymentMethodType: String)
@@ -38,7 +40,8 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
   func execute(
     paymentMethodType: String,
     sessionInfo: any OffSessionPaymentSessionInfo,
-    onPollingStarted: (() -> Void)? = nil
+    onPollingStarted: (() -> Void)? = nil,
+    onPollingCompleted: (@MainActor () async throws -> Void)? = nil
   ) async throws -> PaymentResult {
     logger.debug(message: "Executing form redirect payment for \(paymentMethodType)")
 
@@ -84,6 +87,7 @@ final class ProcessFormRedirectPaymentInteractorImpl: ProcessFormRedirectPayment
         logger.debug(message: "Polling for payment completion at \(statusUrl.absoluteString)")
         let resumeToken = try await formRedirectRepository.pollForCompletion(statusUrl: statusUrl)
         logger.debug(message: "Polling completed for \(paymentMethodType)")
+        try await onPollingCompleted?()
 
         return try await formRedirectRepository.resumePayment(
           paymentId: paymentResponse.paymentId,

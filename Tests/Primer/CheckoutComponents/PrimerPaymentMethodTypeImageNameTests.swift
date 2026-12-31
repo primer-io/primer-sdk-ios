@@ -84,4 +84,11 @@ final class PrimerPaymentMethodTypeIconTests: XCTestCase {
         XCTAssertEqual(PrimerPaymentMethodType.adyenAffirm.icon, ImageName.genericCard.image)
         XCTAssertEqual(PrimerPaymentMethodType.iPay88Card.icon, ImageName.genericCard.image)
     }
+
+    func test_icon_xenditOvo_isTheBundledOvoIcon() {
+        let ovoIcon = UIImage(primerResource: "ovo-icon")
+
+        XCTAssertNotNil(ovoIcon)
+        XCTAssertEqual(PrimerPaymentMethodType.xenditOvo.icon, ovoIcon)
+    }
 }

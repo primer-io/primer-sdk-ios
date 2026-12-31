@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Įveskite 6 skaitmenų kodą iš savo banko programos";
 "accessibility_form_redirect_otp_label" = "6 skaitmenų BLIK kodas, privaloma";
 "accessibility_form_redirect_phone_hint" = "Įveskite telefono numerį, registruotą MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Įveskite telefono numerį, registruotą OVO";
 "accessibility_form_redirect_phone_label" = "Telefono numeris, privaloma";
 "primer_form_redirect_blik_otp_helper" = "Atidarykite savo banko programą ir sugeneruokite BLIK kodą.";
 "primer_form_redirect_blik_otp_label" = "6 skaitmenų kodas";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Mokėti su BLIK";
 "primer_form_redirect_mbway_pending_message" = "Užbaikite mokėjimą MB WAY programoje";
 "primer_form_redirect_mbway_submit_button" = "Mokėti su MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Užbaikite mokėjimą OVO programoje";
+"primer_form_redirect_ovo_submit_button" = "Mokėti su OVO";
 "primer_form_redirect_otp_code_invalid" = "Įveskite galiojančį 6 skaitmenų kodą";
 "primer_form_redirect_otp_code_required" = "OTP kodas yra privalomas";
 "primer_form_redirect_pending_message" = "Užbaikite mokėjimą programoje";

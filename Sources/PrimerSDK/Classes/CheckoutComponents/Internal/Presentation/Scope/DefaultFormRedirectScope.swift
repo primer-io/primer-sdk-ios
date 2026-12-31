@@ -16,6 +16,9 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     static let blikOtpLength = 6
     static let defaultDialCode = "+351"
     static let defaultCountryFlag = "🇵🇹"
+    static let ovoDialCode = "+62"
+    // The 2.53.1 OVO rule without the +62.
+    static let ovoNationalNumberPattern = #"^8\d{8,10}$"#
   }
 
   let paymentMethodType: String
@@ -54,6 +57,11 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   @Published private var internalState = PrimerFormRedirectState()
 
   private var paymentTask: Task<Void, Never>?
+  private var isResuming = false
+  private var heldResume: CheckedContinuation<Void, Never>?
+  private var isWaitHeld = false {
+    didSet { if !isWaitHeld { heldResume?.resume(); heldResume = nil } }
+  }
   private var hasStarted = false
   private var hasTrackedDetailsEntered = false
 
@@ -102,13 +110,32 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   }
 
   func cancel() {
+    // The resume cannot be stopped, so a close tapped as the pending screen goes away does nothing.
+    guard !isResuming else { return }
     logger.debug(message: "Form redirect payment cancelled")
     cancelPaymentProcessing()
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
+  /// Also ends the wait for the shopper's app, because `cancelPaymentProcessing()` stops its run and its polling.
   func checkoutDidClose() {
     cancelPaymentProcessing()
+  }
+
+  var isAwaitingExternalCompletion: Bool { internalState.status == .awaitingExternalCompletion }
+
+  /// A swipe or a closed checkout ends the wait for the shopper's app, as in the Drop-in. True when one was running.
+  func endExternalCompletionWait() -> Bool {
+    guard isAwaitingExternalCompletion else { return false }
+    cancelPaymentProcessing()
+    return true
+  }
+
+  /// A close starts with the swipe, but ends the wait only once it finished, so an approval in between waits for it:
+  /// a finished close ends the wait without the resume, and a swipe the shopper drags back lets the payment go on.
+  func holdExternalCompletionWait(_ isHeld: Bool) {
+    isWaitHeld = isHeld && isAwaitingExternalCompletion
+    logger.debug(message: "Close of the \(paymentMethodType) wait \(isHeld ? "started" : "dragged back"), held: \(isWaitHeld)")
   }
 
   // MARK: - Field Management
@@ -151,6 +178,9 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     case PrimerPaymentMethodType.adyenMBWay.rawValue:
       configureMBWayField()
 
+    case PrimerPaymentMethodType.xenditOvo.rawValue:
+      configureOvoField()
+
     default:
       logger.error(message: "Unsupported form redirect payment method type: \(paymentMethodType)")
       let errorMessage = "Unsupported payment method type: \(paymentMethodType)"
@@ -183,6 +213,15 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     internalState.pendingMessage = CheckoutComponentsStrings.formRedirectMBWayPendingMessage
   }
 
+  // OVO takes Indonesian numbers only, so the prefix does not follow the order country.
+  private func configureOvoField() {
+    let dialCode = Constants.ovoDialCode
+    internalState.fields = [.ovoPhoneField(countryCodePrefix: "\(CountryCode.id.flag) \(dialCode)", dialCode: dialCode)]
+    internalState.pendingMessage = CheckoutComponentsStrings.formRedirectOvoPendingMessage
+  }
+
+  private var isOvo: Bool { paymentMethodType == PrimerPaymentMethodType.xenditOvo.rawValue }
+
   private func filterInput(_ input: String, for fieldType: PrimerFormFieldState.FieldType) -> String {
     let numericOnly = input.filter(\.isNumber)
 
@@ -191,8 +230,15 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
       return String(numericOnly.prefix(Constants.blikOtpLength))
 
     case .phoneNumber:
-      return nationalNumber(from: input, digits: numericOnly)
+      let national = nationalNumber(from: input, digits: numericOnly)
+      return isOvo ? ovoNationalNumber(national) : national
     }
+  }
+
+  /// Indonesian mobile numbers start with 8, so a trunk 0 or a 62 typed without the plus is dropped.
+  private func ovoNationalNumber(_ digits: String) -> String {
+    guard let prefix = ["0", "62"].first(where: { digits.hasPrefix($0 + "8") }) else { return digits }
+    return String(digits.dropFirst(prefix.count))
   }
 
   /// Submit prepends the session's dialling code, so a pasted number that carries the same one drops it here.
@@ -213,12 +259,16 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
       return (false, nil)
     }
 
+    // Submit button is disabled when invalid, so error messages are not needed
+    guard !isOvo else {
+      return (value.range(of: Constants.ovoNationalNumberPattern, options: .regularExpression) != nil, nil)
+    }
+
     let inputType: PrimerInputElementType = switch fieldType {
     case .otpCode: .otp
     case .phoneNumber: .phoneNumber
     }
 
-    // Submit button is disabled when invalid, so error messages are not needed
     let result = validationService.validateField(type: inputType, value: value)
     return (result.isValid, nil)
   }
@@ -227,6 +277,10 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     logger.debug(message: "Starting form redirect payment for \(paymentMethodType)")
 
     internalState.status = .submitting
+    defer {
+      isResuming = false
+      isWaitHeld = false
+    }
 
     do {
       // The merchant gate runs before any navigation: `startProcessing()` presents the processing
@@ -249,18 +303,39 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
         paymentMethodType: paymentMethodType,
         sessionInfo: sessionInfo,
         onPollingStarted: { [self] in
-          Task { @MainActor in internalState.status = .awaitingExternalCompletion }
+          Task { @MainActor in
+            internalState.status = .awaitingExternalCompletion
+            // As in the Drop-in, a swipe ends the wait only when the merchant allows swipes.
+            if dismissalMechanism.contains(.gestures) { checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait() }
+          }
+        },
+        onPollingCompleted: { [self] in
+          while isWaitHeld, !Task.isCancelled { await withCheckedContinuation { heldResume = $0 } }
+          // A poll sent before the shopper left the wait does not resume the payment.
+          guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
+          // The resume cannot be stopped, so the wait and its swipe end before it, in the same main-actor step.
+          isResuming = true
+          // A swipe already under way still finds a payment in progress, so the inline sheet keeps the method.
+          checkoutScope?.isCompletingPayment = true
+          internalState.status = .submitting
+          checkoutScope?.checkoutNavigator.checkoutCoordinator.showExternalCompletionWait(false)
         }
       )
 
+      // Before the outcome, which navigation tracks only once the payment no longer completes.
+      if isResuming { checkoutScope?.isCompletingPayment = false }
       internalState.status = .success
       checkoutScope?.handlePaymentSuccess(result)
 
     } catch {
+      if isResuming { checkoutScope?.isCompletingPayment = false }
       let failure = PaymentFailure(unwrapping: error)
       if case .cancelled = failure.error {
         logger.debug(message: "Form redirect payment cancelled by user")
-        checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
+        // Leaving again would undo the shopper's next pick, but a close before the wait leaves the screen to this run.
+        if !Task.isCancelled || (internalState.status != .ready && checkoutScope?.processingScope === self) {
+          checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
+        }
         return
       }
 
@@ -279,7 +354,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
         locale: PrimerSettings.current.localeData.localeCode
       )
 
-    case PrimerPaymentMethodType.adyenMBWay.rawValue:
+    case PrimerPaymentMethodType.adyenMBWay.rawValue, PrimerPaymentMethodType.xenditOvo.rawValue:
       let phoneField = internalState.phoneField
       let dialCode = phoneField?.dialCode ?? ""
       let phoneNumber = phoneField?.value ?? ""
@@ -300,6 +375,9 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
   // Keeps `paymentTask` set: the run clears it when it ends, so a new submit waits for the cancelled one.
   private func cancelPaymentProcessing() {
     paymentTask?.cancel()
+    isWaitHeld = false
     processPaymentInteractor.cancelPolling(paymentMethodType: paymentMethodType)
+    // Picking the method again opens its form, not the pending screen of the payment cancelled here.
+    if internalState.status == .awaitingExternalCompletion { internalState.status = .ready }
   }
 }

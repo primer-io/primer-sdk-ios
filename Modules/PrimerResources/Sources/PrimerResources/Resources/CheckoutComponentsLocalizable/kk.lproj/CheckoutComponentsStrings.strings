@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Банк қолданбаңыздан 6 санды кодты енгізіңіз";
 "accessibility_form_redirect_otp_label" = "6 санды BLIK коды, міндетті";
 "accessibility_form_redirect_phone_hint" = "MBWay-де тіркелген телефон нөміріңізді енгізіңіз";
+"accessibility_form_redirect_ovo_phone_hint" = "OVO-да тіркелген телефон нөміріңізді енгізіңіз";
 "accessibility_form_redirect_phone_label" = "Телефон нөмірі, міндетті";
 "primer_form_redirect_blik_otp_helper" = "Банк қолданбаңызды ашып, BLIK кодын жасаңыз.";
 "primer_form_redirect_blik_otp_label" = "6 санды код";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "BLIK арқылы төлеу";
 "primer_form_redirect_mbway_pending_message" = "Төлемді MB WAY қолданбасында аяқтаңыз";
 "primer_form_redirect_mbway_submit_button" = "MB WAY арқылы төлеу";
+"primer_form_redirect_ovo_pending_message" = "Төлемді OVO қолданбасында аяқтаңыз";
+"primer_form_redirect_ovo_submit_button" = "OVO арқылы төлеу";
 "primer_form_redirect_otp_code_invalid" = "Жарамды 6 санды кодты енгізіңіз";
 "primer_form_redirect_otp_code_required" = "OTP коды міндетті";
 "primer_form_redirect_pending_message" = "Төлемді қолданбада аяқтаңыз";

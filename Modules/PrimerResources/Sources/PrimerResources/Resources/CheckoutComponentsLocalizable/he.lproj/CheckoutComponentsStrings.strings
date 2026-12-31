@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "הזן את הקוד בן 6 הספרות מאפליקציית הבנק";
 "accessibility_form_redirect_otp_label" = "קוד BLIK בן 6 ספרות, חובה";
 "accessibility_form_redirect_phone_hint" = "הזן את מספר הטלפון הרשום ב-MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "הזן את מספר הטלפון הרשום ב-OVO";
 "accessibility_form_redirect_phone_label" = "מספר טלפון, חובה";
 "primer_form_redirect_blik_otp_helper" = "פתח את אפליקציית הבנק וצור קוד BLIK.";
 "primer_form_redirect_blik_otp_label" = "קוד בן 6 ספרות";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "שלם באמצעות BLIK";
 "primer_form_redirect_mbway_pending_message" = "השלם את התשלום באפליקציית MB WAY";
 "primer_form_redirect_mbway_submit_button" = "שלם באמצעות MB WAY";
+"primer_form_redirect_ovo_pending_message" = "השלם את התשלום באפליקציית OVO";
+"primer_form_redirect_ovo_submit_button" = "שלם באמצעות OVO";
 "primer_form_redirect_otp_code_invalid" = "הזן קוד תקין בן 6 ספרות";
 "primer_form_redirect_otp_code_required" = "נדרש קוד OTP";
 "primer_form_redirect_pending_message" = "השלם את התשלום באפליקציה";

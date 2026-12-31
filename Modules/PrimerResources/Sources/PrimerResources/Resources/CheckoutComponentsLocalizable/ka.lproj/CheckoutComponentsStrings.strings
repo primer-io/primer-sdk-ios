@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "შეიყვანეთ 6-ნიშნა კოდი თქვენი საბანკო აპლიკაციიდან";
 "accessibility_form_redirect_otp_label" = "6-ნიშნა BLIK კოდი, სავალდებულო";
 "accessibility_form_redirect_phone_hint" = "შეიყვანეთ MBWay-ში რეგისტრირებული ტელეფონის ნომერი";
+"accessibility_form_redirect_ovo_phone_hint" = "შეიყვანეთ OVO-ში რეგისტრირებული ტელეფონის ნომერი";
 "accessibility_form_redirect_phone_label" = "ტელეფონის ნომერი, სავალდებულო";
 "primer_form_redirect_blik_otp_helper" = "გახსენით თქვენი საბანკო აპლიკაცია და შექმენით BLIK კოდი.";
 "primer_form_redirect_blik_otp_label" = "6-ნიშნა კოდი";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "გადაიხადეთ BLIK-ით";
 "primer_form_redirect_mbway_pending_message" = "დაასრულეთ გადახდა MB WAY აპლიკაციაში";
 "primer_form_redirect_mbway_submit_button" = "გადაიხადეთ MB WAY-ით";
+"primer_form_redirect_ovo_pending_message" = "დაასრულეთ გადახდა OVO აპლიკაციაში";
+"primer_form_redirect_ovo_submit_button" = "გადაიხადეთ OVO-თი";
 "primer_form_redirect_otp_code_invalid" = "შეიყვანეთ მოქმედი 6-ნიშნა კოდი";
 "primer_form_redirect_otp_code_required" = "OTP კოდი სავალდებულოა";
 "primer_form_redirect_pending_message" = "დაასრულეთ გადახდა აპლიკაციაში";

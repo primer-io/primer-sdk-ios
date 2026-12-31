@@ -24,7 +24,7 @@ typealias FormRedirectFormSectionComponent = (any PrimerFormRedirectScope) -> an
 
 // MARK: - Scope Protocol
 
-/// Scope protocol for form-based redirect payment methods (e.g., BLIK, MBWay).
+/// Scope protocol for form-based redirect payment methods (e.g., BLIK, MBWay, OVO).
 ///
 /// Provides state observation, field management, and UI customization for payment methods
 /// that require user input (OTP code or phone number) before completing payment
@@ -32,7 +32,7 @@ typealias FormRedirectFormSectionComponent = (any PrimerFormRedirectScope) -> an
 ///
 /// ## State Flow
 /// ```
-/// ready → submitting → awaitingExternalCompletion → success | failure
+/// ready → submitting → awaitingExternalCompletion → submitting (resume) → success | failure
 /// ```
 ///
 /// ## Usage
@@ -55,7 +55,7 @@ typealias FormRedirectFormSectionComponent = (any PrimerFormRedirectScope) -> an
 @MainActor
 protocol PrimerFormRedirectScope: PrimerPaymentMethodScope where State == PrimerFormRedirectState {
 
-  /// The payment method type identifier (e.g., "ADYEN_BLIK", "ADYEN_MBWAY").
+  /// The payment method type identifier (e.g., "ADYEN_BLIK", "ADYEN_MBWAY", "XENDIT_OVO").
   var paymentMethodType: String { get }
 
   // MARK: - Field Management

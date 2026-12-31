@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Indtast den 6-cifrede kode fra din bank-app";
 "accessibility_form_redirect_otp_label" = "6-cifret BLIK-kode, påkrævet";
 "accessibility_form_redirect_phone_hint" = "Indtast dit telefonnummer registreret hos MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Indtast dit telefonnummer registreret hos OVO";
 "accessibility_form_redirect_phone_label" = "Telefonnummer, påkrævet";
 "primer_form_redirect_blik_otp_helper" = "Åbn din bank-app og generer en BLIK-kode.";
 "primer_form_redirect_blik_otp_label" = "6-cifret kode";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Betal med BLIK";
 "primer_form_redirect_mbway_pending_message" = "Fuldfør din betaling i MB WAY-appen";
 "primer_form_redirect_mbway_submit_button" = "Betal med MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Fuldfør din betaling i OVO-appen";
+"primer_form_redirect_ovo_submit_button" = "Betal med OVO";
 "primer_form_redirect_otp_code_invalid" = "Indtast en gyldig 6-cifret kode";
 "primer_form_redirect_otp_code_required" = "OTP-kode er påkrævet";
 "primer_form_redirect_pending_message" = "Fuldfør din betaling i appen";

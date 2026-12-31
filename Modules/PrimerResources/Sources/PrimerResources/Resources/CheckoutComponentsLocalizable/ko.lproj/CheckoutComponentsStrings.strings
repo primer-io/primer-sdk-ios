@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "뱅킹 앱에서 6자리 코드를 입력하세요";
 "accessibility_form_redirect_otp_label" = "6자리 BLIK 코드, 필수";
 "accessibility_form_redirect_phone_hint" = "MBWay에 등록된 전화번호를 입력하세요";
+"accessibility_form_redirect_ovo_phone_hint" = "OVO에 등록된 전화번호를 입력하세요";
 "accessibility_form_redirect_phone_label" = "전화번호, 필수";
 "primer_form_redirect_blik_otp_helper" = "뱅킹 앱을 열고 BLIK 코드를 생성하세요.";
 "primer_form_redirect_blik_otp_label" = "6자리 코드";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "BLIK으로 결제";
 "primer_form_redirect_mbway_pending_message" = "MB WAY 앱에서 결제를 완료하세요";
 "primer_form_redirect_mbway_submit_button" = "MB WAY로 결제";
+"primer_form_redirect_ovo_pending_message" = "OVO 앱에서 결제를 완료하세요";
+"primer_form_redirect_ovo_submit_button" = "OVO로 결제";
 "primer_form_redirect_otp_code_invalid" = "유효한 6자리 코드를 입력하세요";
 "primer_form_redirect_otp_code_required" = "OTP 코드가 필요합니다";
 "primer_form_redirect_pending_message" = "앱에서 결제를 완료하세요";

@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "请输入银行应用中的6位验证码";
 "accessibility_form_redirect_otp_label" = "6位BLIK验证码，必填";
 "accessibility_form_redirect_phone_hint" = "请输入在MBWay注册的电话号码";
+"accessibility_form_redirect_ovo_phone_hint" = "请输入在OVO注册的电话号码";
 "accessibility_form_redirect_phone_label" = "电话号码，必填";
 "primer_form_redirect_blik_otp_helper" = "打开银行应用并生成BLIK验证码。";
 "primer_form_redirect_blik_otp_label" = "6位验证码";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "使用BLIK支付";
 "primer_form_redirect_mbway_pending_message" = "在MB WAY应用中完成付款";
 "primer_form_redirect_mbway_submit_button" = "使用MB WAY支付";
+"primer_form_redirect_ovo_pending_message" = "在OVO应用中完成付款";
+"primer_form_redirect_ovo_submit_button" = "使用OVO支付";
 "primer_form_redirect_otp_code_invalid" = "请输入有效的6位验证码";
 "primer_form_redirect_otp_code_required" = "需要OTP验证码";
 "primer_form_redirect_pending_message" = "在应用中完成付款";

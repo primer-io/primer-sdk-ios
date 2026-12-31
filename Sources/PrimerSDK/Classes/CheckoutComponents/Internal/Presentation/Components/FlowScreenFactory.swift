@@ -103,8 +103,13 @@ struct FlowScreenFactory: LogReporter {
     )
   }
 
+  @ViewBuilder
   private func makeProcessingView() -> some View {
-    ProcessingScreen()
+    if let formRedirect = scope.processingScope as? DefaultFormRedirectScope {
+      FormRedirectPaymentMethodHelper.createProcessingView(scope: formRedirect)
+    } else {
+      ProcessingScreen()
+    }
   }
 
   @ViewBuilder

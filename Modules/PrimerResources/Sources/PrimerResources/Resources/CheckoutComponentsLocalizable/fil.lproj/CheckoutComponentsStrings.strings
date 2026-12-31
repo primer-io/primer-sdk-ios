@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Ilagay ang 6-digit na code mula sa iyong banking app";
 "accessibility_form_redirect_otp_label" = "6-digit na BLIK code, kinakailangan";
 "accessibility_form_redirect_phone_hint" = "Ilagay ang iyong numero ng telepono na nakarehistro sa MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Ilagay ang iyong numero ng telepono na nakarehistro sa OVO";
 "accessibility_form_redirect_phone_label" = "Numero ng telepono, kinakailangan";
 "primer_form_redirect_blik_otp_helper" = "Buksan ang iyong banking app at gumawa ng BLIK code.";
 "primer_form_redirect_blik_otp_label" = "6-digit na code";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Magbayad gamit ang BLIK";
 "primer_form_redirect_mbway_pending_message" = "Kumpletuhin ang iyong pagbabayad sa MB WAY app";
 "primer_form_redirect_mbway_submit_button" = "Magbayad gamit ang MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Kumpletuhin ang iyong pagbabayad sa OVO app";
+"primer_form_redirect_ovo_submit_button" = "Magbayad gamit ang OVO";
 "primer_form_redirect_otp_code_invalid" = "Maglagay ng wastong 6-digit na code";
 "primer_form_redirect_otp_code_required" = "Kinakailangan ang OTP code";
 "primer_form_redirect_pending_message" = "Kumpletuhin ang iyong pagbabayad sa app";

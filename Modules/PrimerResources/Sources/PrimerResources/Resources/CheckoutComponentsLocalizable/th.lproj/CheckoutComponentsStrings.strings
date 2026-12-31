@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "กรอกรหัส 6 หลักจากแอปธนาคาร";
 "accessibility_form_redirect_otp_label" = "รหัส BLIK 6 หลัก, จำเป็น";
 "accessibility_form_redirect_phone_hint" = "กรอกหมายเลขโทรศัพท์ที่ลงทะเบียนกับ MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "กรอกหมายเลขโทรศัพท์ที่ลงทะเบียนกับ OVO";
 "accessibility_form_redirect_phone_label" = "หมายเลขโทรศัพท์, จำเป็น";
 "primer_form_redirect_blik_otp_helper" = "เปิดแอปธนาคารและสร้างรหัส BLIK";
 "primer_form_redirect_blik_otp_label" = "รหัส 6 หลัก";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "ชำระเงินด้วย BLIK";
 "primer_form_redirect_mbway_pending_message" = "ดำเนินการชำระเงินในแอป MB WAY";
 "primer_form_redirect_mbway_submit_button" = "ชำระเงินด้วย MB WAY";
+"primer_form_redirect_ovo_pending_message" = "ดำเนินการชำระเงินในแอป OVO";
+"primer_form_redirect_ovo_submit_button" = "ชำระเงินด้วย OVO";
 "primer_form_redirect_otp_code_invalid" = "กรอกรหัส 6 หลักที่ถูกต้อง";
 "primer_form_redirect_otp_code_required" = "ต้องใช้รหัส OTP";
 "primer_form_redirect_pending_message" = "ดำเนินการชำระเงินในแอป";

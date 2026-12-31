@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Unesite 6-cifreni kod iz vaše bankarske aplikacije";
 "accessibility_form_redirect_otp_label" = "6-cifreni BLIK kod, obavezno";
 "accessibility_form_redirect_phone_hint" = "Unesite broj telefona registrovan u MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Unesite broj telefona registrovan u OVO";
 "accessibility_form_redirect_phone_label" = "Broj telefona, obavezno";
 "primer_form_redirect_blik_otp_helper" = "Otvorite svoju bankarsku aplikaciju i generišite BLIK kod.";
 "primer_form_redirect_blik_otp_label" = "6-cifreni kod";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Platite putem BLIK";
 "primer_form_redirect_mbway_pending_message" = "Završite plaćanje u MB WAY aplikaciji";
 "primer_form_redirect_mbway_submit_button" = "Platite putem MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Završite plaćanje u OVO aplikaciji";
+"primer_form_redirect_ovo_submit_button" = "Platite putem OVO";
 "primer_form_redirect_otp_code_invalid" = "Unesite važeći 6-cifreni kod";
 "primer_form_redirect_otp_code_required" = "OTP kod je obavezan";
 "primer_form_redirect_pending_message" = "Završite plaćanje u aplikaciji";

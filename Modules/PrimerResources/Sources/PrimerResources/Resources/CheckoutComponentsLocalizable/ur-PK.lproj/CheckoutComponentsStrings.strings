@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "اپنی بینکنگ ایپ سے 6 ہندسوں کا کوڈ درج کریں";
 "accessibility_form_redirect_otp_label" = "6 ہندسوں کا BLIK کوڈ، ضروری";
 "accessibility_form_redirect_phone_hint" = "MBWay میں رجسٹرڈ فون نمبر درج کریں";
+"accessibility_form_redirect_ovo_phone_hint" = "OVO میں رجسٹرڈ فون نمبر درج کریں";
 "accessibility_form_redirect_phone_label" = "فون نمبر، ضروری";
 "primer_form_redirect_blik_otp_helper" = "اپنی بینکنگ ایپ کھولیں اور BLIK کوڈ بنائیں۔";
 "primer_form_redirect_blik_otp_label" = "6 ہندسوں کا کوڈ";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "BLIK سے ادائیگی کریں";
 "primer_form_redirect_mbway_pending_message" = "MB WAY ایپ میں ادائیگی مکمل کریں";
 "primer_form_redirect_mbway_submit_button" = "MB WAY سے ادائیگی کریں";
+"primer_form_redirect_ovo_pending_message" = "OVO ایپ میں ادائیگی مکمل کریں";
+"primer_form_redirect_ovo_submit_button" = "OVO سے ادائیگی کریں";
 "primer_form_redirect_otp_code_invalid" = "ایک درست 6 ہندسوں کا کوڈ درج کریں";
 "primer_form_redirect_otp_code_required" = "OTP کوڈ ضروری ہے";
 "primer_form_redirect_pending_message" = "ایپ میں ادائیگی مکمل کریں";

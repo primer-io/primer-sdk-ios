@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Masukkan kode 6 digit dari aplikasi bank Anda";
 "accessibility_form_redirect_otp_label" = "Kode BLIK 6 digit, wajib";
 "accessibility_form_redirect_phone_hint" = "Masukkan nomor telepon yang terdaftar di MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Masukkan nomor telepon yang terdaftar di OVO";
 "accessibility_form_redirect_phone_label" = "Nomor telepon, wajib";
 "primer_form_redirect_blik_otp_helper" = "Buka aplikasi bank Anda dan buat kode BLIK.";
 "primer_form_redirect_blik_otp_label" = "Kode 6 digit";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Bayar dengan BLIK";
 "primer_form_redirect_mbway_pending_message" = "Selesaikan pembayaran di aplikasi MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Bayar dengan MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Selesaikan pembayaran di aplikasi OVO";
+"primer_form_redirect_ovo_submit_button" = "Bayar dengan OVO";
 "primer_form_redirect_otp_code_invalid" = "Masukkan kode 6 digit yang valid";
 "primer_form_redirect_otp_code_required" = "Kode OTP diperlukan";
 "primer_form_redirect_pending_message" = "Selesaikan pembayaran di aplikasi";

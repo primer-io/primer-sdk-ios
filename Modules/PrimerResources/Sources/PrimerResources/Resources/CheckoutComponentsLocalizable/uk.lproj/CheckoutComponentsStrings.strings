@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Введіть 6-значний код з вашого банківського додатку";
 "accessibility_form_redirect_otp_label" = "6-значний код BLIK, обовʼязково";
 "accessibility_form_redirect_phone_hint" = "Введіть номер телефону, зареєстрований у MBWay";
+"accessibility_form_redirect_ovo_phone_hint" = "Введіть номер телефону, зареєстрований в OVO";
 "accessibility_form_redirect_phone_label" = "Номер телефону, обовʼязково";
 "primer_form_redirect_blik_otp_helper" = "Відкрийте свій банківський додаток і згенеруйте код BLIK.";
 "primer_form_redirect_blik_otp_label" = "6-значний код";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "Оплатити через BLIK";
 "primer_form_redirect_mbway_pending_message" = "Завершіть оплату в додатку MB WAY";
 "primer_form_redirect_mbway_submit_button" = "Оплатити через MB WAY";
+"primer_form_redirect_ovo_pending_message" = "Завершіть оплату в додатку OVO";
+"primer_form_redirect_ovo_submit_button" = "Оплатити через OVO";
 "primer_form_redirect_otp_code_invalid" = "Введіть дійсний 6-значний код";
 "primer_form_redirect_otp_code_required" = "Код OTP є обовʼязковим";
 "primer_form_redirect_pending_message" = "Завершіть оплату в додатку";

@@ -193,7 +193,7 @@ Pre-built slot bodies and per-field building blocks for recomposition.
   public static func presentCheckout(clientToken: String, from: UIViewController, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil, onBeforePaymentCreate: BeforePaymentCreateHandler? = nil)
   public static func presentCheckout(clientToken: String, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil, onBeforePaymentCreate: BeforePaymentCreateHandler? = nil)
 
-  // Dismiss
+  // Dismiss. `animated` has no effect: the dismissal is always animated.
   public static func dismiss(animated: Bool = true, completion: (() -> Void)? = nil)
 }
 ```

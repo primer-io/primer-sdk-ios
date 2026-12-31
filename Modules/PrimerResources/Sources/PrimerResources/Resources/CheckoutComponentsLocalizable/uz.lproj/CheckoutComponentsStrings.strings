@@ -247,6 +247,7 @@
 "accessibility_form_redirect_otp_hint" = "Bank ilovangizdan 6 raqamli kodni kiriting";
 "accessibility_form_redirect_otp_label" = "6 raqamli BLIK kodi, majburiy";
 "accessibility_form_redirect_phone_hint" = "MBWay-da roʻyxatdan oʻtgan telefon raqamingizni kiriting";
+"accessibility_form_redirect_ovo_phone_hint" = "OVO-da roʻyxatdan oʻtgan telefon raqamingizni kiriting";
 "accessibility_form_redirect_phone_label" = "Telefon raqami, majburiy";
 "primer_form_redirect_blik_otp_helper" = "Bank ilovangizni oching va BLIK kodini yarating.";
 "primer_form_redirect_blik_otp_label" = "6 raqamli kod";
@@ -255,6 +256,8 @@
 "primer_form_redirect_blik_submit_button" = "BLIK bilan toʻlov";
 "primer_form_redirect_mbway_pending_message" = "Toʻlovni MB WAY ilovasida yakunlang";
 "primer_form_redirect_mbway_submit_button" = "MB WAY bilan toʻlov";
+"primer_form_redirect_ovo_pending_message" = "Toʻlovni OVO ilovasida yakunlang";
+"primer_form_redirect_ovo_submit_button" = "OVO bilan toʻlov";
 "primer_form_redirect_otp_code_invalid" = "Yaroqli 6 raqamli kodni kiriting";
 "primer_form_redirect_otp_code_required" = "OTP kodi majburiy";
 "primer_form_redirect_pending_message" = "Toʻlovni ilovada yakunlang";

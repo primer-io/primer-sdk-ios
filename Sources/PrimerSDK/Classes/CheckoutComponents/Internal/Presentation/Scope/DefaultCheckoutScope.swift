@@ -630,7 +630,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Stops what the running payment method left open, and leaves the checkout state as it is.
   func checkoutDidClose() {
+    // The wait this stops stays on `.processing`, which would hide the end of a backend-driven payment that still runs.
+    let leavesWait = isPayingElsewhere && outlivesClose
     currentPaymentMethodScope?.checkoutDidClose()
+    if leavesWait { updateNavigationState(.paymentMethodSelection) }
     // A backend-driven flow blocks no other method, so one can run behind the current method.
     guard #available(iOS 16.0, *) else { return }
     paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.checkoutDidClose() }
@@ -690,8 +693,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// A payment a close does not stop, so its outcome is still reported: one in progress, or a backend-driven one from its
   /// pay request on. The backend-driven one is not in progress, so it blocks no new payment.
+  /// A wait for the shopper's app is not one: the close stops it.
   var outlivesClose: Bool {
-    guard !isPaymentInProgress else { return true }
+    guard !isPaymentInProgress || isPayingElsewhere else { return true }
     guard #available(iOS 16.0, *) else { return false }
     return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
   }
@@ -888,6 +892,24 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func startProcessing(payingWith scope: (any PrimerPaymentMethodScope)?) {
     lastPaymentAttempt = scope.map(PaymentAttempt.resubmit) ?? .vaulted
     updateNavigationState(.processing)
+  }
+
+  var processingScope: (any PrimerPaymentMethodScope)? {
+    if case let .resubmit(scope) = lastPaymentAttempt { scope } else { nil }
+  }
+
+  func endExternalCompletionWait() -> Bool {
+    (processingScope as? DefaultFormRedirectScope)?.endExternalCompletionWait() ?? false
+  }
+
+  /// The shopper pays in another app (BLIK, MB WAY, OVO or a QR code), which a closed checkout stops and reports as `.dismissed`.
+  var isPayingElsewhere: Bool {
+    (processingScope as? DefaultFormRedirectScope)?.isAwaitingExternalCompletion == true
+      || (currentPaymentMethodScope as? DefaultQRCodeScope)?.isPaymentRunning == true
+  }
+
+  func holdExternalCompletionWait(_ isHeld: Bool) {
+    (processingScope as? DefaultFormRedirectScope)?.holdExternalCompletionWait(isHeld)
   }
 
   var canRetryPayment: Bool { lastPaymentAttempt != nil }
