@@ -14,6 +14,13 @@ struct ExpiryDateInput {
 }
 
 final class ExpiryDateRule: ValidationRule {
+  private let calendar: Calendar
+
+  init(deviceCalendar: Calendar = .current) {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = deviceCalendar.timeZone
+    self.calendar = calendar
+  }
 
   func validate(_ input: ExpiryDateInput) -> ValidationResult {
     let month = input.month.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,8 +42,8 @@ final class ExpiryDateRule: ValidationRule {
     }
 
     let now = Date()
-    let currentYear = Calendar.current.component(.year, from: now) % 100
-    let currentMonth = Calendar.current.component(.month, from: now)
+    let currentYear = calendar.component(.year, from: now) % 100
+    let currentMonth = calendar.component(.month, from: now)
 
     // Normalize 4-digit year input to 2-digit
     let normalizedYear = yearInt > 99 ? yearInt % 100 : yearInt
