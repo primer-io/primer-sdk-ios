@@ -454,6 +454,80 @@ final class ApplePayRequestBuilderTests: XCTestCase {
         XCTAssertEqual(request.shippingMethods?.first?.label, "Free Shipping")
     }
 
+    // MARK: - Merchant Tokens
+
+    @available(iOS 16.4, *)
+    func test_build_withRecurringOptions_carriesTheMerchantTokenRequests() throws {
+        // Given
+        let order = ClientSession.Order(
+            id: "order_id",
+            merchantAmount: 1234,
+            totalOrderAmount: 1234,
+            totalTaxAmount: nil,
+            countryCode: .gb,
+            currencyCode: Currency(code: "GBP", decimalDigits: 2),
+            fees: nil,
+            lineItems: nil,
+            shippingMethod: nil
+        )
+        setupConfiguration(
+            withOrder: order,
+            paymentMethod: ApplePayTestData.applePayPaymentMethod(
+                recurring: ApplePayRecurringPaymentRequest(description: "Plan", amount: 1000),
+                deferred: ApplePayDeferredPaymentRequest(description: "Later", amount: 1000),
+                automaticReload: ApplePayAutomaticReloadRequest(description: "Top up", amount: 1000)
+            )
+        )
+
+        // When
+        let request = try ApplePayRequestBuilder.build()
+
+        // Then
+        XCTAssertEqual(request.recurringPaymentRequest?.managementUrl, "https://example.com")
+        XCTAssertEqual(request.deferredPaymentRequest?.paymentDescription, "Later")
+        XCTAssertEqual(request.automaticReloadRequest?.paymentDescription, "Top up")
+        XCTAssertEqual(request.amount, 1234)
+    }
+
+    @available(iOS 16.4, *)
+    func test_build_withRecurringOptions_putsTheBillingOnTheSheetRequest() throws {
+        // Given
+        setupConfiguration(
+            withOrder: ApplePayTestData.defaultOrder,
+            paymentMethod: ApplePayTestData.applePayPaymentMethod(
+                recurring: ApplePayRecurringPaymentRequest(description: "Plan", amount: 1000)
+            )
+        )
+
+        // When
+        let request = try ApplePayPresentationManager().createRequest(for: ApplePayRequestBuilder.build())
+
+        // Then
+        XCTAssertEqual(request.recurringPaymentRequest?.paymentDescription, "Plan")
+        XCTAssertEqual(request.recurringPaymentRequest?.regularBilling.label, "Test Billing")
+        XCTAssertEqual(request.recurringPaymentRequest?.managementURL.absoluteString, "https://example.com")
+    }
+
+    /// The backend only warns about a request it cannot describe, so the attempt fails before the sheet opens.
+    @available(iOS 16.4, *)
+    func test_build_recurringOptionsWithoutADescription_failBeforeTheSheetOpens() throws {
+        // Given
+        setupConfiguration(
+            withOrder: ApplePayTestData.defaultOrder,
+            paymentMethod: ApplePayTestData.applePayPaymentMethod(
+                recurring: ApplePayRecurringPaymentRequest(description: nil, amount: 1000)
+            )
+        )
+
+        // When / Then
+        XCTAssertThrowsError(try ApplePayPresentationManager().createRequest(for: ApplePayRequestBuilder.build())) {
+            guard case let .invalidValue(key, _, _, _) = $0 as? PrimerError else {
+                return XCTFail("Expected invalidValue, got \($0)")
+            }
+            XCTAssertEqual(key, "recurringPaymentRequest.paymentDescription or paymentMethod.descriptor")
+        }
+    }
+
     // MARK: - Currency Edge Cases
 
     func test_build_withDifferentCurrencies_handlesCorrectly() throws {
@@ -493,11 +567,11 @@ final class ApplePayRequestBuilderTests: XCTestCase {
         setupConfiguration(withOrder: ApplePayTestData.defaultOrder)
     }
 
-    private func setupConfiguration(withOrder order: ClientSession.Order) {
-        SDKSessionHelper.setUp(
-            withPaymentMethods: [ApplePayTestData.applePayPaymentMethod],
-            order: order
-        )
+    private func setupConfiguration(
+        withOrder order: ClientSession.Order,
+        paymentMethod: PrimerPaymentMethod = ApplePayTestData.applePayPaymentMethod
+    ) {
+        SDKSessionHelper.setUp(withPaymentMethods: [paymentMethod], order: order)
         ApplePayTestData.registerApplePaySettings()
     }
 

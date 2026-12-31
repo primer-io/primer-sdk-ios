@@ -34,6 +34,8 @@ final class ApplePayAuthorizationCoordinatorTests: XCTestCase {
         coordinator = nil
         mockPresentationManager = nil
         mockRequest = nil
+        SDKSessionHelper.tearDown()
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
         super.tearDown()
     }
 
@@ -220,7 +222,96 @@ final class ApplePayAuthorizationCoordinatorTests: XCTestCase {
         XCTAssertNil(address.countryCode)
     }
 
+    // MARK: - Merchant Tokens
+
+    @available(iOS 16.4, *)
+    func test_didSelectShippingContact_attachesTheRecurringRequest() async {
+        setUpRecurringSession()
+        let standard = PrimerShippingOption(id: "standard", name: "Standard", description: "3-5 days", amount: 500)
+        let sessions: KeyValuePairs<String, ApplePayShippingSession?> = [
+            "no session": nil,
+            "legacy": makeSession(mode: .legacy),
+            "callbacks": makeSession(mode: .callbacks, options: [standard]),
+            "unserviceable": makeSession(mode: .callbacks),
+            "failed handler": makeSession(mode: .callbacks, addressChangeError: TestError.unknown),
+            "address only": makeSession(mode: .addressOnly)
+        ]
+
+        for (name, session) in sessions {
+            let update = await ApplePayAuthorizationCoordinator(shippingSession: session).paymentAuthorizationController(
+                PKPaymentAuthorizationController(),
+                didSelectShippingContact: contact(countryCode: "GB")
+            )
+
+            XCTAssertEqual(update.recurringPaymentRequest?.paymentDescription, "Plan", name)
+            XCTAssertEqual(update.errors.isEmpty, !["unserviceable", "failed handler"].contains(name), name)
+        }
+    }
+
+    @available(iOS 16.4, *)
+    func test_didSelectShippingMethod_attachesTheRecurringRequest() async throws {
+        setUpRecurringSession()
+        let updates: KeyValuePairs<String, PKPaymentRequestShippingMethodUpdate> = [
+            "no session": await select("standard", on: ApplePayAuthorizationCoordinator()),
+            "legacy": await select("standard", on: ApplePayAuthorizationCoordinator(shippingSession: makeSession(mode: .legacy))),
+            "address only": await select("standard", on: ApplePayAuthorizationCoordinator(shippingSession: makeSession(mode: .addressOnly))),
+            "verified commit": await select("standard", on: try await coordinatorAfterAddressChange()),
+            "failed commit": await select("express", on: try await coordinatorAfterAddressChange())
+        ]
+
+        for (name, update) in updates {
+            XCTAssertEqual(update.recurringPaymentRequest?.paymentDescription, "Plan", name)
+            XCTAssertEqual(update.status, .success, name)
+        }
+    }
+
+    /// Callbacks modes refresh the session after the merchant's PATCH, so the billing must not be the opening one.
+    @available(iOS 16.4, *)
+    func test_shippingUpdate_readsTheRequestsTheSessionHoldsNow() async throws {
+        setUpRecurringSession()
+        let coordinator = ApplePayAuthorizationCoordinator(shippingSession: makeSession(mode: .legacy))
+        try await present(coordinator, with: ApplePayRequestBuilder.build())
+        setUpRecurringSession(description: "Annual plan")
+
+        let update = await coordinator.paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingContact: contact(countryCode: "GB")
+        )
+
+        XCTAssertEqual(update.recurringPaymentRequest?.paymentDescription, "Annual plan")
+    }
+
+    /// The reload request maps before the deferred one fails, and neither may reach the sheet.
+    @available(iOS 16.4, *)
+    func test_shippingUpdate_whenARequestCannotBeMapped_carriesNone() async {
+        SDKSessionHelper.setUp(
+            withPaymentMethods: [ApplePayTestData.applePayPaymentMethod(
+                recurring: nil,
+                deferred: ApplePayDeferredPaymentRequest(description: nil, amount: 1000),
+                automaticReload: ApplePayAutomaticReloadRequest(description: "Top up", amount: 1000)
+            )],
+            order: ApplePayTestData.defaultOrder
+        )
+
+        let update = await select("standard", on: ApplePayAuthorizationCoordinator())
+
+        XCTAssertNil(update.automaticReloadPaymentRequest)
+        XCTAssertNil(update.deferredPaymentRequest)
+        XCTAssertEqual(update.status, .success)
+    }
+
     // MARK: - Helper
+
+    @available(iOS 16.4, *)
+    private func setUpRecurringSession(description: String = "Plan") {
+        SDKSessionHelper.setUp(
+            withPaymentMethods: [ApplePayTestData.applePayPaymentMethod(
+                recurring: ApplePayRecurringPaymentRequest(description: description, amount: 1000)
+            )],
+            order: ApplePayTestData.defaultOrder
+        )
+        ApplePayTestData.registerApplePaySettings()
+    }
 
     /// Drives the coordinator to the point where it has recorded the request, without waiting for the
     /// authorization it never receives here.
@@ -249,6 +340,16 @@ final class ApplePayAuthorizationCoordinatorTests: XCTestCase {
         return coordinator
     }
 
+    private func select(
+        _ optionId: String,
+        on coordinator: ApplePayAuthorizationCoordinator
+    ) async -> PKPaymentRequestShippingMethodUpdate {
+        await coordinator.paymentAuthorizationController(
+            PKPaymentAuthorizationController(),
+            didSelectShippingMethod: shippingMethod(optionId)
+        )
+    }
+
     private func shippingMethod(_ identifier: String) -> PKShippingMethod {
         let method = PKShippingMethod(label: identifier, amount: 1)
         method.identifier = identifier
@@ -257,14 +358,18 @@ final class ApplePayAuthorizationCoordinatorTests: XCTestCase {
 
     private func makeSession(
         mode: ApplePayShippingSession.Mode,
-        options: [PrimerShippingOption] = []
+        options: [PrimerShippingOption] = [],
+        addressChangeError: Error? = nil
     ) -> ApplePayShippingSession {
         // The merchant's backend is stubbed as already holding the default option, so the eager commit
         // that follows an address change verifies and the delegate takes its success path.
         let committed = options.first
         return ApplePayShippingSession(
             mode: mode,
-            addressChangeProvider: { { _ in options } },
+            addressChangeProvider: { { _ in
+                if let addressChangeError { throw addressChangeError }
+                return options
+            } },
             optionChangeProvider: { { _ in } },
             refreshConfiguration: {},
             currentShipping: {

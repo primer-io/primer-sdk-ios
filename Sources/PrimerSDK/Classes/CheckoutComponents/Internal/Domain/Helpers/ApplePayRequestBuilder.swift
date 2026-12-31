@@ -34,12 +34,20 @@ struct ApplePayRequestBuilder {
       throw PrimerError.invalidValue(key: "clientSession")
     }
 
+    let options = getApplePayOptions()
+
     return ApplePayRequest(
+      amount: AppState.current.amount,
+      paymentDescriptor: clientSession.paymentMethod?.descriptor,
       currency: currency,
       merchantIdentifier: merchantIdentifier,
       countryCode: countryCode,
       items: try createOrderItems(from: clientSession, selectedShippingItem: getShippingMethods(mode: mode).selectedItem),
       shippingMethods: mode == .legacy ? legacyShippingMethods() : nil,
+      // Sent on open too, unlike ApplePayTokenizationViewModel, so a sheet without shipping still asks for a merchant token.
+      recurringPaymentRequest: options?.recurringPaymentRequest,
+      deferredPaymentRequest: options?.deferredPaymentRequest,
+      automaticReloadRequest: options?.automaticReloadRequest,
       // The handlers need an address, so the merchant does not have to ask for one in the settings too.
       requiredShippingContactFields: mode == .legacy ? [] : [.postalAddress]
     )
@@ -80,6 +88,12 @@ struct ApplePayRequestBuilder {
       method.identifier = option.id
       return method
     }
+  }
+
+  static func getApplePayOptions() -> ApplePayOptions? {
+    PrimerAPIConfiguration.current?.paymentMethods?
+      .first(where: { $0.internalPaymentMethodType == .applePay })?
+      .options as? ApplePayOptions
   }
 
   private static func createOrderItems(
@@ -198,11 +212,5 @@ struct ApplePayRequestBuilder {
       ) }
 
     return ShippingMethodsInfo(methods: pkShippingMethods, selectedItem: selectedItem)
-  }
-
-  private static func getApplePayOptions() -> ApplePayOptions? {
-    PrimerAPIConfiguration.current?.paymentMethods?
-      .first(where: { $0.internalPaymentMethodType == .applePay })?
-      .options as? ApplePayOptions
   }
 }

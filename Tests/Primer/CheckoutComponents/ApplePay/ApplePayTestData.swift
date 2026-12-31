@@ -26,6 +26,15 @@ enum ApplePayTestData {
     // MARK: - Payment Method Configuration
 
     static var applePayPaymentMethod: PrimerPaymentMethod {
+        applePayPaymentMethod(recurring: nil)
+    }
+
+    /// The merchant-token requests arrive in the APPLE_PAY options when the session vaults on success.
+    static func applePayPaymentMethod(
+        recurring: ApplePayRecurringPaymentRequest?,
+        deferred: ApplePayDeferredPaymentRequest? = nil,
+        automaticReload: ApplePayAutomaticReloadRequest? = nil
+    ) -> PrimerPaymentMethod {
         PrimerPaymentMethod(
             id: Constants.configId,
             implementationType: .nativeSdk,
@@ -35,9 +44,9 @@ enum ApplePayTestData {
             surcharge: nil,
             options: ApplePayOptions(
                 merchantName: Constants.merchantName,
-                recurringPaymentRequest: nil,
-                deferredPaymentRequest: nil,
-                automaticReloadRequest: nil
+                recurringPaymentRequest: recurring,
+                deferredPaymentRequest: deferred,
+                automaticReloadRequest: automaticReload
             ),
             displayMetadata: nil
         )

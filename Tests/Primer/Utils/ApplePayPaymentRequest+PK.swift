@@ -44,6 +44,18 @@ final class ApplePayPaymentRequest: XCTestCase {
         let request = ApplePayDeferredPaymentRequest(description: nil, amount: 123)
         assert(.deferredPaymentMissingDescription, against: request.toPK)
     }
+
+    /// The session holds 1000, so only the argument can produce 25.
+    func testToPKDeferredPaymentRequest_withoutABillingAmount_usesTheOrderAmountArgument() throws {
+        SDKSessionHelper.setUp(order: ApplePayTestData.defaultOrder)
+        defer { SDKSessionHelper.tearDown() }
+        let request = ApplePayDeferredPaymentRequest(description: "Pay later", amount: nil)
+        let currency = Currency(code: "GBP", decimalDigits: 2)
+        let toPK = { try request.toPKDeferredPaymentRequest(orderAmount: $0, currency: currency, descriptor: nil) }
+
+        XCTAssertEqual(try toPK(2500).deferredBilling.amount.decimalValue, 25)
+        assert(.deferredBillingAmount) { try toPK(nil) }
+    }
     
     func testToPKAutomaticReloadPaymentRequest_validInput() throws {
         let request = ApplePayAutomaticReloadRequest(description: "Deferred payment", amount: 123)
