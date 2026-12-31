@@ -154,6 +154,46 @@ final class DefaultQRCodeScopeTests: XCTestCase {
         }
     }
 
+    func test_start_pollingFailsAfterPaymentCreated_reportsCreatedPayment() async throws {
+        let created = TestData.createdPayment()
+        var paymentData = QRCodeTestData.defaultPaymentData
+        paymentData.checkoutData = created
+        mockInteractor.startPaymentResult = .success(paymentData)
+        mockInteractor.pollAndCompleteResult = .failure(
+            PrimerError.failedToResumePayment(paymentMethodType: QRCodeTestData.Constants.paymentMethodType, description: "timeout")
+        )
+        let checkoutScope = makeCheckoutScope()
+        let sut = createScope(checkoutScope: checkoutScope)
+
+        sut.start()
+
+        let received = try await checkoutDataOfFailure("failed-to-resume-payment", on: checkoutScope)
+        XCTAssertTrue(received === created)
+    }
+
+    func test_start_pollingCancelledAfterPaymentCreated_doesNotTransitionToFailure() async throws {
+        var paymentData = QRCodeTestData.defaultPaymentData
+        paymentData.checkoutData = TestData.createdPayment()
+        mockInteractor.startPaymentResult = .success(paymentData)
+        mockInteractor.pollAndCompleteResult = .failure(
+            PrimerError.cancelled(paymentMethodType: QRCodeTestData.Constants.paymentMethodType)
+        )
+        let sut = createScope()
+
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .displaying })
+
+        do {
+            _ = try await awaitValue(sut.state, matching: {
+                if case .failure = $0.status { return true }
+                return false
+            }, timeout: 0.5)
+            XCTFail("Cancellation should not transition to failure")
+        } catch {
+            XCTAssertEqual(mockInteractor.pollAndCompleteCallCount, 1)
+        }
+    }
+
     // MARK: - Cancellation
 
     func test_cancel_cancelsPollingOnInteractor() {
@@ -226,22 +266,24 @@ final class DefaultQRCodeScopeTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// The QR code scope holds `checkoutScope` weakly, so pass one the test keeps to observe the checkout.
+    /// The QR scope holds its checkout scope weakly; a test that reads it keeps its own reference.
     private func createScope(
         presentationContext: PresentationContext = .fromPaymentSelection,
         checkoutScope: DefaultCheckoutScope? = nil
     ) -> DefaultQRCodeScope {
-        let checkoutScope = checkoutScope ?? DefaultCheckoutScope(
-            clientToken: QRCodeTestData.Constants.mockToken,
-            settings: PrimerSettings(),
-            navigator: CheckoutNavigator()
-        )
-
-        return DefaultQRCodeScope(
-            checkoutScope: checkoutScope,
+        DefaultQRCodeScope(
+            checkoutScope: checkoutScope ?? makeCheckoutScope(),
             presentationContext: presentationContext,
             interactor: mockInteractor,
             paymentMethodType: "XENDIT_OVO"
+        )
+    }
+
+    private func makeCheckoutScope() -> DefaultCheckoutScope {
+        DefaultCheckoutScope(
+            clientToken: QRCodeTestData.Constants.mockToken,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator()
         )
     }
 }

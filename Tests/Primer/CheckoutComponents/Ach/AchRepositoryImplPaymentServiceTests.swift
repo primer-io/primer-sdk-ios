@@ -278,6 +278,36 @@ final class AchRepositoryImplPaymentServiceTests: XCTestCase {
         XCTAssertNil(result.amount)
     }
 
+    // MARK: - startPaymentAndGetStripeData — Failure After Creation
+
+    func test_startPaymentAndGetStripeData_failureAfterCreation_carriesTheCreatedPayment() async {
+        // Given - the required action token has no Stripe client secret, so the step after creation fails
+        sut = makeSUT()
+        mockTokenizationService.onTokenize = { _ in .success(AchTestData.mockTokenData) }
+        mockApiConfigurationModule.mockedNetworkDelay = 0
+        var createPaymentCalls = 0
+        let paymentResponse = makePaymentResponse(
+            requiredAction: .init(clientToken: MockAppState.mockClientToken, name: .checkout, description: nil),
+            status: .pending
+        )
+        mockPaymentService.onCreatePayment = { _ in
+            createPaymentCalls += 1
+            return paymentResponse
+        }
+
+        // When/Then
+        do {
+            _ = try await sut.startPaymentAndGetStripeData()
+            XCTFail("Expected error to be thrown")
+        } catch {
+            XCTAssertEqual(createPaymentCalls, 1)
+            guard let failure = error as? PaymentFailure else { return XCTFail("Expected a PaymentFailure, got \(error)") }
+            XCTAssertEqual(failure.checkoutData?.payment?.id, AchTestData.Constants.paymentId)
+            guard case let .invalidValue(key, _, _, _) = failure.error else { return XCTFail("Expected invalidValue, got \(failure.error)") }
+            XCTAssertEqual(key, "decodedJWTToken.stripeClientSecret")
+        }
+    }
+
     // MARK: - startPaymentAndGetStripeData — Missing Payment ID
 
     func test_startPaymentAndGetStripeData_nilPaymentId_throwsError() async throws {

@@ -98,7 +98,17 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
     )
 
     resumePaymentId = paymentResponse.id
+    let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
+    return try await PaymentFailure.attaching(checkoutData) {
+      try await redirectPayment(for: paymentResponse, paymentMethodType: paymentMethodType, checkoutData: checkoutData)
+    }
+  }
 
+  private func redirectPayment(
+    for paymentResponse: Response.Body.Payment,
+    paymentMethodType: String,
+    checkoutData: PrimerCheckoutData
+  ) async throws -> CreatedPayment<RedirectPayment> {
     // Without a required action the backend has finished the payment, so there is no redirect.
     guard let requiredAction = paymentResponse.requiredAction else {
       return .completed(PaymentResult(
@@ -132,7 +142,9 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
       throw error
     }
 
-    return .requiresAction(RedirectPayment(redirectUrl: redirectUrl, statusUrl: statusUrl, paymentId: paymentResponse.id))
+    return .requiresAction(
+      RedirectPayment(redirectUrl: redirectUrl, statusUrl: statusUrl, paymentId: paymentResponse.id, checkoutData: checkoutData)
+    )
   }
 
   func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL {

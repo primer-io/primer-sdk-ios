@@ -146,6 +146,50 @@ final class ProcessWebRedirectPaymentInteractorTests: XCTestCase {
         }
     }
 
+    func test_execute_resumeFailsAfterPaymentCreated_attachesCreatedPayment() async {
+        // Given
+        let created = TestData.createdPayment()
+        mockRepository.tokenizeResult = .success(makeRedirectPayment(checkoutData: created))
+        mockRepository.resumePaymentResult = .failure(
+            PrimerError.failedToResumePayment(paymentMethodType: "ADYEN_IDEAL", description: "timeout")
+        )
+
+        // When/Then
+        do {
+            _ = try await sut.execute(paymentMethodType: "ADYEN_IDEAL")
+            XCTFail("Expected error to be thrown")
+        } catch {
+            let failure = error as? PaymentFailure
+            XCTAssertEqual(failure?.error.errorId, "failed-to-resume-payment")
+            XCTAssertTrue(failure?.checkoutData === created)
+        }
+    }
+
+    func test_execute_pollCancelledAfterPaymentCreated_staysACancel() async {
+        // Given
+        mockRepository.tokenizeResult = .success(makeRedirectPayment(checkoutData: TestData.createdPayment()))
+        mockRepository.pollResult = .failure(PrimerError.cancelled(paymentMethodType: "ADYEN_IDEAL"))
+
+        // When/Then
+        do {
+            _ = try await sut.execute(paymentMethodType: "ADYEN_IDEAL")
+            XCTFail("Expected error to be thrown")
+        } catch {
+            guard case .cancelled = error as? PrimerError else {
+                return XCTFail("Expected a bare cancel, got \(error)")
+            }
+        }
+    }
+
+    private func makeRedirectPayment(checkoutData: PrimerCheckoutData) -> RedirectPayment {
+        RedirectPayment(
+            redirectUrl: URL(string: "https://redirect.example.com")!,
+            statusUrl: URL(string: "https://status.example.com")!,
+            paymentId: TestData.PaymentIds.pending,
+            checkoutData: checkoutData
+        )
+    }
+
     // MARK: - Vipps App Detection Tests
 
     func test_execute_vippsWithAppInstalled_usesDefaultPlatform() async throws {

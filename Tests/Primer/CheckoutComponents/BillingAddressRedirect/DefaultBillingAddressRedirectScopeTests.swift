@@ -396,6 +396,25 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
     }
   }
 
+  func test_submit_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
+    // The scope holds its checkout scope weakly, so the test keeps it.
+    let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+    sut = DefaultBillingAddressRedirectScope(
+      paymentMethodType: PrimerPaymentMethodType.adyenAffirm.rawValue,
+      checkoutScope: checkoutScope,
+      processWebRedirectInteractor: mockInteractor
+    )
+    let created = TestData.createdPayment()
+    mockInteractor.errorToThrow = PaymentFailure(error: .failedToRedirect(url: "affirm://"), checkoutData: created)
+    fillValidForm()
+    _ = try await awaitValue(sut.state, matching: { $0.isFormValid })
+
+    sut.submit()
+
+    let received = try await checkoutDataOfFailure("failed-to-redirect", on: checkoutScope)
+    XCTAssertTrue(received === created)
+  }
+
   func test_submit_whileAPaymentIsInFlight_paysOnce() async throws {
     // Without the mock network delay, a second run would reach the interactor within the settle below.
     (PrimerAPIConfigurationModule.apiClient as? MockPrimerAPIClient)?.mockedNetworkDelay = 0

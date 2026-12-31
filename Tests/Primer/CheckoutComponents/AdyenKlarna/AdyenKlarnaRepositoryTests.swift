@@ -216,6 +216,7 @@ final class AdyenKlarnaRepositoryTests: XCTestCase {
         guard case let .requiresAction(result) = payment else { return XCTFail("Expected a redirect, got \(payment)") }
         XCTAssertEqual(result.redirectUrl.absoluteString, "https://localhost/redirect")
         XCTAssertEqual(result.statusUrl.absoluteString, "https://localhost/status")
+        XCTAssertEqual(result.checkoutData?.payment?.id, "pay-123")
     }
 
     // MARK: - openWebAuthentication

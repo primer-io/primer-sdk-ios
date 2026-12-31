@@ -217,6 +217,7 @@ final class FormRedirectRepositoryImplTests: XCTestCase {
         XCTAssertEqual(response.status, .pending)
         XCTAssertEqual(response.paymentId, FormRedirectTestData.Constants.paymentId)
         XCTAssertEqual(response.statusUrl, URL(string: "https://localhost/status"))
+        XCTAssertEqual(response.checkoutData?.payment?.id, FormRedirectTestData.Constants.paymentId)
     }
 
     func test_createPayment_withNilPaymentId_throwsError() async throws {

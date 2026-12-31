@@ -146,11 +146,11 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
             checkoutScope.handlePaymentSuccess(result)
 
         } catch {
-            let primerError = error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
+            let failure = PaymentFailure(unwrapping: error)
 
             // User cancellation returns to the method list (or dismisses when presented directly),
             // never a payment failure.
-            if case .cancelled = primerError {
+            if case .cancelled = failure.error {
                 logger.debug(message: "performPayment cancelled by user")
                 checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
                 return
@@ -163,14 +163,11 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
             internalState.status = .failure(errorMessage)
             accessibilityService?.announceError(CheckoutComponentsStrings.a11yWebRedirectFailure(errorMessage))
 
-            checkoutScope.handlePaymentError(primerError)
+            checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
         }
     }
 
     private func extractUserFriendlyErrorMessage(from error: Error) -> String {
-        if let primerError = error as? PrimerError {
-            return primerError.localizedDescription
-        }
-        return error.localizedDescription
+        ((error as? PaymentFailure)?.cause ?? error).localizedDescription
     }
 }

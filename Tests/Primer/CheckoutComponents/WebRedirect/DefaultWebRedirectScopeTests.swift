@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import AuthenticationServices
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @testable import PrimerSDK
@@ -399,6 +400,85 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
         XCTAssertEqual(mockInteractor.executeCallCount, 1)
     }
 
+    @MainActor
+    func test_submit_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
+        // Given - the scope holds its checkout scope weakly, so the test keeps it
+        let checkoutScope = makeCheckoutScope()
+        let created = TestData.createdPayment()
+        mockInteractor.errorToThrow = PaymentFailure(
+            error: .failedToResumePayment(paymentMethodType: "ADYEN_IDEAL", description: "timeout"),
+            checkoutData: created
+        )
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_IDEAL",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: mockInteractor,
+            analyticsInteractor: mockAnalytics,
+            repository: mockRepository
+        )
+
+        // When
+        scope.submit()
+
+        // Then
+        let received = try await checkoutDataOfFailure("failed-to-resume-payment", on: checkoutScope)
+        XCTAssertTrue(received === created)
+    }
+
+    @MainActor
+    func test_submit_nonPrimerFailureAfterPaymentCreated_announcesTheOriginalText() async throws {
+        // Given - the web authentication session fails after the payment exists
+        let checkoutScope = makeCheckoutScope()
+        let created = TestData.createdPayment()
+        let original = ASWebAuthenticationSessionError(.presentationContextInvalid)
+        do {
+            try await PaymentFailure.attaching(created) { throw original }
+        } catch {
+            mockInteractor.errorToThrow = error
+        }
+        let accessibility = AnnouncementSpy()
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_IDEAL",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: mockInteractor,
+            accessibilityService: accessibility,
+            analyticsInteractor: mockAnalytics,
+            repository: mockRepository
+        )
+
+        // When
+        scope.submit()
+
+        // Then
+        let received = try await checkoutDataOfFailure("unknown", on: checkoutScope)
+        XCTAssertTrue(received === created)
+        XCTAssertEqual(accessibility.errors, [CheckoutComponentsStrings.a11yWebRedirectFailure(original.localizedDescription)])
+    }
+
+    @MainActor
+    func test_submit_primerFailureAfterPaymentCreated_announcesTheDiagnosticsForm() async throws {
+        // Given
+        let checkoutScope = makeCheckoutScope()
+        let error = PrimerError.failedToResumePayment(paymentMethodType: "ADYEN_IDEAL", description: "timeout")
+        mockInteractor.errorToThrow = PaymentFailure(error: error, checkoutData: TestData.createdPayment())
+        let accessibility = AnnouncementSpy()
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_IDEAL",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: mockInteractor,
+            accessibilityService: accessibility,
+            analyticsInteractor: mockAnalytics,
+            repository: mockRepository
+        )
+
+        // When
+        scope.submit()
+
+        // Then
+        _ = try await checkoutDataOfFailure("failed-to-resume-payment", on: checkoutScope)
+        XCTAssertEqual(accessibility.errors, [CheckoutComponentsStrings.a11yWebRedirectFailure(error.localizedDescription)])
+    }
+
     // MARK: - cancel Tests
 
     @MainActor
@@ -537,4 +617,15 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
             navigator: CheckoutNavigator()
         )
     }
+}
+
+@available(iOS 15.0, *)
+@MainActor
+private final class AnnouncementSpy: AccessibilityAnnouncementService {
+    private(set) var errors: [String] = []
+
+    func announceError(_ message: String) { errors.append(message) }
+    func announceStateChange(_ message: String) {}
+    func announceLayoutChange(_ message: String) {}
+    func announceScreenChange(_ message: String) {}
 }

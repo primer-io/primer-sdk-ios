@@ -74,7 +74,11 @@ final class FormRedirectRepositoryImpl: FormRedirectRepository, LogReporter {
         let paymentService = paymentServiceFactory(paymentMethodType)
         let paymentRequest = Request.Body.Payment.Create(token: token)
         let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
+        let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
+        return try await PaymentFailure.attaching(checkoutData) { try await response(for: paymentResponse, checkoutData: checkoutData) }
+    }
 
+    private func response(for paymentResponse: Response.Body.Payment, checkoutData: PrimerCheckoutData) async throws -> FormRedirectPaymentResponse {
         // Store new client token if present (contains statusUrl for polling)
         if let requiredAction = paymentResponse.requiredAction {
             try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
@@ -93,7 +97,8 @@ final class FormRedirectRepositoryImpl: FormRedirectRepository, LogReporter {
         return FormRedirectPaymentResponse(
             paymentId: paymentId,
             status: paymentResponse.status,
-            statusUrl: statusUrl
+            statusUrl: statusUrl,
+            checkoutData: checkoutData
         )
     }
 

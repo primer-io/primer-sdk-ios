@@ -880,6 +880,8 @@ final class WebRedirectRepositoryTests: XCTestCase {
         guard case let .requiresAction(result) = payment else { return XCTFail("Expected a redirect, got \(payment)") }
         XCTAssertEqual(result.redirectUrl, URL(string: "https://localhost/redirect")!)
         XCTAssertEqual(result.statusUrl, URL(string: "https://localhost/status")!)
+        XCTAssertEqual(result.checkoutData?.payment?.id, "pay_happy")
+        XCTAssertEqual(result.checkoutData?.payment?.status, "PENDING")
     }
 
     // MARK: - tokenize — JWT Missing Redirect URL
@@ -938,15 +940,15 @@ final class WebRedirectRepositoryTests: XCTestCase {
                 sessionInfo: WebRedirectSessionInfo(locale: "en")
             )
             XCTFail("Expected error to be thrown")
-        } catch let error as PrimerError {
-            if case .invalidValue(key: let key, value: _, reason: let reason, diagnosticsId: _) = error {
+        } catch {
+            let failure = PaymentFailure(unwrapping: error)
+            XCTAssertEqual(failure.checkoutData?.payment?.id, "pay_no_redirect")
+            if case .invalidValue(key: let key, value: _, reason: let reason, diagnosticsId: _) = failure.error {
                 XCTAssertEqual(key, "decodedJWTToken.redirectUrl/statusUrl")
                 XCTAssertTrue(reason?.contains("redirect") ?? false || reason?.contains("status") ?? false)
             } else {
                 XCTFail("Expected invalidValue error, got: \(error)")
             }
-        } catch {
-            XCTFail("Unexpected error type: \(error)")
         }
     }
 
@@ -1139,7 +1141,7 @@ final class WebRedirectRepositoryTests: XCTestCase {
             _ = try await sut.tokenize(paymentMethodType: "ADYEN_SOFORT", sessionInfo: sessionInfo)
             XCTFail("Expected error to be thrown")
         } catch {
-            XCTAssertTrue(error is PrimerError)
+            XCTAssertEqual((error as? PaymentFailure)?.checkoutData?.payment?.id, "pay_123")
         }
     }
 

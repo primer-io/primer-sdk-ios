@@ -80,8 +80,8 @@ final class ProcessApplePayPaymentInteractorTests: XCTestCase {
         do {
             _ = try await sut.execute(payment: mockPayment)
             XCTFail("Expected error to be thrown for pending payment")
-        } catch let error as PrimerError {
-            if case let .paymentFailed(_, _, _, status, _) = error {
+        } catch {
+            if case let .paymentFailed(_, _, _, status, _) = PaymentFailure(unwrapping: error).error {
                 XCTAssertEqual(status, Response.Body.Payment.Status.pending.rawValue)
             } else {
                 XCTFail("Expected paymentFailed error, got \(error)")
@@ -129,8 +129,8 @@ final class ProcessApplePayPaymentInteractorTests: XCTestCase {
         do {
             _ = try await sut.execute(payment: mockPayment)
             XCTFail("Expected error to be thrown for failed payment")
-        } catch let error as PrimerError {
-            if case let .paymentFailed(_, _, _, status, _) = error {
+        } catch {
+            if case let .paymentFailed(_, _, _, status, _) = PaymentFailure(unwrapping: error).error {
                 XCTAssertEqual(status, Response.Body.Payment.Status.failed.rawValue)
             } else {
                 XCTFail("Expected paymentFailed error, got \(error)")
@@ -189,12 +189,14 @@ final class ProcessApplePayPaymentInteractorTests: XCTestCase {
         do {
             _ = try await sut.execute(payment: SharedMockPKPayment())
             XCTFail("Expected error to be thrown for required action")
-        } catch let error as PrimerError {
-            guard case .failedToCreatePayment = error else { return XCTFail("Expected failedToCreatePayment, got \(error)") }
+        } catch {
+            guard case .failedToCreatePayment = PaymentFailure(unwrapping: error).error else {
+                return XCTFail("Expected failedToCreatePayment, got \(error)")
+            }
         }
     }
 
-    func test_execute_requiredActionPresent_throwsFailedToCreatePayment() async throws {
+    func test_execute_requiredActionPresent_throwsFailedToCreatePaymentWithTheCreatedPayment() async throws {
         // Given - create response carries a 3DS required action this native path cannot handle
         setupValidConfiguration()
 
@@ -219,12 +221,14 @@ final class ProcessApplePayPaymentInteractorTests: XCTestCase {
         do {
             _ = try await sut.execute(payment: mockPayment)
             XCTFail("Expected error to be thrown for required action")
-        } catch let error as PrimerError {
-            if case .failedToCreatePayment = error {
-                // Expected - resume/3DS is unsupported on this path
-            } else {
-                XCTFail("Expected failedToCreatePayment error, got \(error)")
+        } catch {
+            // Resume/3DS is unsupported on this path, but the payment already exists.
+            let failure = error as? PaymentFailure
+            guard case .failedToCreatePayment = failure?.error else {
+                return XCTFail("Expected failedToCreatePayment with the created payment, got \(error)")
             }
+            XCTAssertEqual(failure?.checkoutData?.payment?.id, ApplePayTestData.Constants.paymentId)
+            XCTAssertEqual(failure?.checkoutData?.payment?.status, "PENDING")
         }
     }
 

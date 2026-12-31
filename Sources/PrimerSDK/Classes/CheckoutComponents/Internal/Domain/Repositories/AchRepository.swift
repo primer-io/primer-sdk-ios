@@ -30,6 +30,7 @@ struct AchStripeData {
   let decodedJWTToken: DecodedJWTToken
   /// The complete call returns no payment, so the created payment's status is the result.
   let paymentStatus: PaymentStatus
+  var checkoutData: PrimerCheckoutData?
 }
 
 @available(iOS 15.0, *)

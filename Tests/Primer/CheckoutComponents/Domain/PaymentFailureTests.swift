@@ -40,6 +40,14 @@ final class PaymentFailureTests: XCTestCase {
         XCTAssertEqual(payment?.status, "FAILED")
     }
 
+    func test_failedPaymentCheckoutData_paymentFailed_reasonIsFailed() {
+        let error = PrimerError.paymentFailed(
+            paymentMethodType: "ADYEN_IDEAL", paymentId: TestData.PaymentIds.failed, orderId: nil, status: "FAILED"
+        )
+
+        XCTAssertEqual(error.failedPaymentCheckoutData?.payment?.paymentFailureReason, .failed)
+    }
+
     func test_failedPaymentCheckoutData_placeholderPaymentId_isNil() {
         for paymentId in ["unknown", ""] {
             let error = PrimerError.paymentFailed(
@@ -137,6 +145,56 @@ final class PaymentFailureTests: XCTestCase {
         XCTAssertNil(checkoutData)
     }
 
+    // MARK: - attaching
+
+    func test_attaching_laterFailure_carriesTheCreatedPayment() async {
+        let created = TestData.createdPayment()
+
+        let error = await thrownError { try await PaymentFailure.attaching(created) { throw PrimerError.failedToRedirect(url: "swish://") } }
+
+        let failure = error as? PaymentFailure
+        XCTAssertEqual(failure?.error.errorId, "failed-to-redirect")
+        XCTAssertTrue(failure?.checkoutData === created)
+    }
+
+    func test_attaching_cancel_staysACancel() async {
+        let error = await thrownError {
+            try await PaymentFailure.attaching(TestData.createdPayment()) { throw PrimerError.cancelled(paymentMethodType: "ADYEN_IDEAL") }
+        }
+
+        guard case .cancelled = error as? PrimerError else {
+            return XCTFail("Expected a bare cancel, got \(String(describing: error))")
+        }
+    }
+
+    func test_attaching_alreadyWrappedFailure_keepsItsPayment() async {
+        let checkoutData = makeCheckoutData()
+
+        let error = await thrownError {
+            try await PaymentFailure.attaching(TestData.createdPayment()) {
+                throw PaymentFailure(error: .unknown(message: "3DS failed"), checkoutData: checkoutData)
+            }
+        }
+
+        XCTAssertTrue((error as? PaymentFailure)?.checkoutData === checkoutData)
+    }
+
+    func test_attaching_paymentWithoutId_leavesTheErrorAsIs() async {
+        let withoutId = PrimerCheckoutData(
+            payment: PrimerCheckoutDataPayment(id: nil, orderId: nil, paymentFailureReason: nil, status: "PENDING")
+        )
+
+        let error = await thrownError { try await PaymentFailure.attaching(withoutId) { throw PrimerError.invalidClientToken() } }
+
+        XCTAssertEqual((error as? PrimerError)?.errorId, "invalid-client-token")
+    }
+
+    func test_attaching_success_returnsTheValue() async throws {
+        let value = try await PaymentFailure.attaching(TestData.createdPayment()) { 42 }
+
+        XCTAssertEqual(value, 42)
+    }
+
     // MARK: - Helpers
 
     private func makeHandler(staleCheckoutData: PrimerCheckoutData? = nil) -> PaymentCompletionHandler {
@@ -165,5 +223,14 @@ final class PaymentFailureTests: XCTestCase {
                 id: TestData.PaymentIds.pending, orderId: "order-1", paymentFailureReason: nil, status: "PENDING"
             )
         )
+    }
+
+    private func thrownError(_ body: () async throws -> Void) async -> Error? {
+        do {
+            try await body()
+            return nil
+        } catch {
+            return error
+        }
     }
 }

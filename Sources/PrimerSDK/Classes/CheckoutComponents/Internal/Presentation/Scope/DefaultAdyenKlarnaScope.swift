@@ -181,8 +181,8 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
             checkoutScope.handlePaymentSuccess(result)
 
         } catch {
-            let primerError = error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
-            if case .cancelled = primerError {
+            let failure = PaymentFailure(unwrapping: error)
+            if case .cancelled = failure.error {
                 logger.debug(message: "performPayment cancelled by user")
                 checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
                 return
@@ -190,7 +190,7 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
 
             checkoutScope.startProcessing(payingWith: self)
             internalState.status = .failure(extractUserFriendlyErrorMessage(from: error))
-            checkoutScope.handlePaymentError(primerError)
+            checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
         }
     }
 

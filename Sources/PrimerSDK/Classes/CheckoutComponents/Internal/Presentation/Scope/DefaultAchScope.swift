@@ -168,6 +168,8 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
   }
 
   private func loadInitialUserDetails() async {
+    // A retry reopens this cached scope, so a failure before the new payment must not report the old one.
+    stripeData = nil
     internalState = PrimerAchState(step: .loading)
 
     do {
@@ -257,6 +259,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
   }
 
   private func patchUserDetailsAndCreateBankCollector() async {
+    stripeData = nil
     guard checkoutScope != nil else {
       logger.warn(message: "ACH checkout scope was deallocated before patching user details")
       return
@@ -370,8 +373,10 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       logger.error(message: "ACH checkout scope was deallocated during \(context)")
       return
     }
-    let primerError = error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
-    checkoutScope.handlePaymentError(primerError)
+    let failure = PaymentFailure(unwrapping: error)
+    // A cancel reports no payment, like the other methods.
+    let checkoutData: PrimerCheckoutData? = if case .cancelled = failure.error { nil } else { failure.checkoutData ?? stripeData?.checkoutData }
+    checkoutScope.handlePaymentError(failure.error, checkoutData: checkoutData)
   }
 }
 
@@ -404,6 +409,6 @@ extension DefaultAchScope: AchBankCollectorDelegate {
       logger.error(message: "ACH checkout scope was deallocated during bank collector failure")
       return
     }
-    checkoutScope.handlePaymentError(error)
+    checkoutScope.handlePaymentError(error, checkoutData: stripeData?.checkoutData)
   }
 }

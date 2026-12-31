@@ -546,6 +546,55 @@ final class DefaultAchScopeTests: XCTestCase {
         XCTAssertNil(scope.bankCollectorViewController)
     }
 
+    // MARK: - Created Payment on Failure Tests
+
+    @MainActor
+    func test_achBankCollectorDidFail_reportsTheCreatedPayment() async throws {
+        // Given
+        let created = TestData.createdPayment()
+        let scope = try await scopeInBankCollection(createdPayment: created)
+
+        // When
+        scope.achBankCollectorDidFail(error: PrimerError.stripeError(key: "bank-linking-failed", message: nil))
+
+        // Then
+        let received = try await checkoutDataOfFailure("bank-linking-failed", on: XCTUnwrap(retainedCheckoutScope))
+        XCTAssertTrue(received === created)
+    }
+
+    @MainActor
+    func test_acceptMandate_completeFails_reportsTheCreatedPayment() async throws {
+        // Given
+        let created = TestData.createdPayment()
+        mockInteractor.mandateResultToReturn = AchTestData.fullMandateResult
+        mockInteractor.completePaymentError = PrimerError.failedToResumePayment(paymentMethodType: "STRIPE_ACH", description: "timeout")
+        let scope = try await scopeInBankCollection(createdPayment: created)
+        scope.achBankCollectorDidSucceed(paymentId: AchTestData.Constants.paymentId)
+        _ = try await awaitValue(scope.state, matching: { $0.step == .mandateAcceptance })
+
+        // When
+        scope.acceptMandate()
+
+        // Then
+        let received = try await checkoutDataOfFailure("failed-to-resume-payment", on: XCTUnwrap(retainedCheckoutScope))
+        XCTAssertTrue(received === created)
+    }
+
+    @MainActor
+    func test_retry_failingBeforeANewPaymentExists_reportsNoPayment() async throws {
+        // Given - an attempt that created a payment and failed
+        let scope = try await scopeInBankCollection(createdPayment: TestData.createdPayment())
+        scope.achBankCollectorDidFail(error: PrimerError.stripeError(key: "bank-linking-failed", message: nil))
+        mockInteractor.loadUserDetailsError = PrimerError.stripeError(key: "retry-failed", message: nil)
+
+        // When - retry reopens the cached scope through start()
+        scope.start()
+
+        // Then
+        let received = try await checkoutDataOfFailure("retry-failed", on: XCTUnwrap(retainedCheckoutScope))
+        XCTAssertNil(received)
+    }
+
     // MARK: - Mandate Tests
 
     @MainActor
@@ -793,5 +842,21 @@ final class DefaultAchScopeTests: XCTestCase {
             presentationContext: presentationContext,
             processAchInteractor: mockInteractor
         )
+    }
+
+    /// A scope whose payment exists and whose shopper is in the bank sheet.
+    @MainActor
+    private func scopeInBankCollection(createdPayment: PrimerCheckoutData) async throws -> DefaultAchScope {
+        var stripeData = AchTestData.defaultStripeData
+        stripeData.checkoutData = createdPayment
+        mockInteractor.userDetailsResultToReturn = AchTestData.defaultUserDetails
+        mockInteractor.stripeDataToReturn = stripeData
+        mockInteractor.bankCollectorViewControllerToReturn = UIViewController()
+        let scope = createScopeRetainingCheckout()
+        scope.start()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .userDetailsCollection })
+        scope.submitUserDetails()
+        _ = try await awaitValue(scope.state, matching: { $0.step == .bankAccountCollection })
+        return scope
     }
 }

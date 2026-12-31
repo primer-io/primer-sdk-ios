@@ -11,6 +11,8 @@ import Foundation
 struct PaymentFailure: LocalizedError {
   let error: PrimerError
   let checkoutData: PrimerCheckoutData?
+  /// The original error when it was not a `PrimerError`, for UI text that should not show the wrapped form.
+  var cause: Error?
 
   var errorDescription: String? { error.errorDescription }
 }
@@ -33,7 +35,21 @@ extension PrimerError {
     guard case let .paymentFailed(_, paymentId, orderId, status, _) = self,
           !paymentId.isEmpty, paymentId != "unknown" else { return nil }
     return PrimerCheckoutData(
-      payment: PrimerCheckoutDataPayment(id: paymentId, orderId: orderId, paymentFailureReason: nil, status: status)
+      payment: PrimerCheckoutDataPayment(id: paymentId, orderId: orderId, paymentFailureReason: .failed, status: status)
     )
+  }
+}
+
+extension PaymentFailure {
+  /// Runs the steps after `created` exists, so their failure reports it. A cancel stays a cancel.
+  static func attaching<T>(_ created: PrimerCheckoutData?, _ body: () async throws -> T) async throws -> T {
+    do {
+      return try await body()
+    } catch {
+      let failure = PaymentFailure(unwrapping: error)
+      if case .cancelled = failure.error { throw error }
+      guard !(error is PaymentFailure), created?.payment?.id != nil else { throw error }
+      throw PaymentFailure(error: failure.error, checkoutData: created, cause: error is PrimerError ? nil : error)
+    }
   }
 }

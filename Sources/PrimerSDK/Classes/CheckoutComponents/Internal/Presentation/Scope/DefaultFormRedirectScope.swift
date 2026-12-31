@@ -250,8 +250,8 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
       checkoutScope?.handlePaymentSuccess(result)
 
     } catch {
-      let primerError = error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription)
-      if case .cancelled = primerError {
+      let failure = PaymentFailure(unwrapping: error)
+      if case .cancelled = failure.error {
         logger.debug(message: "Form redirect payment cancelled by user")
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
         return
@@ -259,7 +259,7 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
 
       logger.error(message: "Form redirect payment failed: \(error.localizedDescription)")
       internalState.status = .failure(error.localizedDescription)
-      checkoutScope?.handlePaymentError(primerError)
+      checkoutScope?.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
     }
   }
 

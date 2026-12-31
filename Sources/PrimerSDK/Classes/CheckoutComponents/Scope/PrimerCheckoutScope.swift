@@ -190,9 +190,10 @@ public enum PrimerCheckoutState: Equatable {
   /// Contains the specific error with diagnostics information for debugging.
   ///
   /// `checkoutData` carries the payment id and order id when the payment was created before failing
-  /// (e.g. a decline), so it can be looked up on the merchant backend. Its payment status comes from the
-  /// last Payments API response the SDK received. `checkoutData` is `nil` when the failure happened
-  /// before a payment existed (initialization, tokenization, connectivity).
+  /// (a decline, or a redirect, QR code or bank account step that fails later), so it can be looked up on
+  /// the merchant backend. Its payment status comes from the last backend response the SDK received.
+  /// `checkoutData` is `nil` when the failure happened before a payment existed (initialization, tokenization).
+  /// It can also be `nil` for a payment that exists, for example when the connection fails while the SDK creates it.
   case failure(PrimerError, checkoutData: PrimerCheckoutData? = nil)
 
   public static func == (lhs: PrimerCheckoutState, rhs: PrimerCheckoutState) -> Bool {
