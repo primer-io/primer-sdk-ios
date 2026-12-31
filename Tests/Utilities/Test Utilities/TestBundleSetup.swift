@@ -28,9 +28,11 @@ final class TestBundleSetup: NSObject, XCTestObservation {
         Analytics.Service.shared = Analytics.Service(
             sdkLogsUrl: Analytics.Service.defaultSdkLogsUrl,
             batchSize: Analytics.Service.maximumBatchSize,
-            storage: Analytics.storage,
+            storage: NoopAnalyticsStorage(),
             apiClient: NoopAnalyticsClient()
         )
+        // A fresh simulator has no documents folder yet, and the SDK reads its currencies from a copy it writes there.
+        _ = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         super.init()
         XCTestObservationCenter.shared.addTestObserver(self)
     }
@@ -69,6 +71,15 @@ private actor NoopLoggingService: ComponentsLoggingServiceProtocol {
     func logInfo(message: String, event: String, userInfo: [String: Any]?) async {}
     func logWarning(message: String, event: String, userInfo: [String: Any]?) async {}
     func logError(message: String, event: String?, errorMessage: String?, stack: String?, userInfo: [String: Any]?) async {}
+}
+
+/// The real storage rewrites its whole file for every event, and the backlog of a full run blocked the service for minutes.
+private struct NoopAnalyticsStorage: AnalyticsStorage {
+    func loadEvents() -> [StoredEvent] { [] }
+    func save(_ events: [StoredEvent]) {}
+    func delete(_ events: [StoredEvent]) {}
+    func delete(eventsWithUrl url: URL) {}
+    func deleteAnalyticsFile() {}
 }
 
 private final class NoopAnalyticsClient: PrimerAPIClientAnalyticsProtocol {
