@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Makse õnnestus";
 "accessibility_qr_code_failure_icon" = "Makse ebaõnnestus";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Sisesta oma nol-kaardiga seotud telefoninumber";
+"primer_nol_pay_button_continue" = "Jätka";
+"primer_nol_pay_cards_title" = "Vali nol-kaart";
+"primer_nol_pay_no_cards" = "Selle numbriga pole seotud ühtegi nol-kaarti";
+"primer_nol_pay_link_card" = "Seo uus nol-kaart";
+"primer_nol_pay_otp_title" = "Sisesta kood, mille saatsime numbrile %@";
+"primer_nol_pay_link_failed" = "nol-kaardi sidumine ebaõnnestus. Proovi uuesti.";
+"primer_nol_pay_nfc_unavailable" = "See seade ei saa nol-kaarte lugeda";
+"accessibility_nol_pay_card_row_label" = "nol-kaart, mis lõpeb numbriga %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Maksa turvaliselt Apple Pay-ga";

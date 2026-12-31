@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "ادائیگی کامیاب";
 "accessibility_qr_code_failure_icon" = "ادائیگی ناکام";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "اپنے nol کارڈ سے منسلک فون نمبر درج کریں";
+"primer_nol_pay_button_continue" = "جاری رکھیں";
+"primer_nol_pay_cards_title" = "ایک nol کارڈ منتخب کریں";
+"primer_nol_pay_no_cards" = "اس نمبر سے کوئی nol کارڈ منسلک نہیں ہے";
+"primer_nol_pay_link_card" = "نیا nol کارڈ منسلک کریں";
+"primer_nol_pay_otp_title" = "وہ کوڈ درج کریں جو ہم نے %@ پر بھیجا ہے";
+"primer_nol_pay_link_failed" = "nol کارڈ منسلک نہیں ہو سکا۔ دوبارہ کوشش کریں۔";
+"primer_nol_pay_nfc_unavailable" = "یہ ڈیوائس nol کارڈ نہیں پڑھ سکتی";
+"accessibility_nol_pay_card_row_label" = "nol کارڈ جو %@ پر ختم ہوتا ہے";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Pay کے ذریعے محفوظ طریقے سے ادائیگی کریں";

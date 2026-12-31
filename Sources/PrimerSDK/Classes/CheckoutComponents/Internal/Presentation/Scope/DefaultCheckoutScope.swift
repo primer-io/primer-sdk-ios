@@ -252,6 +252,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if IPay88PaymentMethod.isSDKLinked {
       IPay88PaymentMethod.register()
     }
+    if NolPayPaymentMethod.isSDKLinked {
+      NolPayPaymentMethod.register()
+    }
     AdyenKlarnaPaymentMethod.register()
     AchPaymentMethod.register()
     FormRedirectPaymentMethod.register()

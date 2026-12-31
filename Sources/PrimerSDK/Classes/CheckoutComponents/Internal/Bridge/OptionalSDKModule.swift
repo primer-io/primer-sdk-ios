@@ -14,7 +14,7 @@ struct OptionalSDKModule {
     let isLinked: Bool
     let missingWarning: String
 
-    static let all = [iPay88, klarna]
+    static let all = [iPay88, klarna, nolPay]
 
     static let iPay88 = OptionalSDKModule(
         paymentMethodType: PrimerPaymentMethodType.iPay88Card.rawValue,
@@ -33,6 +33,16 @@ struct OptionalSDKModule {
         Klarna configuration has been found but module 'PrimerKlarnaSDK' is missing. \
         Add "pod 'PrimerKlarnaSDK'" to your Podfile, or with Swift Package Manager \
         use the PrimerSDK version that ends in -3ds-klarna.
+        """
+    )
+
+    static let nolPay = OptionalSDKModule(
+        paymentMethodType: NolPayPaymentMethod.paymentMethodType,
+        isLinked: NolPayPaymentMethod.isSDKLinked,
+        missingWarning: """
+        NolPay configuration has been found but module 'PrimerNolPaySDK' is missing. \
+        Add "pod 'PrimerNolPaySDK'" to your Podfile, or with Swift Package Manager \
+        use the PrimerSDK version that ends in -3ds-nolpay.
         """
     )
 

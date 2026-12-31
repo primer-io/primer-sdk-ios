@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "お支払いが完了しました";
 "accessibility_qr_code_failure_icon" = "お支払いに失敗しました";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "nolカードに登録されている電話番号を入力してください";
+"primer_nol_pay_button_continue" = "続行";
+"primer_nol_pay_cards_title" = "nolカードを選択";
+"primer_nol_pay_no_cards" = "この番号に登録されているnolカードはありません";
+"primer_nol_pay_link_card" = "新しいnolカードを登録";
+"primer_nol_pay_otp_title" = "%@に送信したコードを入力してください";
+"primer_nol_pay_link_failed" = "nolカードを登録できませんでした。もう一度お試しください。";
+"primer_nol_pay_nfc_unavailable" = "このデバイスではnolカードを読み取れません";
+"accessibility_nol_pay_card_row_label" = "末尾%@のnolカード";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Payで安全にお支払い";

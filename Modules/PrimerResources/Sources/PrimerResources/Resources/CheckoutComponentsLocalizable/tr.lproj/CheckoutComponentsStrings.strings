@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Ödeme başarılı";
 "accessibility_qr_code_failure_icon" = "Ödeme başarısız";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "nol kartınıza bağlı telefon numarasını girin";
+"primer_nol_pay_button_continue" = "Devam Et";
+"primer_nol_pay_cards_title" = "Bir nol kartı seçin";
+"primer_nol_pay_no_cards" = "Bu numaraya bağlı nol kartı yok";
+"primer_nol_pay_link_card" = "Yeni bir nol kartı bağlayın";
+"primer_nol_pay_otp_title" = "%@ numarasına gönderdiğimiz kodu girin";
+"primer_nol_pay_link_failed" = "nol kartı bağlanamadı. Tekrar deneyin.";
+"primer_nol_pay_nfc_unavailable" = "Bu cihaz nol kartlarını okuyamıyor";
+"accessibility_nol_pay_card_row_label" = "Son rakamları %@ olan nol kartı";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Pay ile güvenli ödeme yapın";

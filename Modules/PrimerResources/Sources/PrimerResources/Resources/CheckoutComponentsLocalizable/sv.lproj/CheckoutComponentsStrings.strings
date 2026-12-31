@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Betalning lyckades";
 "accessibility_qr_code_failure_icon" = "Betalning misslyckades";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Ange telefonnumret som är kopplat till ditt nol-kort";
+"primer_nol_pay_button_continue" = "Fortsätt";
+"primer_nol_pay_cards_title" = "Välj ett nol-kort";
+"primer_nol_pay_no_cards" = "Inga nol-kort är kopplade till det här numret";
+"primer_nol_pay_link_card" = "Koppla ett nytt nol-kort";
+"primer_nol_pay_otp_title" = "Ange koden vi skickade till %@";
+"primer_nol_pay_link_failed" = "nol-kortet kunde inte kopplas. Försök igen.";
+"primer_nol_pay_nfc_unavailable" = "Den här enheten kan inte läsa nol-kort";
+"accessibility_nol_pay_card_row_label" = "nol-kort som slutar på %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Betala säkert med Apple Pay";

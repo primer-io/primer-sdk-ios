@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Төлем сәтті";
 "accessibility_qr_code_failure_icon" = "Төлем сәтсіз";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "nol картаңызға байланыстырылған телефон нөмірін енгізіңіз";
+"primer_nol_pay_button_continue" = "Жалғастыру";
+"primer_nol_pay_cards_title" = "nol картасын таңдаңыз";
+"primer_nol_pay_no_cards" = "Бұл нөмірге байланыстырылған nol карталары жоқ";
+"primer_nol_pay_link_card" = "Жаңа nol картасын байланыстыру";
+"primer_nol_pay_otp_title" = "%@ нөміріне жіберілген кодты енгізіңіз";
+"primer_nol_pay_link_failed" = "nol картасын байланыстыру мүмкін болмады. Қайталап көріңіз.";
+"primer_nol_pay_nfc_unavailable" = "Бұл құрылғы nol карталарын оқи алмайды";
+"accessibility_nol_pay_card_row_label" = "nol картасы, соңы %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Apple Pay арқылы қауіпсіз төлеңіз";

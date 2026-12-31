@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Η πληρωμή ήταν επιτυχής";
 "accessibility_qr_code_failure_icon" = "Η πληρωμή απέτυχε";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Εισαγάγετε τον αριθμό τηλεφώνου που είναι συνδεδεμένος με την κάρτα nol σας";
+"primer_nol_pay_button_continue" = "Συνέχεια";
+"primer_nol_pay_cards_title" = "Επιλέξτε κάρτα nol";
+"primer_nol_pay_no_cards" = "Δεν υπάρχουν κάρτες nol συνδεδεμένες με αυτόν τον αριθμό";
+"primer_nol_pay_link_card" = "Σύνδεση νέας κάρτας nol";
+"primer_nol_pay_otp_title" = "Εισαγάγετε τον κωδικό που στείλαμε στο %@";
+"primer_nol_pay_link_failed" = "Δεν ήταν δυνατή η σύνδεση της κάρτας nol. Δοκιμάστε ξανά.";
+"primer_nol_pay_nfc_unavailable" = "Αυτή η συσκευή δεν μπορεί να διαβάσει κάρτες nol";
+"accessibility_nol_pay_card_row_label" = "Κάρτα nol που τελειώνει σε %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Πληρώστε με ασφάλεια μέσω Apple Pay";

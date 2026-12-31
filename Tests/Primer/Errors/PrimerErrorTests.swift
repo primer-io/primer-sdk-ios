@@ -157,6 +157,36 @@ final class PrimerErrorTests: XCTestCase {
         XCTAssertEqual(error.plainDescription, "Klarna wrapper SDK encountered an error: unknown error")
     }
 
+    // MARK: - Nol Pay Error Tests
+
+    func testNolErrorExposesTheBareCodeAndMessage() {
+        let error = PrimerError.nolError(code: "1", message: "declined")
+
+        XCTAssertEqual(error.underlyingErrorCode, "1")
+        XCTAssertEqual(error.plainDescription, "Nol SDK encountered an error: 1, declined")
+    }
+
+    func testNolErrorWithoutCodeOrMessage() {
+        let error = PrimerError.nolError(code: nil, message: nil)
+
+        XCTAssertNil(error.underlyingErrorCode)
+        XCTAssertEqual(error.plainDescription, "Nol SDK encountered an error: nil, nil")
+    }
+
+    // MARK: - Stripe Error Tests
+
+    func testStripeErrorShowsTheBareMessage() {
+        let error = PrimerError.stripeError(key: "stripe-sdk-error", message: "The bank account was declined")
+
+        XCTAssertEqual(error.plainDescription, "Stripe wrapper SDK encountered an error: The bank account was declined")
+    }
+
+    func testStripeErrorWithoutMessage() {
+        let error = PrimerError.stripeError(key: "stripe-sdk-error", message: nil)
+
+        XCTAssertEqual(error.plainDescription, "Stripe wrapper SDK encountered an error: nil")
+    }
+
     // MARK: - Error Info Tests
 
     // MARK: - Exposed Error Tests

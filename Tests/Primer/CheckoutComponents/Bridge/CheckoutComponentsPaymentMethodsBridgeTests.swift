@@ -443,6 +443,21 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
         }
     #endif
 
+    #if !canImport(PrimerNolPaySDK)
+        func test_execute_withNolPayAndNoModule_dropsItAndWarnsWithModuleName() async throws {
+            let spy = installLogSpy()
+            mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+                createPaymentMethod(type: "PAYMENT_CARD", name: "Card"),
+                createPaymentMethod(type: "NOL_PAY", name: "Nol Pay")
+            ])
+
+            let result = try await sut.execute()
+
+            XCTAssertEqual(result.map(\.type), ["PAYMENT_CARD"])
+            XCTAssertEqual(spy.warnings.filter { $0.contains("PrimerNolPaySDK") }.count, 1)
+        }
+    #endif
+
     func test_execute_withoutOptionalMethods_logsNoModuleWarning() async throws {
         let spy = installLogSpy()
         mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [

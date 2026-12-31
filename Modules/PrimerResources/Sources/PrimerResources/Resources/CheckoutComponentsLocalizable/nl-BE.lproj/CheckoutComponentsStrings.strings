@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Betaling geslaagd";
 "accessibility_qr_code_failure_icon" = "Betaling mislukt";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Gelieve het telefoonnummer in te voeren dat aan uw nol-kaart is gekoppeld";
+"primer_nol_pay_button_continue" = "Doorgaan";
+"primer_nol_pay_cards_title" = "Kies een nol-kaart";
+"primer_nol_pay_no_cards" = "Er zijn geen nol-kaarten aan dit nummer gekoppeld";
+"primer_nol_pay_link_card" = "Een nieuwe nol-kaart koppelen";
+"primer_nol_pay_otp_title" = "Gelieve de code in te voeren die we naar %@ hebben gestuurd";
+"primer_nol_pay_link_failed" = "De nol-kaart kon niet worden gekoppeld. Probeer opnieuw.";
+"primer_nol_pay_nfc_unavailable" = "Dit toestel kan geen nol-kaarten lezen";
+"accessibility_nol_pay_card_row_label" = "nol-kaart eindigend op %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Betaal veilig met Apple Pay";

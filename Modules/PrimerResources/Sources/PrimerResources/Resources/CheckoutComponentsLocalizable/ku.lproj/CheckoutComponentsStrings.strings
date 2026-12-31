@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Dayn serkeftî bû";
 "accessibility_qr_code_failure_icon" = "Dayn têkçû";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Hejmara têlefonê ya bi karta te ya nol ve girêdayî binivîse";
+"primer_nol_pay_button_continue" = "Bidomîne";
+"primer_nol_pay_cards_title" = "Karteke nol hilbijêre";
+"primer_nol_pay_no_cards" = "Ti karteke nol bi vê hejmarê ve ne girêdayî ye";
+"primer_nol_pay_link_card" = "Karteke nol a nû girê bide";
+"primer_nol_pay_otp_title" = "Koda ku me ji %@ re şand binivîse";
+"primer_nol_pay_link_failed" = "Karta nol nehat girêdan. Dîsa biceribîne.";
+"primer_nol_pay_nfc_unavailable" = "Ev amûr nikare kartên nol bixwîne";
+"accessibility_nol_pay_card_row_label" = "Karta nol bi %@ diqede";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Bi ewlehî bi Apple Pay bide";

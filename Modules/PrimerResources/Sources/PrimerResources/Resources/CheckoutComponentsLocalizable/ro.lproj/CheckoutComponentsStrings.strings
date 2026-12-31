@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Plată reușită";
 "accessibility_qr_code_failure_icon" = "Plată eșuată";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Introduceți numărul de telefon asociat cardului dvs. nol";
+"primer_nol_pay_button_continue" = "Continuă";
+"primer_nol_pay_cards_title" = "Alegeți un card nol";
+"primer_nol_pay_no_cards" = "Niciun card nol nu este asociat acestui număr";
+"primer_nol_pay_link_card" = "Asociați un card nol nou";
+"primer_nol_pay_otp_title" = "Introduceți codul pe care l-am trimis la %@";
+"primer_nol_pay_link_failed" = "Cardul nol nu a putut fi asociat. Încercați din nou.";
+"primer_nol_pay_nfc_unavailable" = "Acest dispozitiv nu poate citi carduri nol";
+"accessibility_nol_pay_card_row_label" = "Card nol care se termină în %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Plătiți în siguranță cu Apple Pay";

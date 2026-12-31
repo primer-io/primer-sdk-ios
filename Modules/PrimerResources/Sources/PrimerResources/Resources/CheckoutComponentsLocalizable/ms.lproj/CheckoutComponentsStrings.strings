@@ -266,6 +266,17 @@
 "accessibility_qr_code_success_icon" = "Pembayaran berjaya";
 "accessibility_qr_code_failure_icon" = "Pembayaran gagal";
 
+/* Nol Pay */
+"primer_nol_pay_phone_title" = "Masukkan nombor telefon yang dipautkan ke kad nol anda";
+"primer_nol_pay_button_continue" = "Teruskan";
+"primer_nol_pay_cards_title" = "Pilih kad nol";
+"primer_nol_pay_no_cards" = "Tiada kad nol dipautkan ke nombor ini";
+"primer_nol_pay_link_card" = "Pautkan kad nol baharu";
+"primer_nol_pay_otp_title" = "Masukkan kod yang kami hantar ke %@";
+"primer_nol_pay_link_failed" = "Kad nol tidak dapat dipautkan. Cuba lagi.";
+"primer_nol_pay_nfc_unavailable" = "Peranti ini tidak dapat membaca kad nol";
+"accessibility_nol_pay_card_row_label" = "Kad nol berakhir dengan %@";
+
 /* Apple Pay */
 "primer_apple_pay_title" = "Apple Pay";
 "primer_apple_pay_description" = "Bayar dengan selamat menggunakan Apple Pay";
