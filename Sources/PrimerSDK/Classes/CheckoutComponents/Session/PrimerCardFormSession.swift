@@ -60,8 +60,8 @@ public final class PrimerCardFormSession: ObservableObject {
 
   // MARK: - Field Updates
 
-  /// Sets the card number and validates it: `state.isValid` follows the value, and a non-empty invalid value
-  /// adds a `FieldError` to `state.fieldErrors` while no SDK field view shows the card number.
+  /// Sets the card number and validates it. `state.isValid` follows the value. A non-empty invalid value adds a
+  /// `FieldError` to `state.fieldErrors`, unless an SDK field view has shown the card number.
   public func updateCardNumber(_ value: String) {
     fieldScope?.updateCardNumber(value)
     fieldScope?.validateSetterInput(.cardNumber)
