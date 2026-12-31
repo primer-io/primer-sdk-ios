@@ -12,6 +12,7 @@ enum PrimerRuntimeHeaders {
         [
             "Primer-Client-Token": PrimerAPIConfigurationModule.decodedJWTToken?.accessToken,
             "Primer-SDK-Checkout-Session-ID": PrimerInternal.shared.checkoutSessionId,
+            "Primer-SDK-Integration-Type": PrimerInternal.shared.reportedIntegrationType?.rawValue,
             "Primer-SDK-Client": PrimerSource.defaultSourceType,
             "Content-Type": "application/json",
             "Primer-SDK-Version": VersionUtils.releaseVersionNumber

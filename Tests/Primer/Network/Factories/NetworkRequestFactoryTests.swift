@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+@_spi(PrimerInternal) import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @_spi(PrimerInternal) @testable import PrimerNetworking
 @_spi(PrimerInternal) @testable import PrimerSDK
@@ -35,12 +36,47 @@ final class NetworkRequestFactoryTests: XCTestCase {
     override func setUpWithError() throws {
         SDKSessionHelper.setUp()
         PrimerInternal.shared.checkoutSessionId = nil
+        resetIntegration()
         networkRequestFactory = DefaultNetworkRequestFactory()
     }
 
     override func tearDownWithError() throws {
         networkRequestFactory = nil
+        resetIntegration()
         SDKSessionHelper.tearDown()
+    }
+
+    private func resetIntegration() {
+        PrimerInternal.shared.sdkIntegrationType = nil
+        PrimerInternal.shared.sdkIntegrationProduct = nil
+    }
+
+    private func integrationHeader() throws -> String? {
+        let endpoint = PrimerAPI.fetchVaultedPaymentMethods(clientToken: Mocks.decodedJWTToken)
+        return try networkRequestFactory.request(for: endpoint, identifier: nil)
+            .value(forHTTPHeaderField: "Primer-SDK-Integration-Type")
+    }
+
+    func testIntegrationTypeHeader_sendsTheProduct() throws {
+        let expected: [PrimerSDKIntegrationType: String] = [
+            .dropIn: "DROP_IN",
+            .headless: "HEADLESS",
+            .checkoutComponents: "CHECKOUT_COMPONENTS"
+        ]
+        for (product, value) in expected {
+            PrimerInternal.shared.sdkIntegrationProduct = product
+            XCTAssertEqual(try integrationHeader(), value)
+        }
+    }
+
+    func testIntegrationTypeHeader_checkoutComponentsRoutedAsHeadless_sendsCheckoutComponents() throws {
+        PrimerInternal.shared.sdkIntegrationProduct = .checkoutComponents
+        PrimerInternal.shared.sdkIntegrationType = .headless
+        XCTAssertEqual(try integrationHeader(), "CHECKOUT_COMPONENTS")
+    }
+
+    func testIntegrationTypeHeader_noIntegration_isLeftOut() throws {
+        XCTAssertNil(try integrationHeader())
     }
 
     func testRequestCreation_createPayment() throws {
