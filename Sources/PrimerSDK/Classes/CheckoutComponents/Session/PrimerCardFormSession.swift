@@ -73,7 +73,7 @@ public final class PrimerCardFormSession: ObservableObject {
   public func updateFirstName(_ value: String) { fieldScope?.updateFirstName(value) }
   public func updateLastName(_ value: String) { fieldScope?.updateLastName(value) }
 
-  /// Selects a co-badged card network.
+  /// Selects a co-badged card network. Ignored while `state.isLoading` is `true`.
   public func selectCardNetwork(_ network: PrimerCardNetwork) {
     fieldScope?.updateSelectedCardNetwork(network.network.rawValue)
   }
