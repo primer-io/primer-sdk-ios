@@ -115,11 +115,16 @@ public final class PrimerCheckoutSession: ObservableObject {
 
   /// Builds the SDK and drives the session to `.ready`. Calling it again while the session starts or
   /// runs is safe: there is still one checkout and one outcome, so a view that appears again after a
-  /// tab switch keeps the running session. If another checkout has taken over meanwhile, the session
-  /// starts again from the beginning. A call after a failed start builds a new checkout, whose outcome
-  /// arrives as usual. Readiness is gated on the checkout scope's own `.ready` emission, which only
-  /// fires after the payment-method scope cache is populated. When the calling task is already
-  /// cancelled, it returns at once and builds nothing.
+  /// tab switch keeps the running session. Readiness is gated on the checkout scope's own `.ready`
+  /// emission, which only fires after the payment-method scope cache is populated. When the calling
+  /// task is already cancelled, it returns at once and builds nothing.
+  ///
+  /// If another checkout has taken over meanwhile, the session starts again from the beginning, once no
+  /// payment of that checkout is under way. If a payment of this session is processing, the session
+  /// keeps running instead.
+  ///
+  /// A call after a failed start, or after the session ended with `.dismissed`, builds a new checkout,
+  /// whose outcome arrives as usual. A session that ended with `.success` stays ended until `cancel()`.
   public func start() async {
     // A failed initialization or a dismissal ended the session, so a new start builds a new one. A paid session stays ended.
     if hasCompleted, phase == .initializing || checkoutScope?.hasPaid == false { endToSetUpAgain() }
@@ -260,10 +265,17 @@ public final class PrimerCheckoutSession: ObservableObject {
     return true
   }
 
-  /// Re-fetches configuration and payment methods from the backend and returns the session to `.ready`. Does nothing
-  /// before the session is `.ready`, after it ended with `.success` or `.dismissed`, while a payment is processing, and
-  /// while `onBeforePaymentCreate` waits for your decision; concurrent calls are ignored. Failures are delivered via
-  /// `onCompletion`. A `cancel()` during the reload leaves the cancelled session alone.
+  /// Re-fetches configuration and payment methods from the backend and returns the session to `.ready`.
+  ///
+  /// Does nothing:
+  /// - before the session is `.ready`, and after it ended with `.success` or `.dismissed`
+  /// - while a payment is processing, or while `onBeforePaymentCreate` waits for your decision
+  /// - while a backend-driven payment method is open or its payment runs
+  /// - after another checkout took over, until this session's view appears again
+  /// - while another `refresh()` runs
+  ///
+  /// Failures are delivered via `onCompletion`. After a failed fetch the session keeps its client session, so
+  /// payments keep working. A `cancel()` during the reload leaves the cancelled session alone.
   public func refresh() async {
     // Reloading would drop the running payment's method scope, or the screen the merchant decides on.
     // A wait for the shopper's app is in progress, but does not outlive a close.
@@ -304,8 +316,11 @@ public final class PrimerCheckoutSession: ObservableObject {
   }
 
   /// Tears the session down: dismisses the checkout scope, clears the DI container, drops cached
-  /// sub-sessions, and resets to a restartable state. A payment that is running when you call it still reports its
-  /// outcome through `onCompletion`. Idempotent.
+  /// sub-sessions, and resets to a restartable state. Idempotent.
+  ///
+  /// A payment that cannot be stopped, such as a card payment, still reports its outcome through `onCompletion`.
+  /// Other payments stop, and `onCompletion` receives `.dismissed` or nothing. A stopped payment can already exist
+  /// on the backend, so rely on your webhook for its result.
   ///
   /// The modifier calls this when its view leaves the hierarchy: a closed sheet, a pop or a removed
   /// view. A tab switch, a screen pushed over the view or the app going to the background keep the
