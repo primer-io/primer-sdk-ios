@@ -157,7 +157,7 @@ final class ApplePayShippingSession: LogReporter {
     mode == .callbacks && options.isEmpty
   }
 
-  /// Ends the attempt. Steps that settle later log nothing.
+  /// Ends the attempt. Steps that settle later log and commit nothing.
   func finish() {
     isFinished = true
   }
@@ -186,6 +186,7 @@ final class ApplePayShippingSession: LogReporter {
   }
 
   private func commit(_ option: PrimerShippingOption, trigger: ExpressCheckoutShippingLog.Trigger) async throws {
+    guard !isFinished else { throw CancellationError() }
     // Dropped up front, not on the way out: from here until the new commit verifies, nothing the
     // session holds describes the amount Apple would charge.
     verifiedCommit = nil

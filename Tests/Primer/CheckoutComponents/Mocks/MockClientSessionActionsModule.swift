@@ -21,6 +21,12 @@ final class MockClientSessionActionsModule: ClientSessionActionsProtocol {
     private var _unselectPaymentMethodCallCount = 0
     private var _dispatchActionsCalls: [[ClientSession.Action]] = []
     private var _onSelectPaymentMethod: (() async throws -> Void)?
+    private var _onDispatchActions: (([ClientSession.Action]) -> Void)?
+
+    var onDispatchActions: (([ClientSession.Action]) -> Void)? {
+        get { synchronized { _onDispatchActions } }
+        set { synchronized { _onDispatchActions = newValue } }
+    }
 
     var selectPaymentMethodError: Error? {
         get { synchronized { _selectPaymentMethodError } }
@@ -71,6 +77,7 @@ final class MockClientSessionActionsModule: ClientSessionActionsProtocol {
             _unselectPaymentMethodError = nil
             _dispatchActionsError = nil
             _onSelectPaymentMethod = nil
+            _onDispatchActions = nil
         }
     }
 
@@ -91,6 +98,7 @@ final class MockClientSessionActionsModule: ClientSessionActionsProtocol {
 
     func dispatch(actions: [ClientSession.Action]) async throws {
         synchronized { _dispatchActionsCalls.append(actions) }
+        onDispatchActions?(actions)
         if let dispatchActionsError {
             throw dispatchActionsError
         }

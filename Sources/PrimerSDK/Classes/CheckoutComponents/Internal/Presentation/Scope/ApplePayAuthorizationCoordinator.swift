@@ -26,6 +26,8 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
   /// The options the sheet opened with. A contact update that omits them clears the sheet's shipping
   /// list, so the legacy path has to resend them on every address change.
   private var requestShippingMethods: [PKShippingMethod] = []
+  /// Writes the legacy-mode shipping changes. Without it nothing is written.
+  var clientSessionActions: ClientSessionActionsProtocol?
 
   init(shippingSession: ApplePayShippingSession? = nil) {
     self.shippingSession = shippingSession
@@ -134,10 +136,14 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     didSelectShippingContact contact: PKContact
   ) async -> PKPaymentRequestShippingContactUpdate {
     guard let shippingSession, shippingSession.mode != .legacy else {
+      let error = await writeLegacyShipping(ApplePayContactActions.sheetShippingAddress(of: contact))
+      let methods = ApplePayRequestBuilder.legacyShippingMethods()
+      // As Drop-in does: an address without options must not authorize when the merchant requires one.
+      let unserviceable = error == nil && methods?.isEmpty != false && Self.requiresShippingMethod
       return PKPaymentRequestShippingContactUpdate(
-        errors: nil,
+        errors: unserviceable ? [PKPaymentError(.shippingAddressUnserviceableError)] : error.map { [$0] },
         paymentSummaryItems: currentSummaryItems(),
-        shippingMethods: requestShippingMethods
+        shippingMethods: unserviceable ? [] : methods ?? requestShippingMethods
       )
     }
 
@@ -174,7 +180,13 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     didSelectShippingMethod shippingMethod: PKShippingMethod
   ) async -> PKPaymentRequestShippingMethodUpdate {
     guard let shippingSession, shippingSession.mode == .callbacks else {
-      return PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems())
+      let error = await writeLegacyShipping(shippingMethod.identifier.map {
+        .selectShippingMethodActionWithParameters(["shipping_method_id": $0])
+      })
+      let update = PKPaymentRequestShippingMethodUpdate(paymentSummaryItems: currentSummaryItems())
+      // Apple keeps the shopper's pick selected unless the list comes back with the held option first.
+      if error != nil { update.shippingMethods = ApplePayRequestBuilder.legacyShippingMethods() ?? requestShippingMethods }
+      return update
     }
 
     do {
@@ -190,6 +202,23 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
   }
 
   // MARK: - Helpers
+
+  private static var requiresShippingMethod: Bool {
+    PrimerSettings.current.paymentMethodOptions.applePayOptions?.shippingOptions?.requireShippingMethod == true
+  }
+
+  /// Legacy mode writes each shipping change, as Drop-in does, so the SHIPPING and tax modules price the
+  /// open sheet. Returns the error of a failed write.
+  private func writeLegacyShipping(_ action: ClientSession.Action?) async -> Error? {
+    guard let action, let clientSessionActions, (shippingSession?.mode ?? .legacy) == .legacy else { return nil }
+    do {
+      try await clientSessionActions.dispatch(actions: [action])
+      return nil
+    } catch {
+      logger.error(message: "Apple Pay \(action.type.rawValue) failed: \(error.localizedDescription)")
+      return error
+    }
+  }
 
   /// Summary items as the client session stands now, so the sheet shows the total Primer recomputed
   /// after the merchant's commit.

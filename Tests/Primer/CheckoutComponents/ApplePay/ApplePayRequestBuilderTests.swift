@@ -147,6 +147,28 @@ final class ApplePayRequestBuilderTests: XCTestCase {
         XCTAssertNotNil(shippingItem, "Expected shipping item in order items")
     }
 
+    func test_build_withShippingModule_listsTheSelectedOptionFirst() throws {
+        // Given
+        typealias Options = Response.Body.Configuration.CheckoutModule.ShippingMethodOptions
+        let options = Options(
+            shippingMethods: ["standard", "express", "pickup"].map { Options.ShippingMethod(name: $0, description: $0, amount: 500, id: $0) },
+            selectedShippingMethod: "express"
+        )
+        SDKSessionHelper.setUp(
+            withPaymentMethods: [ApplePayTestData.applePayPaymentMethod],
+            order: ApplePayTestData.defaultOrder,
+            checkoutModules: [PrimerAPIConfiguration.CheckoutModule(type: "SHIPPING", requestUrlStr: nil, options: options)]
+        )
+        ApplePayTestData.registerApplePaySettings()
+
+        // When
+        let request = try ApplePayRequestBuilder.build()
+
+        // Then - Apple opens the sheet on the first option, so the session's selection must lead.
+        XCTAssertEqual(request.shippingMethods?.map(\.identifier), ["express", "standard", "pickup"])
+        XCTAssertNil(try ApplePayRequestBuilder.build(mode: .callbacks).shippingMethods)
+    }
+
     func test_build_success_withZeroDecimalCurrency_calculatesCorrectly() throws {
         // Given - Use JPY which is zero decimal
         let order = ClientSession.Order(
