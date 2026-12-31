@@ -29,9 +29,12 @@ public extension View {
   /// - Parameter theme: Overrides the theme the session was built with, and re-themes on every
   ///   change. Pass a value that follows your own app state to switch appearance without rebuilding
   ///   the session. Leave it out to keep the session's own theme.
-  /// - Parameter onCompletion: Receives `.failure` once per failed attempt — the checkout stays
-  ///   usable so the shopper can retry — then `.success` or `.dismissed` exactly once, after which
-  ///   nothing more is delivered.
+  /// - Parameter onCompletion: Receives `.failure` once per failed attempt, and the checkout stays
+  ///   usable so the shopper can retry. Then `.success` or `.dismissed` arrives at most once and ends
+  ///   the session. A `.failure` while the session starts ends it too. A view that leaves the hierarchy
+  ///   with no payment running reports nothing. When the view appears again, an ended session starts
+  ///   again and can deliver a new outcome. After `.success` it stays ended until you call `cancel()`
+  ///   or the view leaves the hierarchy.
   func primerCheckoutSession(
     _ session: PrimerCheckoutSession,
     theme: PrimerCheckoutTheme? = nil,
@@ -72,6 +75,8 @@ private struct PrimerCheckoutSessionModifier: ViewModifier, LogReporter {
         }
       }
       .task {
+        // SwiftUI can run this only after `onDisappear` cancelled it.
+        guard !Task.isCancelled else { return }
         session.setCompletionHandler(onCompletion)
         await session.start()
       }

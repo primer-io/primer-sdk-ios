@@ -42,6 +42,7 @@ final class KlarnaRepositoryImplTests: XCTestCase {
         PrimerAPIConfigurationModule.apiConfiguration = nil
         PrimerAPIConfigurationModule.clientToken = nil
         PrimerInternal.shared.intent = nil
+        PrimerDelegateProxy.clientSessionObserver = nil
         super.tearDown()
     }
 
@@ -883,6 +884,25 @@ final class KlarnaRepositoryImplTests: XCTestCase {
             PrimerAPIConfigurationModule.apiConfiguration?.clientSession?.clientSessionId,
             "updated_session"
         )
+    }
+
+    func test_createSession_notifiesClientSessionObserver() async throws {
+        // Given
+        PrimerInternal.shared.intent = .vault
+        setupKlarnaConfig()
+        let observer = MockClientSessionObserver()
+        PrimerDelegateProxy.clientSessionObserver = observer
+        mockApiClient.fetchConfigurationWithActionsResult = (TestData.APIResponses.updatedConfiguration(totalOrderAmount: 1100), nil)
+        mockApiClient.createKlarnaPaymentSessionResult = (
+            Response.Body.Klarna.PaymentSession(clientToken: "ct", sessionId: "sid", categories: [], hppSessionId: nil, hppRedirectUrl: nil),
+            nil
+        )
+
+        // When
+        _ = try await sut.createSession()
+
+        // Then
+        XCTAssertEqual(observer.updates.map(\.totalAmount), [1100])
     }
 
     // MARK: - tokenize — Missing Payment Session ID After Create

@@ -14,6 +14,11 @@ final class ClientTokenCompletingPaymentTests: XCTestCase {
 
     private let clientToken = MockAppState.mockClientToken
 
+    override func setUp() async throws {
+        try await super.setUp()
+        PrimerInternal.shared.checkoutSessionId = nil
+    }
+
     override func tearDown() async throws {
         PrimerAPIConfigurationModule.resetSession()
         SDKSessionHelper.tearDown()

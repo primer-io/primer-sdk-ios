@@ -97,6 +97,16 @@ final class CheckoutCloseProbeTests: XCTestCase {
         XCTAssertEqual(closes, 1)
     }
 
+    func test_aCheckoutPresentedAgainAfterAClose_reportsItsNextClose() {
+        let probe = probe(in: FakeContainer(isBeingDismissed: true))
+
+        probe.viewWillDisappear(true)
+        probe.viewDidAppear(true)
+        probe.viewWillDisappear(true)
+
+        XCTAssertEqual(closes, 2)
+    }
+
     /// Nests the probe one controller below the container, as SwiftUI hosts it inside the container's own controller.
     private func probe(in container: FakeContainer) -> CheckoutCloseProbe.Controller {
         let content = UIViewController()

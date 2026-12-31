@@ -221,12 +221,26 @@ final class PaymentMethodStartCheckTests: XCTestCase {
         guard case .ready = sut.currentState else { return XCTFail("Expected .ready, got \(sut.currentState)") }
     }
 
+    // A sheet closed while it loads dismisses the checkout as soon as its setup returns.
+    func test_modal_dismissedWhileItLoads_opensNoMethod() async throws {
+        sut = try await makeScope([applePay], isInlineFlow: false, canPayWithApplePay: false, isDismissedAtOnce: true)
+        try await withTimeout(3.0) { [sut] in
+            while sut?.paymentMethodScopeCache[self.applePay.type] == nil { await Task.yield() }
+        }
+        // why: asserting that nothing opens, so give the rest of the load time to run
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertNil(sut.selectedPaymentMethodName, "The closed checkout opened its only method")
+        XCTAssertEqual(sut.currentState, .dismissed)
+    }
+
     // MARK: - Helpers
 
     private func makeScope(
         _ paymentMethods: [PrimerPaymentMethod],
         isInlineFlow: Bool = true,
-        canPayWithApplePay: Bool = true
+        canPayWithApplePay: Bool = true,
+        isDismissedAtOnce: Bool = false
     ) async throws -> DefaultCheckoutScope {
         SDKSessionHelper.setUp(withPaymentMethods: paymentMethods)
         let container = try await ContainerTestHelpers.createTestContainer(
@@ -241,6 +255,7 @@ final class PaymentMethodStartCheckTests: XCTestCase {
             isInlineFlow: isInlineFlow,
             canPayWithApplePay: { canPayWithApplePay }
         )
+        if isDismissedAtOnce { scope.onDismiss() }
         try await withTimeout(3.0) {
             while scope.navigationState == .loading { await Task.yield() }
         }

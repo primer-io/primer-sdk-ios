@@ -55,6 +55,37 @@ extension TestData {
             }
         }
         """
+
+        /// What the backend returns after a client-session action that changed the total.
+        static func updatedConfiguration(totalOrderAmount: Int) -> PrimerAPIConfiguration {
+            let order = ClientSession.Order(
+                id: nil,
+                merchantAmount: nil,
+                totalOrderAmount: totalOrderAmount,
+                totalTaxAmount: nil,
+                countryCode: nil,
+                currencyCode: nil,
+                fees: nil,
+                lineItems: nil
+            )
+            return PrimerAPIConfiguration(
+                coreUrl: nil,
+                pciUrl: nil,
+                binDataUrl: nil,
+                assetsUrl: nil,
+                clientSession: ClientSession.APIResponse(
+                    clientSessionId: "updated_session",
+                    paymentMethod: nil,
+                    order: order,
+                    customer: nil,
+                    testId: nil
+                ),
+                paymentMethods: nil,
+                primerAccountId: nil,
+                keys: nil,
+                checkoutModules: nil
+            )
+        }
     }
 
     // MARK: - Payment Results

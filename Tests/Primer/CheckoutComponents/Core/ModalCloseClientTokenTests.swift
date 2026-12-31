@@ -21,6 +21,7 @@ final class ModalCloseClientTokenTests: XCTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
+        PrimerInternal.shared.checkoutSessionId = nil
         await ContainerTestHelpers.resetSharedContainer()
     }
 

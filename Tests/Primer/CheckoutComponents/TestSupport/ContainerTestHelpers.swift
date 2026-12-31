@@ -49,6 +49,8 @@ enum ContainerTestHelpers {
     /// Call in both `setUp` and `tearDown` of any test class that writes into `DIContainer.shared`.
     @MainActor
     static func resetSharedContainer() async {
+        // A scope left paying by an earlier test would hold the client token against every later checkout.
+        CheckoutSDKInitializer.latestScope = nil
         await DIContainer.clearContainer()
     }
 
@@ -73,7 +75,9 @@ enum ContainerTestHelpers {
     /// Installs a fresh minimal test container as `DIContainer.shared` so the scope's init can actually run.
     /// The test may later swap the container via `DIContainer.setContainer(_:)`; the scope's stored state survives.
     @MainActor
-    static func createSettledCheckoutScope() async throws -> DefaultCheckoutScope {
+    static func createSettledCheckoutScope(
+        isReplaced: @escaping @MainActor () -> Bool = { false }
+    ) async throws -> DefaultCheckoutScope {
         let container = try await createTestContainer()
         await DIContainer.setContainer(container)
 
@@ -86,7 +90,8 @@ enum ContainerTestHelpers {
         let scope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: settings,
-            navigator: navigator
+            navigator: navigator,
+            isReplaced: isReplaced
         )
 
         // Drain the state stream until the scope exits `.initializing`. Bounded by a generous timeout

@@ -37,6 +37,13 @@ final class DIContainer: LogReporter {
       return previous
     }
 
+    /// Clears the container only while it is `expected`, in a single actor hop.
+    func clear(ifCurrent expected: Container) -> Bool {
+      guard (container as? Container) === expected else { return false }
+      container = nil
+      return true
+    }
+
     func getScopedContainer(for scopeId: String) -> (any ContainerProtocol)? {
       scopedContainers[scopeId]
     }
@@ -85,6 +92,12 @@ final class DIContainer: LogReporter {
   static func clearContainer() async {
     await shared.storage.setContainer(nil)
     shared.cachedContainer = nil
+  }
+
+  /// Clears the container only while it is still `container`, so one checkout never clears another's.
+  static func clearContainer(ifCurrent container: Container) async {
+    guard await shared.storage.clear(ifCurrent: container) else { return }
+    if (shared.cachedContainer as? Container) === container { shared.cachedContainer = nil }
   }
 
   static func setupMainContainer() async {

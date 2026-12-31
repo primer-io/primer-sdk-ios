@@ -55,6 +55,8 @@ public protocol PrimerDelegate {
 
 // swiftlint:disable:next type_body_length
 final class PrimerDelegateProxy: LogReporter {
+    @MainActor weak static var clientSessionObserver: (any ClientSessionObserver)?
+
     static func primerDidTokenizePaymentMethod(
         _ paymentMethodTokenData: PrimerPaymentMethodTokenData,
         decisionHandler: @escaping (PrimerResumeDecisionProtocol) -> Void
@@ -455,6 +457,8 @@ final class PrimerDelegateProxy: LogReporter {
 
     @MainActor
     static func primerClientSessionDidUpdate(_ clientSession: PrimerClientSession) async {
+        // Ahead of the switch: inside CheckoutComponents the type often reads `.headless`.
+        clientSessionObserver?.clientSessionDidUpdate(clientSession)
         if PrimerInternal.shared.sdkIntegrationType == .headless {
             PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidUpdateClientSession?(clientSession)
         } else if PrimerInternal.shared.sdkIntegrationType == .dropIn {

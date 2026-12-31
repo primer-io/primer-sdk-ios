@@ -123,6 +123,8 @@ final class KlarnaRepositoryImpl: KlarnaRepository, LogReporter {
       request: updateRequest
     )
     PrimerAPIConfigurationModule.apiConfiguration?.clientSession = configuration.clientSession
+    // Not through the delegate proxy, so headless delegates get no new callbacks.
+    PrimerDelegateProxy.clientSessionObserver?.clientSessionDidUpdate(PrimerClientSession(from: configuration))
 
     // Create Klarna payment session
     let sessionBody = KlarnaHelpers.getKlarnaPaymentSessionBody(

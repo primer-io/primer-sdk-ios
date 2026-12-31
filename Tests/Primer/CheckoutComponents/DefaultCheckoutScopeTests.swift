@@ -217,6 +217,47 @@ final class DefaultCheckoutScopeBehaviorTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .dismissed)
     }
 
+    // The checkout that starts again uses the same navigator.
+    func test_end_withoutReportingTheDismissal_leavesTheNavigatorToTheNextScope() async throws {
+        // Given
+        sut = try await makeSettledSut()
+        sut.updateNavigationState(.paymentMethodSelection)
+
+        // When
+        sut.end(reportsDismissal: false)
+
+        // Then
+        XCTAssertEqual(sut.currentState, .dismissed)
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+        XCTAssertEqual(navigator.checkoutCoordinator.currentRoute, .splash)
+
+        // When - a late step of the ended scope, after the next one opened its list
+        navigator.navigateToPaymentSelection()
+        sut.cancelActivePaymentMethod(returnToSelection: false)
+
+        // Then
+        XCTAssertEqual(navigator.checkoutCoordinator.currentRoute, .paymentMethodSelection)
+        XCTAssertEqual(sut.navigationState, .paymentMethodSelection)
+    }
+
+    func test_isPayingOrOver_isTrueForARunningPaymentAndAfterTheEnd() async throws {
+        sut = try await makeSettledSut()
+        XCTAssertFalse(sut.isPayingOrOver)
+
+        sut.startProcessing(payingWith: nil)
+        XCTAssertTrue(sut.isPayingOrOver)
+
+        sut.handlePaymentError(PrimerError.unknown(message: "declined"))
+        XCTAssertFalse(sut.isPayingOrOver)
+
+        sut.handlePaymentSuccess(makePaymentResult())
+        XCTAssertTrue(sut.isPayingOrOver)
+
+        sut = try await makeSettledSut()
+        sut.onDismiss()
+        XCTAssertTrue(sut.isPayingOrOver)
+    }
+
     func test_onDismiss_stopsTheRunningPaymentMethod() async throws {
         sut = try await makeSettledSut()
         let repository = MockWebRedirectRepository()

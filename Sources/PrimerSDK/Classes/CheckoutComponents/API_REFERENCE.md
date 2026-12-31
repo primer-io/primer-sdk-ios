@@ -25,7 +25,7 @@ public struct PrimerCheckout: View {
 }
 ```
 
-`onCompletion` follows the session's contract. It receives `.failure` once per failed attempt, including a failed initialization, while the SDK error screen stays up for a retry. Then it receives `.success` or `.dismissed` exactly once. `.success` arrives after the SDK success screen closes. Close your sheet on `.success` and `.dismissed`, not on `.failure`.
+`onCompletion` receives `.failure` once per failed attempt, including a failed initialization, while the SDK error screen stays up for a retry. Then it receives `.success` or `.dismissed` at most once. A swipe that closes your own sheet before any payment or `onBeforePaymentCreate` call reports nothing. The same view presented again after a close starts a new checkout with its own outcome, unless the earlier payment still runs. `.success` arrives after the SDK success screen closes. Close your sheet on `.success` and `.dismissed`, not on `.failure`, unless `isErrorScreenEnabled` is `false`.
 
 `onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. Until you call the decision handler, the sheet can be swiped away only with `.gestures` in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. The decision drops as the swipe starts, so a swipe the shopper drags back drops it too, and the next pay tap asks you again. While the sheet opens its only method, which has no pay tap, and for a method that asks as it opens, such as a backend-driven one, a dragged-back swipe asks you again at once. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
 
@@ -38,7 +38,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   public enum Phase: Equatable { case initializing, ready }
   @Published public private(set) var phase: Phase
 
-  /// Amount, currency, order, line items, fees and customer. Non-nil from `.ready` onwards.
+  /// Amount, currency, order, line items, fees and customer. Non-nil from `.ready` onwards, and
+  /// republished after each client-session update the SDK makes mid-checkout.
   @Published public private(set) var clientSession: PrimerClientSession?
 
   public var onBeforePaymentCreate: BeforePaymentCreateHandler?
@@ -316,8 +317,9 @@ initializing -> ready -> success | failure -> dismissed
 ```
 
 `.ready` carries a snapshot taken when the checkout initializes, and again after `refresh()`. A
-client-session update triggered mid-checkout (surcharge, billing address) does not re-emit it.
-When switching on this enum, include a `default` case so future additions do not break the build.
+client-session update triggered mid-checkout (surcharge, billing address) does not re-emit it,
+but `PrimerCheckoutSession.clientSession` follows it. When switching on this enum, include a
+`default` case so future additions do not break the build.
 
 ```swift
 public enum PrimerCheckoutState: Equatable {
