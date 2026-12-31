@@ -100,6 +100,38 @@ final class ConfigurationServiceTests: XCTestCase {
         XCTAssertNotNil(result)
     }
 
+    // MARK: - isCardholderNameEnabled
+
+    func test_isCardholderNameEnabled_withoutCardInformationModule_isTrue() {
+        SDKSessionHelper.setUp(checkoutModules: [makeBillingAddressModule()])
+
+        XCTAssertTrue(sut.isCardholderNameEnabled)
+    }
+
+    func test_isCardholderNameEnabled_withoutOptions_isTrue() {
+        SDKSessionHelper.setUp(checkoutModules: [makeCheckoutModule(type: "CARD_INFORMATION")])
+
+        XCTAssertTrue(sut.isCardholderNameEnabled)
+    }
+
+    func test_isCardholderNameEnabled_withoutTheNameKey_isTrue() throws {
+        SDKSessionHelper.setUp(checkoutModules: [try makeCardInformationModule(#"{"saveCardCheckbox":true}"#)])
+
+        XCTAssertTrue(sut.isCardholderNameEnabled)
+    }
+
+    func test_isCardholderNameEnabled_whenTrue_isTrue() throws {
+        SDKSessionHelper.setUp(checkoutModules: [try makeCardInformationModule(#"{"cardHolderName":true}"#)])
+
+        XCTAssertTrue(sut.isCardholderNameEnabled)
+    }
+
+    func test_isCardholderNameEnabled_whenFalse_isFalse() throws {
+        SDKSessionHelper.setUp(checkoutModules: [try makeCardInformationModule(#"{"cardHolderName":false}"#)])
+
+        XCTAssertFalse(sut.isCardholderNameEnabled)
+    }
+
     // MARK: - currency
 
     func test_currency_whenConfigNil_returnsNil() {
@@ -327,5 +359,13 @@ private extension ConfigurationServiceTests {
             requestUrlStr: nil,
             options: nil
         )
+    }
+
+    func makeCardInformationModule(_ optionsJSON: String) throws -> PrimerAPIConfiguration.CheckoutModule {
+        let options = try JSONDecoder().decode(
+            PrimerAPIConfiguration.CheckoutModule.CardInformationOptions.self,
+            from: Data(optionsJSON.utf8)
+        )
+        return PrimerAPIConfiguration.CheckoutModule(type: "CARD_INFORMATION", requestUrlStr: nil, options: options)
     }
 }

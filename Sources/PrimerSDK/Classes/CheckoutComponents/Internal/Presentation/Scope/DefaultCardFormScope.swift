@@ -85,7 +85,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     // `PrimerCardFormState.configuration` to learn which fields this session requires.
     let billingFields = buildBillingAddressFields()
     structuredState.configuration = CardFormConfiguration(
-      cardFields: [.cardNumber, .expiryDate, .cvv, .cardholderName],
+      cardFields: [.cardNumber, .expiryDate, .cvv] + (configurationService.isCardholderNameEnabled ? [.cardholderName] : []),
       billingFields: billingFields,
       requiresBillingAddress: !billingFields.isEmpty
     )
@@ -523,7 +523,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
       && !structuredState.data[.cardNumber].replacingOccurrences(of: " ", with: "").isEmpty
     let hasValidCvv = cvv && !structuredState.data[.cvv].isEmpty
     let hasValidExpiry = expiry && !structuredState.data[.expiryDate].isEmpty
-    let hasValidCardholderName = cardholderName && !structuredState.data[.cardholderName].isEmpty
+    let hasValidCardholderName = !structuredState.configuration.cardFields.contains(.cardholderName)
+      || cardholderName && !structuredState.data[.cardholderName].isEmpty
 
     structuredState.isValid =
       hasValidCardNumber && hasValidCvv && hasValidExpiry && hasValidCardholderName && hasValidBillingAddress
