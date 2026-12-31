@@ -302,7 +302,7 @@ public enum PrimerCheckoutState: Equatable {
   case ready(clientSession: PrimerClientSession)
   case success(PaymentResult)
   case dismissed
-  case failure(PrimerError, checkoutData: PrimerCheckoutData? = nil)  // checkoutData: payment id + order id when a payment was created
+  case failure(PrimerError, checkoutData: PrimerCheckoutData? = nil)  // checkoutData: payment id + order id of a created payment. Can be nil even if a payment exists
 }
 ```
 
