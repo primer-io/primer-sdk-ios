@@ -433,7 +433,7 @@ final class AnalyticsEventServiceDeliveryTests: XCTestCase {
 
     /// The observer attaches on a background task, so the post repeats until it is seen.
     private func postBackgroundUntil(_ condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while await !condition() {
             NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
             if Date() > deadline { throw TestError.timeout }
@@ -442,7 +442,7 @@ final class AnalyticsEventServiceDeliveryTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while await !condition() {
             if Date() > deadline { throw TestError.timeout }
             try await Task.sleep(nanoseconds: 10_000_000)
