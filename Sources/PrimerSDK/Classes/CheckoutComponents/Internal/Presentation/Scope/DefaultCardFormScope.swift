@@ -118,7 +118,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
 
     networkDetectionTask = Task { [weak self] in
       for await networks in interactor.networkDetectionStream {
-        guard let self else { return }
+        guard let self, !Task.isCancelled else { return }
         structuredState.availableNetworks = networks.map { PrimerCardNetwork(network: $0) }
 
         // Drop a manual selection the latest detection no longer offers (card number changed).
@@ -153,7 +153,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
 
     binDataTask = Task { [weak self] in
       for await binData in cardNetworkDetectionInteractor.binDataStream {
-        guard let self else { return }
+        guard let self, !Task.isCancelled else { return }
         structuredState.binData = binData
       }
     }
@@ -353,9 +353,11 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     }
   }
 
-  // A running payment cannot be stopped, so leaving the form would only hide it, as in the Drop-in.
+  // A running payment cannot be stopped, so leaving would only hide it; the merchant's pending decision is dropped instead.
+  private var canLeave: Bool { !structuredState.isLoading || checkoutScope?.isAwaitingPaymentDecision == true }
+
   func onBack() {
-    if presentationContext.shouldShowBackButton, !structuredState.isLoading {
+    if presentationContext.shouldShowBackButton, canLeave {
       lastSentNetwork = nil
       networkSelectionTask?.cancel()
       checkoutScope?.checkoutNavigator.navigateBack()
@@ -363,12 +365,18 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func cancel() {
-    guard !structuredState.isLoading else { return }
+    // An idle form does not own the decision a saved card or a picked method waits on, so it stays as it is.
+    if !structuredState.isLoading, checkoutScope?.isAwaitingPaymentDecision == true { return }
+    guard canLeave else { return }
     networkDetectionTask?.cancel()
     networkDetectionTask = nil
     binDataTask?.cancel()
     binDataTask = nil
     networkSelectionTask?.cancel()
+    if structuredState.isLoading {
+      // A form on the merchant's own page pays from the list, so leaving it changes no screen that would drop the decision.
+      checkoutScope?.cancelPaymentDecision()
+    }
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 

@@ -234,13 +234,14 @@ final class DefaultQRCodeScopeTests: XCTestCase {
     func test_prepareForReentry_restartsFlowAfterReturnToSelection() async throws {
         // Regression: the one-shot `start()` guard was never reset, so re-selecting a cancelled
         // payment method showed a stale screen and never restarted polling.
+        // The first run fails, because after a success the checkout starts no further payment.
         mockInteractor.startPaymentResult = .success(QRCodeTestData.defaultPaymentData)
-        mockInteractor.pollAndCompleteResult = .success(QRCodeTestData.successPaymentResult)
+        mockInteractor.pollAndCompleteResult = .failure(TestError.unknown)
         let interactor = mockInteractor!
         let sut = createScope()
 
         sut.start()
-        _ = try await awaitValue(sut.state, matching: { $0.status == .success })
+        _ = try await awaitValue(sut.state, matching: { if case .failure = $0.status { true } else { false } })
         XCTAssertEqual(interactor.startPaymentCallCount, 1)
 
         // The guard blocks a redundant restart while still active.

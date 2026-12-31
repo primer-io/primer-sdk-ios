@@ -71,20 +71,6 @@ final class EntryPointPaymentGateTests: XCTestCase {
         XCTAssertNil(PrimerInternal.shared.currentIdempotencyKey)
     }
 
-    func test_invokeBeforePaymentCreate_whilePending_flagsNavigator() async throws {
-        let scope = try await ContainerTestHelpers.createReadyCheckoutScope()
-        var decide: ((PrimerPaymentCreationDecision) -> Void)?
-        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
-
-        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.card) }
-        try await waitUntil { decide != nil }
-        XCTAssertTrue(scope.checkoutNavigator.isAwaitingPaymentDecision)
-
-        decide?(.continuePaymentCreation())
-        try await gate.value
-        XCTAssertFalse(scope.checkoutNavigator.isAwaitingPaymentDecision)
-    }
-
     func test_gateAbortWithMessage_errorScreenShowsIt_andTheFailureCarriesIt() async throws {
         let (scope, error) = try await abortedPayment(message: "Card limit reached")
 
@@ -122,12 +108,5 @@ final class EntryPointPaymentGateTests: XCTestCase {
             return (scope, failure.error)
         }
         throw PrimerError.unknown(message: "Expected the merchant abort")
-    }
-
-    private func waitUntil(_ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(1)
-        while !condition(), Date() < deadline {
-            try await Task.sleep(nanoseconds: 10_000_000)
-        }
     }
 }

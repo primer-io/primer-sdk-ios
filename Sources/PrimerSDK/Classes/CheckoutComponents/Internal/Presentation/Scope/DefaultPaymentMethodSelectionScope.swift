@@ -184,6 +184,10 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     checkoutScope?.onDismiss()
   }
 
+  func setLoading(_ isLoading: Bool) {
+    internalState.isLaunchingPaymentMethod = isLoading
+  }
+
   // MARK: - Vault Payment
 
   func payWithVaultedPaymentMethod() async {
@@ -252,6 +256,9 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     vaultedMethod: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod,
     additionalData: PrimerVaultedPaymentMethodAdditionalData?
   ) async {
+    // A released checkout has no merchant gate to ask and nobody to tell the outcome.
+    guard let checkoutScope else { return }
+
     // A merchant's own pay button need not disable itself, so guard against a double tap here.
     guard !internalState.isVaultPaymentLoading else {
       return logger.warn(message: "[Vault] A payment is already in flight, ignoring the repeat submit")
@@ -259,7 +266,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
     logger.info(message: "[Vault] Starting payment with vaulted method: \(vaultedMethod.id)")
 
-    if #available(iOS 16.0, *), let checkoutScope,
+    if #available(iOS 16.0, *),
        let scope: DefaultBackendDrivenScope = checkoutScope.getPaymentMethodScope(for: vaultedMethod.paymentMethodType) {
       scope.prepareForReentry()
       scope.start(paymentInstrumentTokenId: vaultedMethod.id)
@@ -274,13 +281,13 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
     do {
       // The merchant gate runs before `startProcessing()`, as on every other payment method.
       do {
-        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: vaultedMethod.paymentMethodType)
+        try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: vaultedMethod.paymentMethodType)
       } catch is CancellationError {
         internalState.isVaultPaymentLoading = false
         return
       }
       // Without this the payment runs behind the merchant's own list, with nothing to show it started.
-      checkoutScope?.startProcessing(payingWith: nil)
+      checkoutScope.startProcessing(payingWith: nil)
 
       guard let container = await DIContainer.current else {
         throw PrimerError.unknown(message: "DIContainer.current is nil")
@@ -296,14 +303,14 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
       )
 
       internalState.isVaultPaymentLoading = false
-      checkoutScope?.handlePaymentSuccess(result)
+      checkoutScope.handlePaymentSuccess(result)
 
     } catch {
       internalState.isVaultPaymentLoading = false
       logger.error(message: "[Vault] Payment failed: \(error.localizedDescription)")
 
       let failure = PaymentFailure(unwrapping: error)
-      checkoutScope?.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
+      checkoutScope.handlePaymentError(failure.error, checkoutData: failure.checkoutData)
     }
   }
 
@@ -330,8 +337,10 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
   }
 
   func showAllVaultedPaymentMethods() {
+    // As row picks, the list takes no taps while the merchant decides, since leaving the screen drops the decision.
+    guard let checkoutScope, !checkoutScope.isAwaitingPaymentDecision, !checkoutScope.isLaunchingPaymentMethod else { return }
     logger.info(message: "[Vault] Navigating to all vaulted payment methods screen")
-    checkoutScope?.updateNavigationState(.vaultedPaymentMethods)
+    checkoutScope.updateNavigationState(.vaultedPaymentMethods)
   }
 
   func showOtherWaysToPay() {
@@ -392,6 +401,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
   func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
     checkoutScope?.setSelectedVaultedPaymentMethod(method)
+    // The checkout syncs only its current scope, not one a session kept across `refresh()`.
+    syncSelectedVaultedPaymentMethod()
   }
 
   // MARK: - Vault Delete

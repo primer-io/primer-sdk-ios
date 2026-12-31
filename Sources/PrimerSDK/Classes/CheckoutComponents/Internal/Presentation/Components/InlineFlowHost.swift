@@ -85,6 +85,7 @@ struct InlineFlowHost: View, LogReporter {
     // The sheet is SDK UI, so it follows a forced appearance the way `PrimerCheckout` does.
     .applyAppearanceMode(appearanceMode)
     .modifier(PaymentSwipeLock(scope: scope, dismissalMechanism: scope.dismissalMechanism))
+    .background(SheetCloseObserver(onWillClose: { handleSheetWillClose() }, onStay: { scope.checkoutDidStay() }))
   }
 
   /// FLOW states need a follow-up screen presented in the sheet. NON-FLOW states are owned by the
@@ -107,8 +108,26 @@ struct InlineFlowHost: View, LogReporter {
   /// cleanly. Modeling this as a coordinator stack-pop double-popped the stack (the screen's back
   /// already pops), which emptied it and left "back" doing nothing.
   /// A payment in flight still ends in success or failure, so swiping its sheet away does not abandon it.
-  private func handleSheetDismiss() {
+  func handleSheetDismiss() {
+    // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
+    if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
     scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: scope.currentNavigationState != .processing)
+  }
+
+  /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
+  func handleSheetWillClose() {
+    // A sheet the SDK closes for an outcome or a screen change is not the shopper leaving a decision.
+    guard scope.currentNavigationState.presentsInlineFlowSheet, !showsNoDecision else { return }
+    scope.checkoutWillClose()
+  }
+
+  /// A success, or a failure without the SDK error screen and its Retry, which closes on its own.
+  private var showsNoDecision: Bool {
+    switch scope.currentNavigationState {
+    case .success: true
+    case .failure: !scope.isErrorScreenEnabled
+    default: false
+    }
   }
 
   private func loadDesignTokens(for colorScheme: ColorScheme) async {
@@ -131,32 +150,22 @@ struct InlineFlowHost: View, LogReporter {
   }
 }
 
-/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. A payment
-/// cannot be stopped once the merchant gate or the processing starts, so the sheet also stays until
-/// its outcome. The scope's state is read here because a presented sheet does not pick up later
-/// state of the view that presents it.
+/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. With it, the sheet
+/// stays while the processing runs, and a swipe while the merchant gate waits drops the decision as Back and Close do.
+/// The scope's state is read here because a presented sheet does not pick up later state of the view that presents it.
 @available(iOS 15.0, *)
 struct PaymentSwipeLock: ViewModifier {
   let scope: (any CheckoutScopeInternal)?
   let dismissalMechanism: [DismissalMechanism]
   @State private var isProcessing = false
-  @State private var isAwaitingPaymentDecision = false
 
   func body(content: Content) -> some View {
     content
-      .background(ModalPresentationLock(
-        isLocked: !dismissalMechanism.contains(.gestures) || isProcessing || isAwaitingPaymentDecision
-      ))
+      .background(ModalPresentationLock(isLocked: !dismissalMechanism.contains(.gestures) || isProcessing))
       .task(id: scope.map(ObjectIdentifier.init)) {
         guard let scope else { return }
         for await state in scope.navigationStateStream {
           isProcessing = state == .processing
-        }
-      }
-      .task(id: scope.map(ObjectIdentifier.init)) {
-        guard let scope else { return }
-        for await isAwaiting in scope.isAwaitingPaymentDecisionStream {
-          isAwaitingPaymentDecision = isAwaiting
         }
       }
   }

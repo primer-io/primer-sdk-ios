@@ -49,15 +49,8 @@ struct FlowScreenFactory: LogReporter {
     }
   }
 
-  @ViewBuilder
   private func makeLoadingView() -> some View {
-    if scope.isInitScreenEnabled {
-      SplashScreen()
-    } else {
-      EmptyView().onAppear {
-        logger.debug(message: "[CheckoutComponents] Init screen disabled - skipping loading view")
-      }
-    }
+    LaunchLoadingView(scope: scope, onClose: closeAction)
   }
 
   private func makePaymentMethodSelectionView() -> some View {
@@ -183,6 +176,40 @@ struct FlowScreenFactory: LogReporter {
       logger.info(message: "Checkout dismissed, calling completion callback")
       Task { @MainActor in
         onCompletion?(.dismissed)
+      }
+    }
+  }
+}
+
+/// Without the init screen, the only payment method still shows loading while the merchant decides, not an empty sheet.
+/// That wait has no way back to a list, so it shows the merchant's close button.
+@available(iOS 15.0, *)
+private struct LaunchLoadingView: View {
+  let scope: any CheckoutScopeInternal
+  let onClose: (() -> Void)?
+  @State private var isLaunching = false
+  @Environment(\.designTokens) private var tokens
+
+  /// Once the methods loaded, this is the lone method's launch. A merchant that drops the decision opens nothing,
+  /// so the screen keeps loading and the close button, as the Drop-in's loading screen does.
+  private var showsLaunch: Bool {
+    if case .ready = scope.currentState { return true }
+    return isLaunching
+  }
+
+  var body: some View {
+    // A stack with no child may never appear, so a zero-size view keeps the observation running.
+    ZStack(alignment: .topTrailing) {
+      Color.clear.frame(width: 0, height: 0)
+      if scope.isInitScreenEnabled || showsLaunch { SplashScreen() }
+      if showsLaunch, let onClose {
+        CheckoutHeaderButton(config: .closeButton(action: onClose))
+          .padding(PrimerSpacing.large(tokens: tokens))
+      }
+    }
+    .task {
+      for await value in scope.isLaunchingPaymentMethodStream {
+        isLaunching = value
       }
     }
   }

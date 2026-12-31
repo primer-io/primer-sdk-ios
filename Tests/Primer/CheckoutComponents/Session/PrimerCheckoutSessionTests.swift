@@ -342,6 +342,37 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     XCTAssertEqual(sut.phase, .ready)
   }
 
+  // A reload would leave the screen the merchant decides on, which drops the decision.
+  func test_refresh_whileTheMerchantDecides_doesNothingAndTheContinueStillPays() async throws {
+    _ = try await makeSettledScope()
+    // Inline, as the session's own scope, so the reload ends on the list as it does for the merchant.
+    let scope = DefaultCheckoutScope(
+      clientToken: TestData.Tokens.valid,
+      settings: PrimerSettings(),
+      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+      isInlineFlow: true
+    )
+    let sut = PrimerCheckoutSession(clientToken: token)
+    let task = Task { await sut.observeCheckoutState(scope) }
+    defer { task.cancel() }
+    try await withTimeout(3.0) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    let card = PrimerPaymentMethodType.paymentCard.rawValue
+    scope.updateNavigationState(.paymentMethod(card))
+    var decide: ((PrimerPaymentCreationDecision) -> Void)?
+    scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+    let decision = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: card) }
+    for _ in 0 ..< 100 where decide == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+
+    await sut.refresh()
+    decide?(.continuePaymentCreation())
+    let outcome = await decision.result
+
+    XCTAssertEqual(scope.navigationState, .paymentMethod(card))
+    XCTAssertNoThrow(try outcome.get(), "The merchant's continue was dropped")
+  }
+
   // Regression: a failed refresh used the one-shot latch, so the payment that followed never arrived.
   func test_refresh_whenReloadFails_stillDeliversTheLaterSuccess() async throws {
     let scope = try await makeSettledScope()

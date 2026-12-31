@@ -9,22 +9,40 @@ import SwiftUI
 
 extension View {
     /// Wires an inline ``PrimerCheckoutSession`` and surfaces its terminal outcome as an alert that
-    /// dismisses the demo — the minimal completion handling most inline demos need.
+    /// dismisses the demo — the minimal completion handling most inline demos need. A failure gets no
+    /// alert while the SDK error screen is on, because that screen offers the retry.
     @available(iOS 15.0, *)
     func demoCheckout(_ session: PrimerCheckoutSession) -> some View {
         modifier(DemoCheckoutModifier(session: session))
     }
 }
 
+extension EnvironmentValues {
+    /// The demo's `isErrorScreenEnabled`, set by ``DemoScaffold``.
+    var demoShowsErrorScreen: Bool {
+        get { self[DemoShowsErrorScreenKey.self] }
+        set { self[DemoShowsErrorScreenKey.self] = newValue }
+    }
+}
+
+private struct DemoShowsErrorScreenKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
 @available(iOS 15.0, *)
 private struct DemoCheckoutModifier: ViewModifier {
     let session: PrimerCheckoutSession
     @SwiftUI.Environment(\.dismiss) private var dismiss
+    @SwiftUI.Environment(\.demoShowsErrorScreen) private var showsErrorScreen
     @State private var result: DemoCheckoutResult?
 
     func body(content: Content) -> some View {
         content
-            .primerCheckoutSession(session) { result = DemoCheckoutResult($0) }
+            .primerCheckoutSession(session) { state in
+                // An alert of our own would block the SDK error sheet from presenting.
+                if case .failure = state, showsErrorScreen { return }
+                result = DemoCheckoutResult(state)
+            }
             .alert(result?.title ?? "", isPresented: presented, presenting: result) { _ in
                 Button("Done") { dismiss() }
             } message: { Text($0.message) }

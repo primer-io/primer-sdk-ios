@@ -82,6 +82,7 @@ final class PrimerSelectionSessionTests: XCTestCase {
 
     func syncSelectedVaultedPaymentMethod() {}
     func collapsePaymentMethods() {}
+    func setLoading(_ isLoading: Bool) {}
     func selectVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
       selectedVaulted = method
     }
@@ -243,6 +244,29 @@ final class PrimerSelectionSessionTests: XCTestCase {
     XCTAssertTrue(scope.paidWithVaulted)
   }
 
+  // A session kept across `refresh()` holds a scope that the checkout no longer syncs.
+  func test_selectVaulted_onAScopeTheCheckoutNoLongerSyncs_paysTheMethodPassedIn() async throws {
+    // Given
+    let checkoutScope = try await ContainerTestHelpers.createSettledCheckoutScope()
+    addTeardownBlock { await ContainerTestHelpers.resetSharedContainer() }
+    let interactor = RecordingVaultInteractor()
+    let container = try await ContainerTestHelpers.createTestContainer()
+    _ = try await container.register(SubmitVaultedPaymentInteractor.self).asSingleton().with { _ in interactor }
+    await DIContainer.setContainer(container)
+    let scope = DefaultPaymentMethodSelectionScope(checkoutScope: checkoutScope)
+    checkoutScope.setVaultedPaymentMethods([makeVaultedPaymentMethod(id: "v1"), makeVaultedPaymentMethod(id: "v2")])
+    scope.syncSelectedVaultedPaymentMethod()
+
+    // When
+    PrimerSelectionSession(scope: scope).selectVaulted(makeVaultedPaymentMethod(id: "v2"))
+
+    // Then
+    for _ in 0 ..< 200 where interactor.paidId == nil {
+      try await Task.sleep(nanoseconds: 10_000_000)
+    }
+    XCTAssertEqual(interactor.paidId, "v2")
+  }
+
   func test_setSelectedVaulted_marksWithoutPaying() async throws {
     // Given
     let scope = TrackingSelectionScope()
@@ -291,5 +315,19 @@ final class PrimerSelectionSessionTests: XCTestCase {
 
     // Then
     XCTAssertEqual(session.vaultedPaymentMethods.map(\.id), ["v1", "v2"])
+  }
+}
+
+@available(iOS 15.0, *)
+private final class RecordingVaultInteractor: SubmitVaultedPaymentInteractor, @unchecked Sendable {
+  private(set) var paidId: String?
+
+  func execute(
+    vaultedPaymentMethodId: String,
+    paymentMethodType: String,
+    additionalData: PrimerVaultedPaymentMethodAdditionalData?
+  ) async throws -> PaymentResult {
+    paidId = vaultedPaymentMethodId
+    return PaymentResult(paymentId: "payment", status: .success)
   }
 }

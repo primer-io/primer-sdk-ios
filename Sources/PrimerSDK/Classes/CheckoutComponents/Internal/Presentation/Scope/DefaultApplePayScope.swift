@@ -41,6 +41,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
 
   private(set) var presentationContext: PresentationContext = .fromPaymentSelection
 
+  var isPresentable: Bool { applePayPresentationManager.isPresentable }
+
   private weak var checkoutScope: DefaultCheckoutScope?
   private var processPaymentInteractor: ProcessApplePayPaymentInteractor?
   let analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?

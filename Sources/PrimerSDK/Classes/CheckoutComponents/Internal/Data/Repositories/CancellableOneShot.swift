@@ -27,6 +27,13 @@ final class CancellableOneShot<T>: @unchecked Sendable {
     return oneShot
   }
 
+  /// True also when the cancel came after an answer, which the waiter has not seen yet.
+  var wasCancelled: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return isCancelled
+  }
+
   func cancel() {
     lock.lock()
     isCancelled = true

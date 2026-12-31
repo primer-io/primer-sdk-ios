@@ -46,6 +46,13 @@ final class PrimerSwiftUIBridgeViewController: PrimerViewController {
   private var isUpdatingSize = false
   private var boundsObservation: NSKeyValueObservation?
 
+  /// False while a screen presented over the sheet hides it, which SwiftUI also reports as a disappear.
+  var isClosing: Bool {
+    var sheet: UIViewController = self
+    while let parent = sheet.parent { sheet = parent }
+    return sheet.isBeingDismissed || sheet.presentingViewController == nil
+  }
+
   // MARK: - Initialization
 
   init<Content: View>(swiftUIView: Content) {

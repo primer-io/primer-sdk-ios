@@ -134,18 +134,54 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertEqual(host.presentedViewController?.isModalInPresentation, true)
     }
 
-    func test_merchantSheet_withANavigationView_whileTheGateWaits_cannotBeSwipedAway() async throws {
-        let scope = try await makeScope()
-        var decide: ((PrimerPaymentCreationDecision) -> Void)?
-        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
-        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+    func test_merchantSheet_withANavigationView_whileTheGateWaits_withoutGestures_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [.closeButton])
+        let decide = try await waitAtTheGate(scope)
         let host = show(MerchantNavigationSheet(scope: scope, model: MerchantSheetModel()))
 
         let isModal = try await presentedSheetIsModal(from: host)
         decide?(.abortPaymentCreation())
-        _ = try? await gate.value
 
         XCTAssertTrue(isModal)
+    }
+
+    // The swipe closes the checkout, which drops the decision.
+    func test_merchantSheet_withANavigationView_whileTheGateWaits_withGestures_canBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [.gestures])
+        let decide = try await waitAtTheGate(scope)
+        let host = show(MerchantNavigationSheet(scope: scope, model: MerchantSheetModel()))
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(scope.isAwaitingPaymentDecision)
+        XCTAssertFalse(isModal)
+        decide?(.abortPaymentCreation())
+    }
+
+    func test_inlineSheet_whileTheGateWaits_withoutGestures_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [.closeButton])
+        let host = show(InlineFlowHost(scope: scope))
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        let decide = try await waitAtTheGate(scope)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+        decide?(.abortPaymentCreation())
+
+        XCTAssertTrue(isModal)
+    }
+
+    // The swipe returns to the merchant's layout, which drops the decision.
+    func test_inlineSheet_whileTheGateWaits_withGestures_canBeSwipedAway() async throws {
+        let scope = try await makeScope(dismissalMechanism: [.gestures])
+        let host = show(InlineFlowHost(scope: scope))
+        scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+        let decide = try await waitAtTheGate(scope)
+
+        let isModal = try await presentedSheetIsModal(from: host)
+
+        XCTAssertTrue(scope.isAwaitingPaymentDecision)
+        XCTAssertFalse(isModal)
+        decide?(.abortPaymentCreation())
     }
 
     func test_merchantSheet_withANavigationView_afterProcessing_canBeSwipedAway() async throws {
@@ -240,6 +276,15 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         let scope = try await makeScope()
         scope.updateNavigationState(.processing)
         return scope
+    }
+
+    /// Starts a card payment's gate and returns the merchant's decision handler once the gate waits.
+    private func waitAtTheGate(_ scope: DefaultCheckoutScope) async throws -> ((PrimerPaymentCreationDecision) -> Void)? {
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+        _ = try await awaitValue(scope.isAwaitingPaymentDecisionStream, equalTo: true)
+        return decide
     }
 
     private func show(_ view: some View) -> UIViewController {

@@ -27,7 +27,7 @@ public struct PrimerCheckout: View {
 
 `onCompletion` follows the session's contract. It receives `.failure` once per failed attempt, including a failed initialization, while the SDK error screen stays up for a retry. Then it receives `.success` or `.dismissed` exactly once. `.success` arrives after the SDK success screen closes. Close your sheet on `.success` and `.dismissed`, not on `.failure`.
 
-`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. The sheet cannot be swiped away until you call the decision handler. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
+`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. Until you call the decision handler, the sheet can be swiped away only with `.gestures` in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. The decision drops as the swipe starts, so a swipe the shopper drags back drops it too, and the next pay tap asks you again. While the sheet opens its only method, which has no pay tap, and for a method that asks as it opens, such as a backend-driven one, a dragged-back swipe asks you again at once. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
 
 ### PrimerCheckoutSession + modifier (SwiftUI — composable/inline)
 
@@ -197,7 +197,7 @@ Pre-built slot bodies and per-field building blocks for recomposition.
 }
 ```
 
-`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. The sheet cannot be swiped away until you call the decision handler. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
+`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. If the sheet closes before you call the decision handler, the decision drops and no payment starts. An answer while the shopper still drags the sheet can start the payment. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
 
 ### PrimerCheckoutPresenterDelegate
 
@@ -464,7 +464,8 @@ CheckoutComponents directly.
 
 Without `.gestures`, the shopper cannot swipe away the `PrimerCheckoutPresenter` sheet, the sheet
 you present `PrimerCheckout` in, or the inline session's sheet, on any screen. With `.gestures`,
-the swipe is blocked only while a payment is processing or `onBeforePaymentCreate` has not answered.
+the swipe is blocked only while a payment is processing, except while BLIK, MB WAY or OVO waits for
+approval in the shopper's app. A swipe before `onBeforePaymentCreate` answers drops the decision.
 
 ### PaymentResult
 

@@ -14,9 +14,20 @@ enum BackendDrivenState: Equatable {
     case showingSchema
 }
 
+/// A method that asks the merchant as it opens and has no pay button, so a decision a dragged-back swipe dropped is asked again at once.
+@MainActor
+protocol AsksMerchantOnOpening: AnyObject {
+    /// The run the close dropped; the method starts again once it ended.
+    var activeRun: Task<Void, Never>? { get }
+    /// A close that started drops the merchant's decision, so the run that waits on it ends without a logged end.
+    func closeDropsDecision()
+    /// Starts the dropped run again as it was started, so a saved method pays with its token again.
+    func restartDroppedRun()
+}
+
 @available(iOS 16.0, *)
 @MainActor
-final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObject, LogReporter {
+final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObject, LogReporter, AsksMerchantOnOpening {
 
     typealias FlowFactory = (PrimerPaymentMethod) -> BackendDrivenCheckoutFlow
 
@@ -50,6 +61,9 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     private var hasStarted = false
     private var isStopped = false
     private var schemaWaiter: CheckedContinuation<Void, Never>?
+    private var startedToken: String?
+
+    var activeRun: Task<Void, Never>? { flowTask }
 
     private var config: PrimerPaymentMethod? {
         PrimerAPIConfiguration.paymentMethodConfigs?.first { $0.type == paymentMethodType }
@@ -74,11 +88,20 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
     func start(paymentInstrumentTokenId: String?) {
         guard !hasStarted, flowTask == nil else { return }
         hasStarted = true
+        startedToken = paymentInstrumentTokenId
         run(paymentInstrumentTokenId: paymentInstrumentTokenId)
     }
 
     func prepareForReentry() {
         hasStarted = false
+    }
+
+    func closeDropsDecision() {
+        flow?.isDroppedByCheckout = true
+    }
+
+    func restartDroppedRun() {
+        start(paymentInstrumentTokenId: startedToken)
     }
 
     func submit() {
@@ -147,6 +170,8 @@ final class DefaultBackendDrivenScope: PrimerPaymentMethodScope, ObservableObjec
         case let .failed(error):
             if case .cancelled = error as? PrimerError {
                 guard !isStopped else { return }
+                // A swipe can still be dragged back, so only a finished close ends the checkout; the next start asks again.
+                if checkoutScope.takeDecisionDroppedByClose(of: paymentMethodType) { return prepareForReentry() }
                 return returnToSelection()
             }
             checkoutScope.handlePaymentError(error as? PrimerError ?? PrimerError.unknown(message: error.localizedDescription))

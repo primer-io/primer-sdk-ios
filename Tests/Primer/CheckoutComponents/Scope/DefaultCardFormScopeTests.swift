@@ -1559,6 +1559,106 @@ final class DefaultCardFormScopeTests: XCTestCase {
         }
     }
 
+    func test_onBack_whileTheMerchantDecides_leavesAndALateAnswerStartsNoPayment() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            let coordinator = checkoutScope.checkoutNavigator.checkoutCoordinator
+            coordinator.navigate(to: .paymentMethodSelection)
+            coordinator.navigate(to: .paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue, .fromPaymentSelection))
+
+            let decide = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { Task { await scope.performSubmit() } },
+                cancel: scope.onBack
+            )
+            decide?(.continuePaymentCreation())
+            await Task.yield()
+
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+            XCTAssertEqual(coordinator.navigationStack, [.paymentMethodSelection])
+            XCTAssertFalse(scope.structuredState.isLoading)
+        }
+    }
+
+    // A card form on the merchant's own page pays from the list, so leaving it changes no screen.
+    func test_cancel_onTheMerchantsPageWhileTheMerchantDecides_dropsTheDecision() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            checkoutScope.updateNavigationState(.paymentMethodSelection)
+
+            let decide = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { Task { await scope.performSubmit() } },
+                cancel: scope.cancel
+            )
+            decide?(.continuePaymentCreation())
+            await Task.yield()
+
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+            XCTAssertFalse(scope.structuredState.isLoading)
+        }
+    }
+
+    // An idle form does not own the decision a saved card or a picked method waits on.
+    func test_cancel_ofAnIdleFormWhileAPickWaitsOnTheMerchant_keepsThatDecision() async throws {
+        try await assertIdleCancelKeepsTheDecision(on: .paymentMethodSelection)
+    }
+
+    func test_cancel_ofAnIdleFormWhileASavedCardWaitsOnTheMerchantForItsCvv_keepsThatDecision() async throws {
+        try await assertIdleCancelKeepsTheDecision(on: .cvvRecapture)
+    }
+
+    private func assertIdleCancelKeepsTheDecision(on screen: CheckoutNavigationState) async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            checkoutScope.updateNavigationState(screen)
+            var decide: ((PrimerPaymentCreationDecision) -> Void)?
+            checkoutScope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+            let otherPayment = Task { try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.payPal.rawValue) }
+            _ = try await awaitValue(checkoutScope.isAwaitingPaymentDecisionStream, equalTo: true)
+
+            scope.cancel()
+            decide?(.continuePaymentCreation())
+            let outcome = await otherPayment.result
+
+            XCTAssertNoThrow(try outcome.get())
+            XCTAssertEqual(checkoutScope.currentNavigationState, screen)
+        }
+    }
+
+    func test_cancel_whileTheMerchantDecides_leavesInOneTap() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+
+            let decide = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { Task { await scope.performSubmit() } },
+                cancel: scope.cancel
+            )
+            decide?(.continuePaymentCreation())
+            await Task.yield()
+
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
+            XCTAssertFalse(scope.structuredState.isLoading)
+        }
+    }
+
     // MARK: - cancel Tests
 
     func test_cancel_fromSelection_returnsToSelectionNotDismissed() async throws {

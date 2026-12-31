@@ -169,15 +169,11 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
 
     @MainActor
     func test_prepareForReentry_allowsRestart() async throws {
-        // Given
-        mockInteractor.paymentResultToReturn = PaymentResult(
-            paymentId: TestData.PaymentIds.success,
-            status: .success,
-            paymentMethodType: "ADYEN_SOFORT"
-        )
+        // Given — a first run that fails, because after a success the checkout starts no further payment
+        mockInteractor.errorToThrow = TestError.unknown
         let scope = createScope()
         scope.start()
-        _ = try await awaitValue(scope.state, matching: { $0.status == .success })
+        _ = try await awaitValue(scope.state, matching: { if case .failure = $0.status { true } else { false } })
         XCTAssertEqual(mockInteractor.executeCallCount, 1)
 
         // When — re-selecting the same method resets the guard and restarts the flow

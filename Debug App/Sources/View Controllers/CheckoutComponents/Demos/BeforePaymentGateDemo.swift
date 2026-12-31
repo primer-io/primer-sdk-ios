@@ -78,16 +78,12 @@ private struct BeforePaymentGateContent: View {
 
 /// Confirms the payment before the SDK creates it.
 ///
-/// Auto-launching methods (Apple Pay, PayPal, web redirects) put the SDK's own sheet on screen the
-/// moment they are selected, so a SwiftUI `.alert` attached to the merchant's inline content is
-/// either covered by that sheet or dropped by UIKit mid-transition — leaving the decision handler
-/// unresolved and the SDK suspended. Presenting from the top-most controller, and only once no
-/// transition is in flight, keeps the gate reachable from every flow.
+/// The SDK asks before it opens a sheet of its own, but a retry asks while its error sheet is on
+/// screen, where a SwiftUI `.alert` on the merchant's inline content stays hidden. Presenting from
+/// the top-most controller keeps the gate reachable from every flow.
 @available(iOS 15.0, *)
 @MainActor
 private final class PaymentGate {
-    private static let retryDelay: TimeInterval = 0.1
-
     private var pending: ((PrimerPaymentCreationDecision) -> Void)?
     private var isPresenting = false
 
@@ -109,15 +105,8 @@ private final class PaymentGate {
     }
 
     private func presentConfirmation() {
-        // A retry may be queued from an earlier request — one alert resolves whatever is pending.
-        guard !isPresenting else { return }
-
-        guard let top = topViewController, top.transitionCoordinator == nil else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryDelay) { [self] in
-                presentConfirmation()
-            }
-            return
-        }
+        // One alert resolves whatever is pending.
+        guard !isPresenting, let top = topViewController else { return }
 
         let alert = UIAlertController(
             title: "Confirm payment",

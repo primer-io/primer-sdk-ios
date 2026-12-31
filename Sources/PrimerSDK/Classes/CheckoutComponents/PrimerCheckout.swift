@@ -52,7 +52,11 @@ public struct PrimerCheckout: View {
   ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address. Default: `nil`
   ///   - onShippingOptionChange: Express Checkout commit of the selected option. Default: `nil`
   ///   - onBeforePaymentCreate: Called before each payment is created. Answer the decision handler to continue,
-  ///     optionally with an idempotency key, or to abort. Until you answer, the sheet cannot be swiped away. Default: `nil`
+  ///     optionally with an idempotency key, or to abort. Until you answer, the sheet can be swiped away only with `.gestures`
+  ///     in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. A swipe the shopper drags back
+  ///     drops it too, so the next pay tap asks you again; while the sheet opens its only method, and for a backend-driven
+  ///     method, which asks as it opens, it asks you again at once.
+  ///     Default: `nil`
   public init(
     clientToken: String,
     primerSettings: PrimerSettings = PrimerSettings(),
@@ -130,6 +134,7 @@ struct InternalCheckout: View, LogReporter {
   /// The one that ran `initialize()`: every new view value builds a fresh `sdkInitializer`.
   @State private var activeInitializer: CheckoutSDKInitializer?
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.bridgeController) private var bridgeController
 
   // Design tokens state for early theme application (splash screen)
   @StateObject private var designTokensManager = DesignTokensManager()
@@ -153,7 +158,8 @@ struct InternalCheckout: View, LogReporter {
     presentationContext: PresentationContext,
     integrationType: CheckoutComponentsIntegrationType,
     handlers: CheckoutHandlers,
-    onCompletion: ((PrimerCheckoutState) -> Void)?
+    onCompletion: ((PrimerCheckoutState) -> Void)?,
+    checkoutScope: DefaultCheckoutScope? = nil
   ) {
     self.clientToken = clientToken
     self.settings = settings
@@ -163,6 +169,9 @@ struct InternalCheckout: View, LogReporter {
     self.integrationType = integrationType
     self.handlers = handlers
     self.onCompletion = onCompletion
+    // A scope passed in is already initialized, so tests can host a running checkout.
+    _checkoutScope = State(initialValue: checkoutScope)
+    _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
 
     sdkInitializer = CheckoutSDKInitializer(
       clientToken: clientToken,
@@ -227,8 +236,17 @@ struct InternalCheckout: View, LogReporter {
         await loadDesignTokens(for: newColorScheme)
       }
     }
+    // The merchant's decision drops as a swipe starts, so an answer during the close animation starts no payment.
+    .background(SheetCloseObserver(
+      onWillClose: { checkoutScope?.checkoutWillClose() },
+      onStay: { checkoutScope?.checkoutDidStay() }
+    ))
     .onDisappear {
+      // A full-screen merchant screen over the presenter's sheet is not a close: the checkout and its decision stay.
+      if let bridgeController, !bridgeController.isClosing { return }
       // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
+      // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
+      if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
       activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
     }

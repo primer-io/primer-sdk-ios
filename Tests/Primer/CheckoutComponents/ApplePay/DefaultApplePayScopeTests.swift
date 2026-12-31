@@ -687,13 +687,12 @@ final class DefaultApplePayScopeFactoryTests: XCTestCase {
 
     // MARK: - cancel while the merchant decides
 
-    func test_cancel_whileTheMerchantDecides_endsTheAttemptWithoutAnError() async throws {
+    func test_cancel_whileTheMerchantDecides_leavesInOneTapWithoutAnError() async throws {
         let container = try await ContainerTestHelpers.createTestContainer()
 
         try await DIContainer.withContainer(container) {
             let checkoutScope = try await makeSettledCheckoutScope()
-            let applePay = PrimerPaymentMethodType.applePay.rawValue
-            checkoutScope.updateNavigationState(.paymentMethod(applePay))
+            checkoutScope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.applePay.rawValue))
             let sut = createScope(checkoutScope: checkoutScope)
 
             let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: sut.submit, cancel: sut.cancel)
@@ -702,7 +701,7 @@ final class DefaultApplePayScopeFactoryTests: XCTestCase {
 
             XCTAssertFalse(sut.structuredState.isLoading)
             XCTAssertEqual(mockClientSessionActions.selectPaymentMethodCalls.count, 0)
-            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethod(applePay))
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethodSelection)
         }
     }
 

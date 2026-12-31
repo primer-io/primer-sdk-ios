@@ -99,13 +99,14 @@ final class DefaultPayPalScopeTests: XCTestCase {
 
     @MainActor
     func test_prepareForReentry_allowsRestart() async throws {
-        // Given
+        // Given — a first run that fails, because after a success the checkout starts no further payment
+        mockInteractor.executeResult = .failure(TestError.unknown)
         sut = DefaultPayPalScope(
             checkoutScope: mockCheckoutScope,
             processPayPalInteractor: mockInteractor
         )
         sut.start()
-        _ = try await awaitValue(sut.state, matching: { $0.step == .success })
+        _ = try await awaitValue(sut.state, matching: { if case .failure = $0.step { true } else { false } })
         XCTAssertEqual(mockInteractor.executeCallCount, 1)
 
         // When — re-selecting the same method resets the guard and restarts the flow

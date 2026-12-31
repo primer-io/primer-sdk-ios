@@ -14,9 +14,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   @Published private var internalState = PrimerCheckoutState.initializing
   @Published var navigationState = CheckoutNavigationState.loading
-  @Published private var isAwaitingPaymentDecision = false {
-    didSet { navigator.isAwaitingPaymentDecision = isAwaitingPaymentDecision }
-  }
+  @Published private(set) var isAwaitingPaymentDecision = false
+  /// True from the pick of a method that pays once opened until it opens, fails or is left.
+  @Published private(set) var isLaunchingPaymentMethod = false
   /// How long the merchant may take to answer `onBeforePaymentCreate` before the SDK warns, in nanoseconds.
   var paymentDecisionWarningDelay: UInt64 = 5_000_000_000
 
@@ -51,6 +51,21 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     AsyncStream { continuation in
       let task = Task { [self] in
         for await value in $isAwaitingPaymentDecision.values {
+          continuation.yield(value)
+        }
+        continuation.finish()
+      }
+
+      continuation.onTermination = { _ in
+        task.cancel()
+      }
+    }
+  }
+
+  var isLaunchingPaymentMethodStream: AsyncStream<Bool> {
+    AsyncStream { continuation in
+      let task = Task { [self] in
+        for await value in $isLaunchingPaymentMethod.values {
           continuation.yield(value)
         }
         continuation.finish()
@@ -143,6 +158,24 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The shopper sees the message of a merchant abort; matched by error, so a later failure shows the standard text.
   private var merchantAbort: (diagnosticsId: String, message: String)?
   private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
+  /// Set when a close that started dropped the merchant's decision, until the shopper drags the sheet back.
+  private var closeDroppedDecision = false
+  /// A start that a close dropped with no pay tap to repeat it, restarted once its run ended if the shopper stays.
+  private var startDroppedByClose: (run: Task<Void, Never>?, restart: @MainActor () -> Void)?
+  /// The method whose decision a starting close dropped on its own screen, kept until that method's run reads it.
+  private var decisionDroppedByClose: String?
+  /// Kept after a later state write, such as a rejected pick, because the session reports nothing after the success.
+  private var hasPaid = false
+  /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
+  private var launchGate: Task<Void, Never>? {
+    didSet {
+      isLaunchingPaymentMethod = launchGate != nil
+      // As the Drop-in's loading screen, the list shows the wait and takes no new taps.
+      cachedPaymentMethodSelection?.setLoading(isLaunchingPaymentMethod)
+    }
+  }
+  /// The method screen the merchant approved at selection, so its payment does not ask again.
+  private var approvedLaunch: CheckoutNavigationState?
   private var navigationObservationTask: Task<Void, Never>?
   private var isReloading = false
   private let navigator: CheckoutNavigator
@@ -405,6 +438,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     let previous = navigationState
     navigationState = newState
     trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
+    // Leaving the screen drops the merchant's pending answer, so a late one starts nothing.
+    if newState != previous { cancelPendingLaunch() }
 
     endVaultEditing(unlessShowing: newState)
     trackLifecycle(for: newState)
@@ -441,6 +476,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// Keeps the active scope, the selected name and the retry target in step with navigation.
   private func trackLifecycle(for state: CheckoutNavigationState) {
+    // The approval covers only the screen it opened, not a later pay tap.
+    if state != approvedLaunch { approvedLaunch = nil }
     switch state {
     case let .paymentMethod(type):
       currentPaymentMethodScope = paymentMethodScopeCache[type]
@@ -502,6 +539,66 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return matches.first as? P
   }
 
+  /// Drops the merchant's pending decision, so a late answer starts nothing.
+  func cancelPaymentDecision() {
+    pendingDecision?.cancel()
+  }
+
+  /// Drops the merchant's pending decision and a picked method waiting on it, so a closed checkout starts nothing on a late answer.
+  /// - Returns: Whether the merchant was deciding.
+  @discardableResult
+  func cancelPendingLaunch() -> Bool {
+    let wasDeciding = pendingDecision != nil || closeDroppedDecision
+    pendingDecision?.cancel()
+    launchGate?.cancel()
+    launchGate = nil
+    return wasDeciding
+  }
+
+  /// The sheet that presents the checkout started to close. Its decision drops now, not when the close ends,
+  /// so an answer during the close animation starts nothing; the finished close still reports it.
+  func checkoutWillClose() {
+    startDroppedByClose = startThisCloseDrops()
+    if pendingDecision != nil, case let .paymentMethod(type) = navigationState {
+      decisionDroppedByClose = type
+      (paymentMethodScopeCache[type] as? AsksMerchantOnOpening)?.closeDropsDecision()
+    }
+    closeDroppedDecision = cancelPendingLaunch()
+  }
+
+  /// The loading screen has no row or pay button, so nothing else would start the lone method again,
+  /// and a method that asks as it opens has no pay button either.
+  private func startThisCloseDrops() -> (run: Task<Void, Never>?, restart: @MainActor () -> Void)? {
+    if navigationState == .loading, let launchGate, let method = availablePaymentMethods.first {
+      return (launchGate, { [weak self] in self?.handlePaymentMethodSelection(method) })
+    }
+    guard pendingDecision != nil, case let .paymentMethod(type) = navigationState,
+          let scope = paymentMethodScopeCache[type] as? AsksMerchantOnOpening else { return nil }
+    return (scope.activeRun, { [weak scope] in scope?.restartDroppedRun() })
+  }
+
+  /// Whether a close that started, not the shopper, dropped this method's decision. Answers once per drop.
+  func takeDecisionDroppedByClose(of paymentMethodType: String) -> Bool {
+    guard decisionDroppedByClose == paymentMethodType else { return false }
+    decisionDroppedByClose = nil
+    return true
+  }
+
+  /// The shopper dragged the sheet back, so nothing is reported and the merchant is asked again on the next pay tap,
+  /// or at once for a lone method's launch or a method that asks as it opens, which have no pay tap.
+  func checkoutDidStay() {
+    closeDroppedDecision = false
+    guard let dropped = startDroppedByClose else { return }
+    startDroppedByClose = nil
+    // A launch gate itself, so another close or leaving the screen cancels it; the dropped one holds the slot until it unwinds.
+    launchGate = Task { [self] in
+      await dropped.run?.value
+      guard !Task.isCancelled else { return }
+      launchGate = nil
+      dropped.restart()
+    }
+  }
+
   /// The user backed out of the active payment method (closed a redirect/native sheet, declined,
   /// tapped cancel). Returns to the payment-method list — keeping the checkout session alive — when
   /// the method was opened from selection; dismisses the whole checkout when it was presented
@@ -509,8 +606,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// must use `handlePaymentError` instead (error screen + dismiss).
   /// - Parameter abandonsMethod: false when only the screen closes and the payment still runs.
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool = true) {
-    // Leaving while the merchant decides would only hide a payment that may still start, as in the Drop-in.
-    guard !isAwaitingPaymentDecision else { return }
     if abandonsMethod {
       trackInOrder { await $0.analyticsTracker?.trackMethodLeft(nil, reason: .shopperCancel) }
     }
@@ -520,6 +615,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       // modal flow it re-renders the selection screen. Reset the cached scope's one-shot start guard
       // so re-selecting the same method restarts its flow instead of showing a stale screen.
       currentPaymentMethodScope?.prepareForReentry()
+      // The swipe that dropped a start has finished, so a later sheet that stays restarts nothing.
+      startDroppedByClose = nil
       updateNavigationState(.paymentMethodSelection)
     } else {
       onDismiss()
@@ -529,6 +626,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func onDismiss() {
     // An unanswered gate would keep the payment task waiting after the checkout is gone.
     pendingDecision?.cancel()
+    // A sheet that stays after this restarts nothing; closeDroppedDecision stays, as the finished close reads it.
+    startDroppedByClose = nil
+    decisionDroppedByClose = nil
     updateState(.dismissed)
     updateNavigationState(.dismissed)
 
@@ -566,31 +666,81 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
-    selectedPaymentMethodName = method.name
+    // The merchant is still deciding on the method picked or the payment submitted before.
+    // After a success the payment would be refused, so the method's screen would only spin.
+    guard launchGate == nil, pendingDecision == nil, !hasPaid else { return }
+    guard onBeforePaymentCreate != nil, let scope = paymentMethodScopeCache[method.type], launchesOnSelection(scope) else {
+      return open(method)
+    }
+    // As in the Drop-in, the merchant decides on a still screen, before the method's own sheet opens.
+    launchGate = Task { [self] in
+      if let adyenKlarna = scope as? DefaultAdyenKlarnaScope {
+        let paysOnOpening = await adyenKlarna.hasSingleOption()
+        // The shopper left during the fetch, so neither the merchant nor the funnel hears of this pick.
+        guard !Task.isCancelled else { return }
+        guard paysOnOpening else {
+          launchGate = nil
+          return open(method)
+        }
+      }
+      var failure: Error?
+      do { try await invokeBeforePaymentCreate(paymentMethodType: method.type) } catch { failure = error }
+      guard !Task.isCancelled else { return }
+      launchGate = nil
+      guard let failure else {
+        approvedLaunch = .paymentMethod(method.type)
+        return open(method)
+      }
+      // A dropped handler starts nothing, as on every other gate.
+      guard !(failure is CancellationError) else { return }
+      // A retry asks the merchant again, as picking the method does.
+      lastPaymentAttempt = .restart(method)
+      handlePaymentError(failure as? PrimerError ?? .unknown(message: failure.localizedDescription))
+    }
+  }
 
+  private func open(_ method: InternalPaymentMethod) {
+    selectedPaymentMethodName = method.name
     if let scope = paymentMethodScopeCache[method.type] {
       scope.start()
-      updateNavigationState(.paymentMethod(method.type))
     } else {
-      logger.debug(
-        message: "Payment method \(method.type) not implemented, showing placeholder"
-      )
-      updateNavigationState(.paymentMethod(method.type))
+      logger.debug(message: "Payment method \(method.type) not implemented, showing placeholder")
+    }
+    updateNavigationState(.paymentMethod(method.type))
+  }
+
+  /// PayPal, web redirects, QR codes and an Apple Pay that can pay start paying the moment they are picked.
+  /// Adyen Klarna does so only with a single option, which the launch gate fetches first.
+  private func launchesOnSelection(_ scope: any PrimerPaymentMethodScope) -> Bool {
+    switch scope {
+    case is DefaultPayPalScope, is DefaultWebRedirectScope, is DefaultQRCodeScope, is DefaultAdyenKlarnaScope: true
+    case let applePay as DefaultApplePayScope: applePay.isPresentable
+    default: false
     }
   }
 
   /// Invokes the onBeforePaymentCreate callback if set, stores the idempotency key, and returns.
   /// Throws if the merchant aborts payment creation, and `CancellationError` when the attempt is cancelled,
-  /// the checkout closes or the merchant drops the handler before answering. Callers then stop without an error.
+  /// the checkout closes, the merchant drops the handler before answering, another payment still waits for the merchant
+  /// or a payment already succeeded. Callers then stop without an error.
   ///
   /// - Note: Uses `PrimerInternal.shared.currentIdempotencyKey` singleton for storage because the key
   ///   must flow to `PrimerAPI.headers` (an enum computed property in the core networking layer).
   ///   This matches the pattern used in Drop-In and Headless flows. A proper DI solution would require
   ///   refactoring the networking layer to use injected dependencies instead of the enum pattern.
   func invokeBeforePaymentCreate(paymentMethodType: String) async throws {
+    // One payment at a time, as in the Drop-in: the merchant still decides on another one.
+    guard pendingDecision == nil else { throw CancellationError() }
+    try refusePaymentAfterOutcome(paymentMethodType)
+    // The merchant already answered when the shopper picked this method.
+    if approvedLaunch == .paymentMethod(paymentMethodType) {
+      approvedLaunch = nil
+      return
+    }
     // Paying selects the method. It waits for the queued events, so paying after an outcome starts a new attempt.
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
+    try refusePaymentAfterOutcome(paymentMethodType)
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -598,8 +748,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
-    // A checkout closed while the merchant decided starts no payment, as in the Drop-in.
-    if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
+    try refusePaymentAfterOutcome(paymentMethodType)
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -615,10 +764,19 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
   }
 
+  /// The session reports nothing after the checkout closed or paid, so no payment may start then, as in the Drop-in.
+  private func refusePaymentAfterOutcome(_ paymentMethodType: String) throws {
+    if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
+    // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
+    if hasPaid { throw CancellationError() }
+  }
+
   private func paymentDecision(
     from callback: BeforePaymentCreateHandler,
     paymentMethodType: String
   ) async throws -> PrimerPaymentCreationDecision {
+    // Again with no await before the slot is taken, so two payments that both passed the first check cannot both wait.
+    guard pendingDecision == nil else { throw CancellationError() }
     isAwaitingPaymentDecision = true
     // The gate never times out. `try`, not `try?`, so an answer in time cancels the warning.
     let lateAnswerWarning = Task { [paymentDecisionWarningDelay] in
@@ -636,7 +794,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       pendingDecision = nil
     }
     let data = PrimerCheckoutPaymentMethodData(type: PrimerCheckoutPaymentMethodType(type: paymentMethodType))
-    return try await withTaskCancellationHandler {
+    let decision = try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
         guard let answer = pending.attach(continuation) else { return }
         callback(data) { answer.resume(returning: $0) }
@@ -644,6 +802,13 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     } onCancel: {
       pending.cancel()
     }
+    // A close that came after the answer but before this task ran still starts nothing, as the launch gate's check does.
+    if pending.wasCancelled {
+      // A closed checkout still reports `.cancelled`, as it does for an answer after the close.
+      try refusePaymentAfterOutcome(paymentMethodType)
+      throw CancellationError()
+    }
+    return decision
   }
 
   func merchantAbortMessage(for error: PrimerError) -> String? {
@@ -652,6 +817,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   func handlePaymentSuccess(_ result: PaymentResult) {
     analyticsTracker?.logPaymentSucceeded()
+    hasPaid = true
     updateState(.success(result))
     updateNavigationState(.success(result))
   }

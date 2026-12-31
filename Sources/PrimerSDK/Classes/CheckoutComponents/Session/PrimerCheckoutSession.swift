@@ -176,10 +176,11 @@ public final class PrimerCheckoutSession: ObservableObject {
   }
 
   /// Re-fetches configuration and payment methods from the backend and returns the session to
-  /// `.ready`. No-op unless the session has finished initializing; concurrent calls are ignored.
-  /// Failures are delivered via `onCompletion`.
+  /// `.ready`. Does nothing before the session is `.ready` and while `onBeforePaymentCreate` waits for your
+  /// decision; concurrent calls are ignored. Failures are delivered via `onCompletion`.
   public func refresh() async {
-    guard case .ready = phase, let checkoutScope, !isRefreshing else { return }
+    // The reload leaves the screen the merchant decides on, which would drop the decision.
+    guard case .ready = phase, let checkoutScope, !isRefreshing, !checkoutScope.isAwaitingPaymentDecision else { return }
     isRefreshing = true
     defer { isRefreshing = false }
 

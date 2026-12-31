@@ -295,10 +295,14 @@ final class PrimerFieldRepainter {
     appliedTokens = tokens
     appliedEnabled = isEnabled
     textField.repaintPrimerColors(placeholder: placeholder, tokens: tokens, isEnabled: isEnabled)
-    textField.isEnabled = isEnabled
-    // Greyed out alone, a focused field kept typing into the payment. Async: ending the edit writes a binding.
+    // A focused field's edit ends first: disabled during this view update, its validation marked a valid value invalid.
     if !isEnabled, textField.isFirstResponder {
-      DispatchQueue.main.async { [weak textField] in textField?.resignFirstResponder() }
+      DispatchQueue.main.async { [weak self, weak textField] in
+        textField?.resignFirstResponder()
+        textField?.isEnabled = self?.appliedEnabled ?? isEnabled
+      }
+    } else {
+      textField.isEnabled = isEnabled
     }
     if typographyMoved {
       DispatchQueue.main.async { [weak self, weak textField] in

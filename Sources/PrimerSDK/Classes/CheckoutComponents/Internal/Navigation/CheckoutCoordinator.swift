@@ -31,6 +31,8 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
     var behavior = route.navigationBehavior
     // A push after the error screen replaces it, so Back never lands on an old error.
     if case .failure = previousRoute, behavior == .push { behavior = .replace }
+    // An error raised on the list goes over it, so the method a retry opens can go back to it.
+    if case .failure = route, previousRoute == .paymentMethodSelection { behavior = .push }
 
     switch behavior {
     case .push:

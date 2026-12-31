@@ -17,6 +17,10 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
   var navigationStateStream: AsyncStream<CheckoutNavigationState> { get }
   /// True while the merchant's `onBeforePaymentCreate` handler has not answered.
   var isAwaitingPaymentDecisionStream: AsyncStream<Bool> { get }
+  /// True while a picked method that pays once opened waits for the merchant before it opens.
+  var isLaunchingPaymentMethodStream: AsyncStream<Bool> { get }
+  var isAwaitingPaymentDecision: Bool { get }
+  var isLaunchingPaymentMethod: Bool { get }
   var currentNavigationState: CheckoutNavigationState { get }
   var currentState: PrimerCheckoutState { get }
 
@@ -33,6 +37,10 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
 
   func updateNavigationState(_ newState: CheckoutNavigationState)
   func cancelActivePaymentMethod(returnToSelection: Bool, abandonsMethod: Bool)
+  /// The sheet that shows the checkout started to close; it drops the merchant's pending decision.
+  func checkoutWillClose()
+  /// The shopper dragged that sheet back.
+  func checkoutDidStay()
   func setSelectedVaultedPaymentMethod(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod?)
   func setVaultEditing(_ editing: Bool)
   /// The message of the merchant's `onBeforePaymentCreate` abort that raised `error`, for the error screen.
