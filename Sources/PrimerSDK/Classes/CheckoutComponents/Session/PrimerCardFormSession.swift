@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// Bridges the scope's `AsyncStream<PrimerCardFormState>` into a `@Published` property exactly once,
 /// so SwiftUI views observe via `@ObservedObject` without each opening its own stream. Slot closures
-/// receive this session: read `state` for rendering, call into `scope` for mutations and submission.
+/// receive this session: read `state` for rendering, and call the session's methods for mutations and submission.
 @available(iOS 15.0, *)
 @MainActor
 public final class PrimerCardFormSession: ObservableObject {

@@ -115,12 +115,10 @@ public struct PrimerPaymentMethodSelectionState: Equatable {
 /// Use this struct when customizing the payment method selection UI or when handling
 /// user selection events.
 ///
-/// Example usage:
+/// Example usage, where `session` is a ``PrimerSelectionSession``:
 /// ```swift
-/// for await state in selectionScope.state {
-///     for method in state.paymentMethods {
-///         print("\(method.name) - Surcharge: \(method.formattedSurcharge ?? "None")")
-///     }
+/// for method in session.state.paymentMethods {
+///     print("\(method.name) - Surcharge: \(method.formattedSurcharge ?? "None")")
 /// }
 /// ```
 @available(iOS 15.0, *)

@@ -15,8 +15,9 @@ public typealias BeforePaymentCreateHandler = @Sendable (_ data: PrimerCheckoutP
                                                         _ decisionHandler: @escaping (PrimerPaymentCreationDecision) -> Void) -> Void
 
 /// Supplies the shipping options for an address while the wallet sheet is open. Called on sheet open
-/// and on every address change, and must return within 20 seconds. An empty list shows the wallet's
-/// "cannot deliver to this address" message. `nil` unregisters the handler.
+/// and on every address change, and must return within 20 seconds. With `onShippingOptionChange` also
+/// set, an empty list shows the wallet's "cannot deliver to this address" message. Without it, the SDK
+/// ignores the list and only refreshes the total. `nil` unregisters the handler.
 @available(iOS 15.0, *)
 public typealias ShippingAddressChangeHandler =
   @Sendable (_ change: PrimerShippingAddressChange) async throws -> [PrimerShippingOption]
@@ -144,15 +145,16 @@ extension PrimerCheckoutScope {
 /// Represents the current state of the checkout flow.
 ///
 /// `onCompletion` on ``PrimerCheckout`` and on `.primerCheckoutSession(_:theme:onCompletion:)`
-/// delivers `.failure` once per failed attempt, then `.success` or `.dismissed` exactly once. The
-/// lifecycle (`.initializing`, `.ready`) is ``PrimerCheckoutSession/phase``, not `onCompletion`.
+/// delivers `.failure` once per failed attempt, then `.success` or `.dismissed` at most once per
+/// checkout. A view that closes before the payment finishes may report neither. The lifecycle
+/// (`.initializing`, `.ready`) is ``PrimerCheckoutSession/phase``, not `onCompletion`.
 ///
 /// Example usage:
 /// ```swift
 /// PrimerCheckout(clientToken: token) { state in
 ///     switch state {
 ///     case .success(let result):
-///         showConfirmation(paymentId: result.paymentId)
+///         showResult(paymentId: result.paymentId, status: result.status) // Can be pending or failed.
 ///     case let .failure(error, checkoutData):
 ///         log(error, paymentId: checkoutData?.payment?.id) // The SDK error screen stays up for a retry.
 ///     case .dismissed:
@@ -178,7 +180,7 @@ public enum PrimerCheckoutState: Equatable {
   ///   current session.
   case ready(clientSession: PrimerClientSession)
 
-  /// Payment completed successfully.
+  /// The checkout finished with a payment. Check the result's `status`, because the payment can be pending or failed.
   /// Contains the full payment result with payment ID, status, and other details.
   case success(PaymentResult)
 

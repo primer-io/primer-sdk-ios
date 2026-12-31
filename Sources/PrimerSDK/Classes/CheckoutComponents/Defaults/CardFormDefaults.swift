@@ -70,9 +70,8 @@ public enum CardFormDefaults {
 
   /// Co-badged card network selector. Renders nothing unless more than one network is available.
   ///
-  /// Intended for layouts that recompose the individual card fields (which suppress the built-in
-  /// selector). Do not use alongside the full `cardDetails(_:)` section, which already renders the
-  /// selector when multiple networks are detected, or two selectors will appear.
+  /// For layouts without ``cardNumber(_:)`` or ``cardDetails(_:)``. Each of them already shows the selector,
+  /// so two selectors would appear.
   public static func cardNetwork(_ session: PrimerCardFormSession) -> CardNetworkFieldContent {
     CardNetworkFieldContent(session: session)
   }
@@ -214,22 +213,20 @@ public struct CardNetworkFieldContent: View {
 @available(iOS 15.0, *)
 public struct CardSubmitButton: View {
   @ObservedObject var session: PrimerCardFormSession
-  @Environment(\.designTokens) private var tokens
 
   public var body: some View {
     let title = session.payButtonTitle
-    return Button(action: session.submit) {
-      Text(title)
-        .frame(maxWidth: .infinity)
-        .padding(PrimerSpacing.medium(tokens: tokens))
-    }
-    .disabled(!session.state.isValid || session.state.isLoading)
-    .accessibility(
-      config: .submitButton(
+    return PrimerCheckoutButton(
+      title,
+      isEnabled: session.state.isValid,
+      isLoading: session.state.isLoading,
+      accessibilityConfiguration: .submitButton(
         identifier: AccessibilityIdentifiers.CardForm.submitButton,
         title: title,
         isEnabled: session.state.isValid,
         isLoading: session.state.isLoading
-      ))
+      ),
+      action: session.submit
+    )
   }
 }

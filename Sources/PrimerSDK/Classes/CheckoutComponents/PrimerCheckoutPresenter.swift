@@ -11,7 +11,7 @@ import SwiftUI
 /// Delegate protocol for CheckoutComponents result handling
 @available(iOS 15.0, *)
 public protocol PrimerCheckoutPresenterDelegate: AnyObject {
-    /// Called when payment is successful
+    /// Called when the checkout finishes with a payment. Check `status`, which can be `.pending` or `.failed`.
     /// - Parameter result: The payment result containing payment ID, status, and other details
     func primerCheckoutPresenterDidCompleteWithSuccess(_ result: PaymentResult)
 

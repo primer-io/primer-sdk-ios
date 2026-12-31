@@ -73,7 +73,7 @@ Paying with a saved method is `PrimerSelectionSession.selectVaulted(_:)`, which 
 
 ### Delegation, works only with UIKit Integration
 **PrimerCheckoutPresenterDelegate** protocol (PrimerCheckoutPresenter.swift:11):
-- `primerCheckoutPresenterDidCompleteWithSuccess(_:)`: Payment successful
+- `primerCheckoutPresenterDidCompleteWithSuccess(_:)`: The checkout finished with a payment, whose `status` can be `.pending` or `.failed`
 - `primerCheckoutPresenterDidFailWithError(_:checkoutData:)`: Payment failed
 - `primerCheckoutPresenterDidDismiss()`: Checkout dismissed
 
@@ -82,7 +82,8 @@ Paying with a saved method is `PrimerSelectionSession.selectVaulted(_:)`, which 
 ### Checkout State Flow
 ```swift
 PrimerCheckoutState:
-.initializing → .ready(totalAmount:currencyCode:) → .success(PaymentResult) | .failure(PrimerError, checkoutData:) → .dismissed
+.initializing → .ready(clientSession:) → .success(PaymentResult) | .dismissed
+.failure(PrimerError, checkoutData:) once per failed attempt, before or after .ready
 ```
 
 ### Card Form State
