@@ -76,7 +76,7 @@ public final class ComponentsAnalyticsLoggingBridge: LogReporter {
     // MARK: - Logging
 
     public func logInfo(message: String, event: String, userInfo: [String: Any]? = nil) async {
-        await loggingService.logInfo(message: message, event: event, userInfo: userInfo)
+        await loggingService.logInfo(message: message, event: event, userInfo: userInfo, snapshot: .current())
     }
 
     public func logError(
@@ -91,7 +91,8 @@ public final class ComponentsAnalyticsLoggingBridge: LogReporter {
             event: event,
             errorMessage: errorMessage,
             stack: stack,
-            userInfo: userInfo
+            userInfo: userInfo,
+            snapshot: .current()
         )
     }
 

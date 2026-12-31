@@ -10,6 +10,12 @@ import XCTest
 @available(iOS 15.0, *)
 final class LoggingSessionContextTests: XCTestCase {
 
+    override func tearDown() {
+        RemoteLogContext.shared.checkoutSessionId = nil
+        PrimerInternal.shared.checkoutSessionId = nil
+        super.tearDown()
+    }
+
     // MARK: - Test initialize()
 
     func test_initialize_extractsEnvironmentFromClientToken() async {
@@ -163,4 +169,40 @@ final class LoggingSessionContextTests: XCTestCase {
         XCTAssertFalse(sessionData.hostname.isEmpty)
     }
 
+    func test_getSessionData_afterCoreClearsItsId_keepsTheCheckoutComponentsId() async {
+        RemoteLogContext.shared.checkoutSessionId = "cc-session"
+        PrimerInternal.shared.checkoutSessionId = nil
+
+        let sessionData = await LoggingSessionContext.shared.getSessionData()
+
+        XCTAssertEqual(sessionData.checkoutSessionId, "cc-session")
+    }
+
+    func test_getSessionData_withoutCheckoutComponentsId_fallsBackToCore() async {
+        RemoteLogContext.shared.checkoutSessionId = nil
+        PrimerInternal.shared.checkoutSessionId = "core-session"
+
+        let sessionData = await LoggingSessionContext.shared.getSessionData()
+
+        XCTAssertEqual(sessionData.checkoutSessionId, "core-session")
+    }
+
+    func test_getSessionData_takesTheSnapshotIds_andTheTokenAccountIdWhenTheConfigHasNone() async {
+        let context = LoggingSessionContext.shared
+        await context.initialize(
+            environment: .sandbox,
+            sdkVersion: "1.0.0",
+            clientSessionToken: "header.eyJhY2NvdW50SWQiOiJqd3QtYWNjb3VudCJ9.signature"
+        )
+
+        let fromToken = await context.getSessionData(
+            LogSessionSnapshot(checkoutSessionId: "checkout", clientSessionId: "client", primerAccountId: "")
+        )
+        let fromConfig = await context.getSessionData(LogSessionSnapshot(primerAccountId: "config-account"))
+
+        XCTAssertEqual(fromToken.checkoutSessionId, "checkout")
+        XCTAssertEqual(fromToken.clientSessionId, "client")
+        XCTAssertEqual(fromToken.primerAccountId, "jwt-account")
+        XCTAssertEqual(fromConfig.primerAccountId, "config-account")
+    }
 }
