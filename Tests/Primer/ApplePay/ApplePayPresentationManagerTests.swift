@@ -53,6 +53,9 @@ final class ApplePayPresentationManagerTests: XCTestCase {
     }
 
     func testIsPresentable() {
+        // Without allowed networks that Apple Pay supports, the device cannot pay.
+        SDKSessionHelper.setUp()
+        defer { SDKSessionHelper.tearDown() }
         XCTAssertTrue(sut.isPresentable)
 
         registerApplePayOptions()

@@ -155,19 +155,22 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// `PrimerCheckout` path. Inline embedding must not auto-route to a single payment method on
   /// launch (the merchant's own view owns that).
   private let isInlineFlow: Bool
+  private let canPayWithApplePay: () -> Bool
 
   init(
     clientToken: String,
     settings: PrimerSettings,
     navigator: CheckoutNavigator,
     presentationContext: PresentationContext = .fromPaymentSelection,
-    isInlineFlow: Bool = false
+    isInlineFlow: Bool = false,
+    canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() }
   ) {
     self.clientToken = clientToken
     self.settings = settings
     self.navigator = navigator
     self.presentationContext = presentationContext
     self.isInlineFlow = isInlineFlow
+    self.canPayWithApplePay = canPayWithApplePay
 
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
@@ -241,7 +244,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       let configService = try await container.resolve(ConfigurationService.self)
       configurationService = configService
       paymentMethodsInteractor = CheckoutComponentsPaymentMethodsBridge(
-        configurationService: configService)
+        configurationService: configService, canPayWithApplePay: canPayWithApplePay)
 
       analyticsInteractor = try? await container.resolve(
         CheckoutComponentsAnalyticsInteractorProtocol.self)
@@ -343,8 +346,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// Another configured method or a saved one, so the shopper has somewhere to go back to.
+  /// Inline, a method left alone by hiding Apple Pay still has the merchant's list behind it.
   var hasAlternativeToCurrentMethod: Bool {
     availablePaymentMethods.count > 1 || !vaultedPaymentMethods.isEmpty
+      || isInlineFlow && paymentMethodsInteractor?.hidApplePay == true
   }
 
   private func preloadPaymentMethodScopes() async {

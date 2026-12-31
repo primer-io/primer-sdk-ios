@@ -19,7 +19,7 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         mockConfigurationService = MockConfigurationService()
-        sut = CheckoutComponentsPaymentMethodsBridge(configurationService: mockConfigurationService)
+        sut = makeSUT(canPayWithApplePay: true)
         // the bridge drops unregistered types, so the class must not depend on which tests ran before it
         await CardPaymentMethod.register()
         await PayPalPaymentMethod.register()
@@ -207,6 +207,46 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
         XCTAssertEqual(result[0].type, "PAYPAL")
         XCTAssertEqual(result[1].type, "PAYMENT_CARD")
         XCTAssertEqual(result[2].type, "APPLE_PAY")
+    }
+
+    // MARK: - Apple Pay Availability
+
+    func test_execute_whenDeviceCannotPayWithApplePay_dropsApplePay() async throws {
+        sut = makeSUT(canPayWithApplePay: false)
+        mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+            createPaymentMethod(type: "PAYPAL", name: "PayPal"),
+            createPaymentMethod(type: "APPLE_PAY", name: "Apple Pay"),
+            createPaymentMethod(type: "PAYMENT_CARD", name: "Card")
+        ])
+
+        let result = try await sut.execute()
+
+        XCTAssertEqual(result.map(\.type), ["PAYPAL", "PAYMENT_CARD"])
+    }
+
+    func test_execute_whenDeviceCanPayWithApplePay_keepsApplePay() async throws {
+        mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+            createPaymentMethod(type: "PAYPAL", name: "PayPal"),
+            createPaymentMethod(type: "APPLE_PAY", name: "Apple Pay"),
+            createPaymentMethod(type: "PAYMENT_CARD", name: "Card")
+        ])
+
+        let result = try await sut.execute()
+
+        XCTAssertEqual(result.map(\.type), ["PAYPAL", "APPLE_PAY", "PAYMENT_CARD"])
+    }
+
+    // GOOGLE_PAY is not registered in Checkout Components, so Apple Pay is the only method left.
+    func test_execute_whenApplePayIsTheOnlyMethod_keepsApplePay() async throws {
+        sut = makeSUT(canPayWithApplePay: false)
+        mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+            createPaymentMethod(type: "APPLE_PAY", name: "Apple Pay"),
+            createPaymentMethod(type: "GOOGLE_PAY", name: "Google Pay")
+        ])
+
+        let result = try await sut.execute()
+
+        XCTAssertEqual(result.map(\.type), ["APPLE_PAY"])
     }
 
     // MARK: - Network Surcharges
@@ -405,6 +445,10 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
             options: nil,
             displayMetadata: nil
         )
+    }
+
+    private func makeSUT(canPayWithApplePay: Bool) -> CheckoutComponentsPaymentMethodsBridge {
+        CheckoutComponentsPaymentMethodsBridge(configurationService: mockConfigurationService) { canPayWithApplePay }
     }
 
     private func createClientSessionWithNetworks(

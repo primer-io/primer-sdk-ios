@@ -44,11 +44,13 @@ enum ApplePayUtils: LogReporter {
     static func canMakeApplePayPayments(
         canMakePayments: ([PKPaymentNetwork]) -> Bool = PKPaymentAuthorizationController.canMakePayments(usingNetworks:)
     ) -> Bool {
-        if PrimerSettings.current.paymentMethodOptions.applePayOptions?.checkProvidedNetworks == true {
-            canMakePayments(supportedPKPaymentNetworks())
-        } else {
-            PKPaymentAuthorizationController.canMakePayments()
+        let networks = supportedPKPaymentNetworks()
+        // PassKit rejects a request without networks, though the simulator can say yes to an empty list.
+        guard !networks.isEmpty else { return false }
+        guard PrimerSettings.current.paymentMethodOptions.applePayOptions?.checkProvidedNetworks == true else {
+            return PKPaymentAuthorizationController.canMakePayments()
         }
+        return canMakePayments(networks)
     }
 }
 

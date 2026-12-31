@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import PassKit
 import PrimerFoundation
 @testable import PrimerSDK
 import XCTest
@@ -75,6 +76,39 @@ final class ApplePayUtilsTest: XCTestCase {
         XCTAssertFalse(ApplePayUtils.canMakeApplePayPayments { $0.contains(.eftpos) })
     }
 
+    // The simulator says yes to an empty list, but PassKit rejects a request without networks.
+    func testCannotMakeApplePayPaymentsWithoutAnAllowedApplePayNetwork() {
+        registerApplePayOptions()
+        SDKSessionHelper.updateAllowedCardNetworks(cardNetworks: [.diners])
+
+        XCTAssertFalse(ApplePayUtils.canMakeApplePayPayments { _ in true })
+    }
+
+    // Without networks the sheet cannot open, so the opt-out does not list Apple Pay either.
+    func testCannotMakeApplePayPaymentsWithoutAnAllowedApplePayNetworkWhenNotCheckingNetworks() {
+        registerApplePayOptions(checkProvidedNetworks: false)
+        SDKSessionHelper.updateAllowedCardNetworks(cardNetworks: [.diners])
+
+        XCTAssertFalse(ApplePayUtils.canMakeApplePayPayments { _ in true })
+    }
+
+    func testCannotMakeApplePayPaymentsWithoutAnAllowedApplePayNetworkOrApplePayOptions() {
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
+        SDKSessionHelper.updateAllowedCardNetworks(cardNetworks: [.diners])
+
+        XCTAssertFalse(ApplePayUtils.canMakeApplePayPayments { _ in true })
+    }
+
+    func testNotCheckingNetworksAsksOnlyWhetherTheDeviceSupportsApplePay() {
+        registerApplePayOptions(checkProvidedNetworks: false)
+        SDKSessionHelper.updateAllowedCardNetworks(cardNetworks: [.visa])
+
+        XCTAssertEqual(
+            ApplePayUtils.canMakeApplePayPayments { _ in XCTFail("The network check ran"); return false },
+            PKPaymentAuthorizationController.canMakePayments()
+        )
+    }
+
     func testApplePaySupportedPaymentNetworksViaPrimerSettings() {
 
         // w/ CB
@@ -103,13 +137,13 @@ final class ApplePayUtilsTest: XCTestCase {
         )
     }
 
-    private func registerApplePayOptions() {
+    private func registerApplePayOptions(checkProvidedNetworks: Bool = true) {
         let settings = PrimerSettings(
             paymentMethodOptions: .init(
                 applePayOptions: .init(
                     merchantIdentifier: "merchant_id",
                     merchantName: nil,
-                    checkProvidedNetworks: true
+                    checkProvidedNetworks: checkProvidedNetworks
                 )
             )
         )

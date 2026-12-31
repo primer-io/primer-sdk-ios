@@ -10,6 +10,12 @@ import Foundation
 
 protocol GetPaymentMethodsInteractor {
   func execute() async throws -> [InternalPaymentMethod]
+  /// Whether the last `execute()` left Apple Pay out because the device cannot pay with it.
+  var hidApplePay: Bool { get }
+}
+
+extension GetPaymentMethodsInteractor {
+  var hidApplePay: Bool { false }
 }
 
 @available(iOS 15.0, *)
