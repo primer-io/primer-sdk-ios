@@ -161,10 +161,12 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 
     /// Dismiss the CheckoutComponents UI
     ///
-    /// A payment already processing, such as a card payment or Apple Pay after authorization, does not stop, as in the
-    /// Drop-in: the delegate gets `primerCheckoutPresenterDidDismiss()`, and later that payment's success or failure.
+    /// A payment that the SDK cannot stop, such as a card payment or Apple Pay after authorization, continues. The delegate
+    /// gets `primerCheckoutPresenterDidDismiss()`, and also that payment's success or failure when it ends. A web redirect
+    /// other than PayPal, or a wait for the shopper's app or a QR code, stops. No outcome follows, unless the request that
+    /// creates or resumes the payment is already under way.
     /// - Parameters:
-    ///   - animated: Whether to animate the dismissal
+    ///   - animated: Has no effect. The dismissal is always animated.
     ///   - completion: Optional completion handler
     @objc public static func dismiss(
         animated: Bool = true,
