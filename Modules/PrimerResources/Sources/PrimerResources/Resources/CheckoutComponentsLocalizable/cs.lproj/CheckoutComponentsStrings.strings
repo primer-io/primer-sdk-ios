@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Zaplatit později";
 "primer_adyen_klarna_option_pay_over_time" = "Zaplatit v průběhu času";
 "primer_adyen_klarna_option_pay_now" = "Zaplatit nyní";
+
+// Bank Selector
+"primer_bank_selector_title" = "Vyberte svou banku";
+"primer_bank_selector_search_placeholder" = "Vyhledat banku";
+"primer_bank_selector_no_results" = "Nenalezeny žádné banky";
+"accessibility_bank_selector_list" = "Banky";
+"accessibility_bank_selector_bank_button" = "Zaplatit přes %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Inkaso";
 "accessibility_card_form_billing_address_country_hint" = "Otevře seznam pro výběr vaší země";

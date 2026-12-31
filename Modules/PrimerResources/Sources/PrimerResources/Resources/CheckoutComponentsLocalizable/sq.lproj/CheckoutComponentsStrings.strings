@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Paguaj më vonë";
 "primer_adyen_klarna_option_pay_over_time" = "Paguaj me këste";
 "primer_adyen_klarna_option_pay_now" = "Paguaj tani";
+
+// Bank Selector
+"primer_bank_selector_title" = "Zgjidhni bankën tuaj";
+"primer_bank_selector_search_placeholder" = "Kërko bankën";
+"primer_bank_selector_no_results" = "Nuk u gjetën banka";
+"accessibility_bank_selector_list" = "Bankat";
+"accessibility_bank_selector_bank_button" = "Paguaj me %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Debitim direkt";
 "accessibility_card_form_billing_address_country_hint" = "Hap një listë për të zgjedhur vendin tuaj";

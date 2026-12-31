@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Sumokėti vėliau";
 "primer_adyen_klarna_option_pay_over_time" = "Sumokėti per tam tikrą laiką";
 "primer_adyen_klarna_option_pay_now" = "Sumokėti dabar";
+
+// Bank Selector
+"primer_bank_selector_title" = "Pasirinkite banką";
+"primer_bank_selector_search_placeholder" = "Ieškoti banko";
+"primer_bank_selector_no_results" = "Bankų nerasta";
+"accessibility_bank_selector_list" = "Bankai";
+"accessibility_bank_selector_bank_button" = "Mokėti su %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Tiesioginis debetas";
 "accessibility_card_form_billing_address_country_hint" = "Atveria sąrašą jūsų šaliai pasirinkti";

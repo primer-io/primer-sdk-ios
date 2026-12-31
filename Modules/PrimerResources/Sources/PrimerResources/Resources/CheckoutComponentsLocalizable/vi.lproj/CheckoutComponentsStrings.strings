@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Thanh toán sau";
 "primer_adyen_klarna_option_pay_over_time" = "Thanh toán theo thời gian";
 "primer_adyen_klarna_option_pay_now" = "Thanh toán ngay";
+
+// Bank Selector
+"primer_bank_selector_title" = "Chọn ngân hàng của bạn";
+"primer_bank_selector_search_placeholder" = "Tìm kiếm ngân hàng";
+"primer_bank_selector_no_results" = "Không tìm thấy ngân hàng nào";
+"accessibility_bank_selector_list" = "Ngân hàng";
+"accessibility_bank_selector_bank_button" = "Thanh toán bằng %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Ghi nợ trực tiếp";
 "accessibility_card_form_billing_address_country_hint" = "Mở danh sách để chọn quốc gia của bạn";

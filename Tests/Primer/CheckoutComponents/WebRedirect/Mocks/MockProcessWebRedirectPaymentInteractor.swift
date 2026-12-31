@@ -23,13 +23,15 @@ final class MockProcessWebRedirectPaymentInteractor: ProcessWebRedirectPaymentIn
 
     private(set) var executeCallCount = 0
     private(set) var lastPaymentMethodType: String?
+    private(set) var lastIssuer: String?
     private var heldExecutions: [CheckedContinuation<Void, Never>] = []
 
     // MARK: - ProcessWebRedirectPaymentInteractor Protocol
 
-    func execute(paymentMethodType: String) async throws -> PaymentResult {
+    func execute(paymentMethodType: String, issuer: String?) async throws -> PaymentResult {
         executeCallCount += 1
         lastPaymentMethodType = paymentMethodType
+        lastIssuer = issuer
 
         if shouldHold {
             await withCheckedContinuation { heldExecutions.append($0) }
@@ -55,6 +57,7 @@ final class MockProcessWebRedirectPaymentInteractor: ProcessWebRedirectPaymentIn
     func reset() {
         executeCallCount = 0
         lastPaymentMethodType = nil
+        lastIssuer = nil
         paymentResultToReturn = nil
         errorToThrow = nil
         shouldHold = false

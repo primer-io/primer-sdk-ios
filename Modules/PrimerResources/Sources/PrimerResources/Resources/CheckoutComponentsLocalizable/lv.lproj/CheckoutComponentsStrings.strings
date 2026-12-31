@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Maksā vēlāk";
 "primer_adyen_klarna_option_pay_over_time" = "Maksā pēc tam";
 "primer_adyen_klarna_option_pay_now" = "Maksā tagad";
+
+// Bank Selector
+"primer_bank_selector_title" = "Izvēlieties savu banku";
+"primer_bank_selector_search_placeholder" = "Meklēt banku";
+"primer_bank_selector_no_results" = "Bankas nav atrastas";
+"accessibility_bank_selector_list" = "Bankas";
+"accessibility_bank_selector_bank_button" = "Maksāt ar %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Tiešais debets";
 "accessibility_card_form_billing_address_country_hint" = "Atver sarakstu valsts atlasei";

@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Кейін төлеу";
 "primer_adyen_klarna_option_pay_over_time" = "Бөліп төлеу";
 "primer_adyen_klarna_option_pay_now" = "Қазір төлеу";
+
+// Bank Selector
+"primer_bank_selector_title" = "Банкіңізді таңдаңыз";
+"primer_bank_selector_search_placeholder" = "Банкті іздеу";
+"primer_bank_selector_no_results" = "Банктер табылмады";
+"accessibility_bank_selector_list" = "Банктер";
+"accessibility_bank_selector_bank_button" = "%@ арқылы төлеу";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Тікелей дебет";
 "accessibility_card_form_billing_address_country_hint" = "Еліңізді таңдау үшін тізім ашады";

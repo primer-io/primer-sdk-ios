@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Πληρωμή αργότερα";
 "primer_adyen_klarna_option_pay_over_time" = "Πληρωμή με έντοκες δόσεις";
 "primer_adyen_klarna_option_pay_now" = "Πληρωμή τώρα";
+
+// Bank Selector
+"primer_bank_selector_title" = "Επιλέξτε την τράπεζά σας";
+"primer_bank_selector_search_placeholder" = "Αναζήτηση τράπεζας";
+"primer_bank_selector_no_results" = "Δεν βρέθηκαν τράπεζες";
+"accessibility_bank_selector_list" = "Τράπεζες";
+"accessibility_bank_selector_bank_button" = "Πληρωμή με %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Άμεση χρέωση";
 "accessibility_card_form_billing_address_country_hint" = "Ανοίγει μια λίστα για να επιλέξετε τη χώρα σας";

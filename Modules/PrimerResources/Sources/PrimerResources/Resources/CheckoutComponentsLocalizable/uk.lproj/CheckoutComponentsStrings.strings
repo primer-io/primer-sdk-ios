@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Оплатити пізніше";
 "primer_adyen_klarna_option_pay_over_time" = "Оплатити частинами";
 "primer_adyen_klarna_option_pay_now" = "Оплатити зараз";
+
+// Bank Selector
+"primer_bank_selector_title" = "Оберіть свій банк";
+"primer_bank_selector_search_placeholder" = "Шукати банк";
+"primer_bank_selector_no_results" = "Банків не знайдено";
+"accessibility_bank_selector_list" = "Банки";
+"accessibility_bank_selector_bank_button" = "Оплатити через %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Пряме дебетування";
 "accessibility_card_form_billing_address_country_hint" = "Відкриває список для вибору вашої країни";

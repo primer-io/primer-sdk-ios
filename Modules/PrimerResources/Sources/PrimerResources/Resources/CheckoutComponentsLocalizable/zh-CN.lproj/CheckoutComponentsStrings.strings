@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "稍后付款";
 "primer_adyen_klarna_option_pay_over_time" = "分期付款";
 "primer_adyen_klarna_option_pay_now" = "立即付款";
+
+// Bank Selector
+"primer_bank_selector_title" = "选择银行";
+"primer_bank_selector_search_placeholder" = "搜索银行";
+"primer_bank_selector_no_results" = "未找到银行";
+"accessibility_bank_selector_list" = "银行";
+"accessibility_bank_selector_bank_button" = "使用 %@ 付款";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "直接借记";
 "accessibility_card_form_billing_address_country_hint" = "打开列表以选择您的国家/地区";

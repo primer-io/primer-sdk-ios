@@ -21,7 +21,7 @@ final class ProcessIPay88PaymentInteractorImpl: ProcessWebRedirectPaymentInterac
         self.clientSessionActionsFactory = clientSessionActionsFactory
     }
 
-    func execute(paymentMethodType: String) async throws -> PaymentResult {
+    func execute(paymentMethodType: String, issuer _: String?) async throws -> PaymentResult {
         do {
             try await clientSessionActionsFactory().selectPaymentMethodIfNeeded(paymentMethodType, cardNetwork: nil)
             let payment: IPay88Payment

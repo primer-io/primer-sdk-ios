@@ -11,7 +11,14 @@ import UIKit
 
 @available(iOS 15.0, *)
 protocol ProcessWebRedirectPaymentInteractor {
-  func execute(paymentMethodType: String) async throws -> PaymentResult
+  func execute(paymentMethodType: String, issuer: String?) async throws -> PaymentResult
+}
+
+@available(iOS 15.0, *)
+extension ProcessWebRedirectPaymentInteractor {
+  func execute(paymentMethodType: String) async throws -> PaymentResult {
+    try await execute(paymentMethodType: paymentMethodType, issuer: nil)
+  }
 }
 
 @available(iOS 15.0, *)
@@ -42,7 +49,7 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
     self.analytics = analytics
   }
 
-  func execute(paymentMethodType: String) async throws -> PaymentResult {
+  func execute(paymentMethodType: String, issuer: String?) async throws -> PaymentResult {
     do {
       logger.debug(message: "[WebRedirect] Starting payment for: \(paymentMethodType)")
 
@@ -60,7 +67,7 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
         throw error
       }
 
-      let sessionInfo = createSessionInfo(for: paymentMethodType)
+      let sessionInfo = createSessionInfo(for: paymentMethodType, issuer: issuer)
 
       try stopIfCancelled(paymentMethodType)
       let payment: RedirectPayment
@@ -107,7 +114,7 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
     if Task.isCancelled { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
   }
 
-  private func createSessionInfo(for paymentMethodType: String) -> WebRedirectSessionInfo {
+  private func createSessionInfo(for paymentMethodType: String, issuer: String?) -> WebRedirectSessionInfo {
     let localeCode = PrimerSettings.current.localeData.localeCode
 
     if paymentMethodType == PrimerPaymentMethodType.adyenVipps.rawValue {
@@ -117,7 +124,7 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
       }
     }
 
-    return WebRedirectSessionInfo(locale: localeCode)
+    return WebRedirectSessionInfo(locale: localeCode, issuer: issuer)
   }
 
   private func isVippsAppInstalled() -> Bool {

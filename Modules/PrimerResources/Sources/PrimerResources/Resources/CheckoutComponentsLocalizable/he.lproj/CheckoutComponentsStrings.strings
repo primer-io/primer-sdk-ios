@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "שלמו מאוחר יותר";
 "primer_adyen_klarna_option_pay_over_time" = "שלמו לאורך זמן";
 "primer_adyen_klarna_option_pay_now" = "שלמו כעת";
+
+// Bank Selector
+"primer_bank_selector_title" = "בחירת הבנק שלך";
+"primer_bank_selector_search_placeholder" = "חפש בנק";
+"primer_bank_selector_no_results" = "לא נמצאו בנקים";
+"accessibility_bank_selector_list" = "בנקים";
+"accessibility_bank_selector_bank_button" = "שלמו עם %@";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "חיוב ישיר";
 "accessibility_card_form_billing_address_country_hint" = "פותח רשימה לבחירת המדינה שלך";

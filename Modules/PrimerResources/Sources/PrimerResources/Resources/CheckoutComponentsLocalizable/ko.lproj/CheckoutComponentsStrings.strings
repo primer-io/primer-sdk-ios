@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "나중에 결제";
 "primer_adyen_klarna_option_pay_over_time" = "시간을 두고 결제";
 "primer_adyen_klarna_option_pay_now" = "지금 결제";
+
+// Bank Selector
+"primer_bank_selector_title" = "은행 선택";
+"primer_bank_selector_search_placeholder" = "은행 검색";
+"primer_bank_selector_no_results" = "은행을 찾을 수 없습니다";
+"accessibility_bank_selector_list" = "은행";
+"accessibility_bank_selector_bank_button" = "%@(으)로 결제";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "자동 이체";
 "accessibility_card_form_billing_address_country_hint" = "국가를 선택하는 목록을 엽니다";

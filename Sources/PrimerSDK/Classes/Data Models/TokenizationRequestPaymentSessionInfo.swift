@@ -58,6 +58,7 @@ struct WebRedirectSessionInfo: OffSessionPaymentSessionInfo {
     var locale: String
     var platform: String = "IOS"
     var redirectionUrl: String? = urlScheme()
+    var issuer: String?
 }
 
 struct AdyenKlarnaSessionInfo: OffSessionPaymentSessionInfo {

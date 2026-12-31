@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Daha sonra öde";
 "primer_adyen_klarna_option_pay_over_time" = "Zamana yayarak öde";
 "primer_adyen_klarna_option_pay_now" = "Şimdi öde";
+
+// Bank Selector
+"primer_bank_selector_title" = "Bankanızı seçin";
+"primer_bank_selector_search_placeholder" = "Banka ara";
+"primer_bank_selector_no_results" = "Banka bulunamadı";
+"accessibility_bank_selector_list" = "Bankalar";
+"accessibility_bank_selector_bank_button" = "%@ ile öde";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "Otomatik ödeme";
 "accessibility_card_form_billing_address_country_hint" = "Ülkenizi seçmek için bir liste açar";

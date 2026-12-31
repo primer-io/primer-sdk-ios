@@ -288,5 +288,13 @@
 "primer_adyen_klarna_option_pay_later" = "Keyinroq toʻlash";
 "primer_adyen_klarna_option_pay_over_time" = "Boʻlib toʻlash";
 "primer_adyen_klarna_option_pay_now" = "Hozir toʻlash";
+
+// Bank Selector
+"primer_bank_selector_title" = "Bankingizni tanlang";
+"primer_bank_selector_search_placeholder" = "Bankni qidirish";
+"primer_bank_selector_no_results" = "Banklar topilmadi";
+"accessibility_bank_selector_list" = "Banklar";
+"accessibility_bank_selector_bank_button" = "%@ bilan to'lang";
+
 "primer_vaulted_gocardless_direct_debit_suffix" = "To'g'ridan-to'g'ri debet";
 "accessibility_card_form_billing_address_country_hint" = "Mamlakatingizni tanlash uchun ro'yxat ochadi";
