@@ -75,7 +75,7 @@ Paying with a saved method is `PrimerSelectionSession.selectVaulted(_:)`, which 
 **PrimerCheckoutPresenterDelegate** protocol (PrimerCheckoutPresenter.swift:11):
 - `primerCheckoutPresenterDidCompleteWithSuccess(_:)`: Payment successful
 - `primerCheckoutPresenterDidFailWithError(_:checkoutData:)`: Payment failed
-- `primerCheckoutPresenterDidDismiss()`: Checkout dismissed
+- `primerCheckoutPresenterDidDismiss()`: The shopper or `dismiss()` closed the checkout without a success. Not called when a failure closes the sheet. A payment that continues can still report its outcome
 
 ## State Management
 
