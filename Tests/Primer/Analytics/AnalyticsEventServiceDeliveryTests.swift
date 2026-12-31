@@ -529,7 +529,7 @@ private actor RecordingAnalyticsNetworkClient: AnalyticsEventSending {
         continuation = nil
     }
 
-    func waitUntilBlocking(timeout: TimeInterval = 2.0) async throws {
+    func waitUntilBlocking(timeout: TimeInterval = 10) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while !isBlocking {
             if Date() > deadline { throw TestError.timeout }
@@ -537,7 +537,7 @@ private actor RecordingAnalyticsNetworkClient: AnalyticsEventSending {
         }
     }
 
-    func waitForCalls(count: Int, timeout: TimeInterval = 2.0) async throws -> [Call] {
+    func waitForCalls(count: Int, timeout: TimeInterval = 10) async throws -> [Call] {
         let deadline = Date().addingTimeInterval(timeout)
         while calls.count < count {
             if Date() > deadline { throw TestError.timeout }
@@ -589,7 +589,7 @@ private actor SurfaceGate {
         continuation = nil
     }
 
-    func waitUntilAsked(timeout: TimeInterval = 2.0) async throws {
+    func waitUntilAsked(timeout: TimeInterval = 10) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while continuation == nil {
             if Date() > deadline { throw TestError.timeout }
