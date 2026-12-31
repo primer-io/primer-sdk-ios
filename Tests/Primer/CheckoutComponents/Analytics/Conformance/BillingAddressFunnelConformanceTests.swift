@@ -198,15 +198,6 @@ final class BillingAddressFunnelConformanceTests: XCTestCase {
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
             analyticsInteractor: funnel
         )
-        let interactor = ProcessWebRedirectPaymentInteractorImpl(
-            repository: repository,
-            clientSessionActionsFactory: { MockClientSessionActionsModule() },
-            deeplinkAbilityProvider: MockDeeplinkAbilityProvider(),
-            analytics: funnel
-        )
-        _ = try await container.register(ProcessWebRedirectPaymentInteractor.self)
-            .asSingleton()
-            .with { _ in interactor }
         _ = try await container.register(WebRedirectRepository.self)
             .asSingleton()
             .with { [repository] _ in repository }

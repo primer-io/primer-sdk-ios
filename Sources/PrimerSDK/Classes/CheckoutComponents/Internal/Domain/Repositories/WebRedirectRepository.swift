@@ -17,7 +17,7 @@ struct RedirectPayment: Equatable {
 }
 
 @available(iOS 15.0, *)
-protocol WebRedirectRepository {
+protocol WebRedirectRepository: PollingCancelling {
     func tokenize(
         paymentMethodType: String, sessionInfo: WebRedirectSessionInfo
     ) async throws -> CreatedPayment<RedirectPayment>
@@ -26,5 +26,4 @@ protocol WebRedirectRepository {
     func resumePayment(
         paymentMethodType: String, resumeToken: String
     ) async throws -> PaymentResult
-    func cancelPolling(paymentMethodType: String)
 }

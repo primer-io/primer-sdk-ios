@@ -246,15 +246,29 @@ struct InternalCheckout: View, LogReporter {
       onWillClose: { checkoutScope?.checkoutWillClose() },
       onStay: { checkoutScope?.checkoutDidStay() }
     ))
+    // The probe gets the values, because SwiftUI may reset this view's state before it reports the close.
+    .background(CheckoutCloseProbe { [checkoutScope, outcomeRelay, bridgeController, onCompletion, activeInitializer] in
+      // The presenter's sheet disappears only when it closes, so `onDisappear` ends the checkout there.
+      guard bridgeController == nil else { return }
+      // Closing while the merchant decides ends the checkout as Close does.
+      if checkoutScope?.cancelPendingLaunch() == true { outcomeRelay.deliver(.dismissed, to: onCompletion) }
+      Self.end(checkoutScope, activeInitializer)
+    })
     .onDisappear {
-      // A full-screen merchant screen over the presenter's sheet is not a close: the checkout and its decision stay.
-      if let bridgeController, !bridgeController.isClosing { return }
-      // Host dismiss, UIKit swipe and presenter dismiss all land here. The scope keeps analytics alive until sent.
-      // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
-      if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
-      Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
-      activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isPaymentInProgress == true)
+      // A SwiftUI host may only hide the view, on a tab switch or a push, so the close probe ends the checkout there.
+      // A full-screen merchant screen over the presenter's sheet is not a close either: the checkout and its decision stay.
+      guard let bridgeController, bridgeController.isClosing else { return }
+      // The presenter reports its own dismissal.
+      checkoutScope?.cancelPendingLaunch()
+      Self.end(checkoutScope, activeInitializer)
     }
+  }
+
+  /// Stops the running method and releases what the closed checkout holds. The scope keeps analytics alive until sent.
+  private static func end(_ scope: DefaultCheckoutScope?, _ initializer: CheckoutSDKInitializer?) {
+    scope?.checkoutDidClose()
+    Task { await scope?.trackFlowExit() }
+    initializer?.cleanup(keepingClientToken: scope?.isPaymentInProgress == true)
   }
 
   // MARK: - Design Token Management

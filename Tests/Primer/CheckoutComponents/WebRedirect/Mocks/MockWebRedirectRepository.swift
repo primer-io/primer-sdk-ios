@@ -24,8 +24,12 @@ final class MockWebRedirectRepository: WebRedirectRepository {
     var completedAtCreation: PaymentResult?
 
     var openWebAuthResult: Result<URL, Error> = .success(URL(string: "https://callback.example.com")!)
+    /// Runs while the page is open, before it returns `openWebAuthResult`.
+    var onOpenWebAuthentication: (() async -> Void)?
 
     var pollResult: Result<String, Error> = .success("mock_resume_token")
+    /// Runs while a poll request is in flight, before it returns `pollResult`.
+    var onPollForCompletion: (() async -> Void)?
 
     var resumePaymentResult: Result<PaymentResult, Error> = .success(PaymentResult(
         paymentId: "mock_payment_id",
@@ -77,6 +81,7 @@ final class MockWebRedirectRepository: WebRedirectRepository {
         openWebAuthCallCount += 1
         lastOpenWebAuthPaymentMethodType = paymentMethodType
         lastOpenWebAuthUrl = url
+        await onOpenWebAuthentication?()
 
         switch openWebAuthResult {
         case let .success(url):
@@ -89,6 +94,7 @@ final class MockWebRedirectRepository: WebRedirectRepository {
     func pollForCompletion(statusUrl: URL) async throws -> String {
         pollCallCount += 1
         lastPollStatusUrl = statusUrl
+        await onPollForCompletion?()
 
         switch pollResult {
         case let .success(token):
@@ -145,5 +151,17 @@ final class MockWebRedirectRepository: WebRedirectRepository {
             status: .success,
             paymentMethodType: "ADYEN_SOFORT"
         ))
+    }
+}
+
+/// Stands in for a transient registration and keeps every instance it made.
+@available(iOS 15.0, *)
+final class WebRedirectRepositoryFactory {
+    private(set) var made: [MockWebRedirectRepository] = []
+
+    func make() -> MockWebRedirectRepository {
+        let repository = MockWebRedirectRepository()
+        made.append(repository)
+        return repository
     }
 }

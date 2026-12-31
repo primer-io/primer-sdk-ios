@@ -549,6 +549,23 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
     }
 
     @MainActor
+    func test_checkoutDidClose_stopsPollingWithoutNavigating() async throws {
+        let checkoutScope = makeCheckoutScope()
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_SOFORT",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: mockInteractor,
+            repository: mockRepository
+        )
+        let navigation = checkoutScope.navigationState
+
+        scope.checkoutDidClose()
+
+        XCTAssertEqual(mockRepository.cancelPollingCallCount, 1)
+        XCTAssertEqual(checkoutScope.navigationState, navigation)
+    }
+
+    @MainActor
     func test_cancel_doesNotCrash_withNilCheckoutScope() {
         // Given
         var checkoutScope: DefaultCheckoutScope? = makeCheckoutScope()

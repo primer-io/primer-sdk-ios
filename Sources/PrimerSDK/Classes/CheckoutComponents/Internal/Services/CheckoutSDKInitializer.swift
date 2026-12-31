@@ -26,8 +26,20 @@ final class CheckoutSDKInitializer {
   private let configurationModule:
     (PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding)
   private var analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
+  /// The container `initialize()` installed.
+  private(set) var installedContainer: Container?
   /// The legacy session id this checkout set, so cleanup ends only its own.
   private var checkoutSessionId: String?
+
+  /// False once another checkout or flow replaced this one's container or legacy session id, so its payments
+  /// would run on theirs.
+  var isInstalled: Bool {
+    get async {
+      guard let installedContainer else { return false }
+      return await (DIContainer.current as? Container) === installedContainer
+        && PrimerInternal.shared.checkoutSessionId == checkoutSessionId
+    }
+  }
 
   // MARK: - Initialization
 
@@ -63,6 +75,7 @@ final class CheckoutSDKInitializer {
     let composableContainer = ComposableContainer(
       settings: primerSettings
     )
+    installedContainer = composableContainer.diContainer
     try await composableContainer.configure()
 
     if let container = await DIContainer.current {

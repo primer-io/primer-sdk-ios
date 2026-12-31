@@ -107,6 +107,10 @@ final class DefaultFormRedirectScope: PrimerFormRedirectScope, ObservableObject,
     checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
   }
 
+  func checkoutDidClose() {
+    cancelPaymentProcessing()
+  }
+
   // MARK: - Field Management
 
   func updateField(_ fieldType: PrimerFormFieldState.FieldType, value: String) {

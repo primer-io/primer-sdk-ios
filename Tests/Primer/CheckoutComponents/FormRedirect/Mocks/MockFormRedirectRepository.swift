@@ -18,12 +18,14 @@ final class MockFormRedirectRepository: FormRedirectRepository {
     private(set) var tokenizePaymentMethodType: String?
     private(set) var tokenizeSessionInfo: (any OffSessionPaymentSessionInfo)?
     var tokenizeResult: Result<FormRedirectTokenizationResponse, Error> = .success(FormRedirectTestData.tokenizationResponse)
+    var onTokenize: (() -> Void)?
 
     func tokenize(
         paymentMethodType: String,
         sessionInfo: any OffSessionPaymentSessionInfo
     ) async throws -> FormRedirectTokenizationResponse {
         tokenizeCallCount += 1
+        onTokenize?()
         tokenizePaymentMethodType = paymentMethodType
         tokenizeSessionInfo = sessionInfo
 
@@ -41,9 +43,11 @@ final class MockFormRedirectRepository: FormRedirectRepository {
     private(set) var createPaymentToken: String?
     private(set) var createPaymentPaymentMethodType: String?
     var createPaymentResult: Result<FormRedirectPaymentResponse, Error> = .success(FormRedirectTestData.successPaymentResponse)
+    var onCreatePayment: (() -> Void)?
 
     func createPayment(token: String, paymentMethodType: String) async throws -> FormRedirectPaymentResponse {
         createPaymentCallCount += 1
+        onCreatePayment?()
         createPaymentToken = token
         createPaymentPaymentMethodType = paymentMethodType
 

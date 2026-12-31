@@ -62,6 +62,7 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
 
       let sessionInfo = createSessionInfo(for: paymentMethodType)
 
+      try stopIfCancelled(paymentMethodType)
       let payment: RedirectPayment
       switch try await repository.tokenize(paymentMethodType: paymentMethodType, sessionInfo: sessionInfo) {
       case let .requiresAction(redirect):
@@ -71,6 +72,7 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
       }
 
       let result = try await PaymentFailure.attaching(payment.checkoutData) {
+        try stopIfCancelled(paymentMethodType)
         await analytics?.trackRedirectToThirdParty(paymentMethodType, destination: payment.redirectUrl, paymentId: payment.paymentId)
         _ = try await repository.openWebAuthentication(
           paymentMethodType: paymentMethodType,
@@ -80,7 +82,10 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
         let opensApp = !payment.redirectUrl.hasWebBasedScheme
         if !opensApp { await analytics?.trackReturned(paymentMethodType, paymentId: payment.paymentId) }
 
+        try stopIfCancelled(paymentMethodType)
         let resumeToken = try await repository.pollForCompletion(statusUrl: payment.statusUrl)
+        // A poll sent before the checkout closed does not resume the payment.
+        try stopIfCancelled(paymentMethodType)
         if opensApp { await analytics?.trackReturned(paymentMethodType, paymentId: payment.paymentId) }
 
         return try await repository.resumePayment(
@@ -95,6 +100,11 @@ final class ProcessWebRedirectPaymentInteractorImpl: ProcessWebRedirectPaymentIn
       logger.error(message: "[WebRedirect] Payment failed: \(error)", error: error)
       throw error
     }
+  }
+
+  /// A closed checkout cancels the run, which stops before its next step, as the Drop-in checks between its steps.
+  private func stopIfCancelled(_ paymentMethodType: String) throws {
+    if Task.isCancelled { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
   }
 
   private func createSessionInfo(for paymentMethodType: String) -> WebRedirectSessionInfo {

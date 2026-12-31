@@ -12,8 +12,10 @@ import SwiftUI
 public extension View {
 
   /// Wires a ``PrimerCheckoutSession`` into the SwiftUI environment, bootstraps it on appear, and
-  /// tears it down on disappear. Apply once around the Primer composable views embedded in the
-  /// merchant's own layout. ``PrimerCheckout`` does not need it.
+  /// tears it down when the view leaves the hierarchy: a closed sheet, a pop or a removed view. A tab
+  /// switch, a screen pushed over the view or the app going to the background keep the session.
+  /// Apply once around the Primer composable views embedded in the merchant's own layout.
+  /// ``PrimerCheckout`` does not need it.
   ///
   /// ```swift
   /// @StateObject private var session = PrimerCheckoutSession(clientToken: token)
@@ -81,7 +83,8 @@ private struct PrimerCheckoutSessionModifier: ViewModifier, LogReporter {
       .onChange(of: colorScheme) { newColorScheme in
         Task { await loadDesignTokens(for: newColorScheme) }
       }
-      .onDisappear { session.cancel() }
+      // `onDisappear` also fires on a tab switch or a push, which leave a payment running.
+      .background(CheckoutCloseProbe { [session] in session.cancel() })
   }
 
   /// The merchant's own layout keeps its scheme; only the SDK tokens follow a forced `appearanceMode`.

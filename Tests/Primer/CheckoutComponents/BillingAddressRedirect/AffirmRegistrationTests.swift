@@ -118,13 +118,34 @@ final class AffirmRegistrationTests: XCTestCase {
     }
   }
 
+  // MARK: - Cancellation
+
+  func test_affirm_createScope_cancel_stopsThePollingOfTheRepositoryThePaymentUses() async throws {
+    // Given: transient registrations shaped like the production container
+    let factory = WebRedirectRepositoryFactory()
+    _ = try await container.register(WebRedirectRepository.self).asTransient().with { _ in factory.make() }
+    _ = try await container.register(ProcessWebRedirectPaymentInteractor.self).asTransient().with { resolver in
+      ProcessWebRedirectPaymentInteractorImpl(repository: try await resolver.resolve(WebRedirectRepository.self))
+    }
+    BillingAddressRedirectPaymentMethod.register()
+    let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+
+    // When
+    let scope = try await PaymentMethodRegistry.shared.createScope(
+      for: PrimerPaymentMethodType.adyenAffirm.rawValue,
+      checkoutScope: checkoutScope,
+      diContainer: container
+    )
+    try XCTUnwrap(scope as? DefaultBillingAddressRedirectScope).cancel()
+
+    // Then
+    XCTAssertEqual(factory.made.count, 1)
+    XCTAssertEqual(factory.made.first?.cancelPollingCallCount, 1)
+  }
+
   // MARK: - Helpers
 
   private func registerDependencies() async {
-    _ = try? await container.register(ProcessWebRedirectPaymentInteractor.self)
-      .asSingleton()
-      .with { _ in StubAffirmWebRedirectInteractor() }
-
     _ = try? await container.register(PaymentMethodMapper.self)
       .asSingleton()
       .with { _ in StubAffirmPaymentMethodMapper() }
@@ -136,13 +157,6 @@ final class AffirmRegistrationTests: XCTestCase {
 }
 
 // MARK: - Stubs
-
-@available(iOS 15.0, *)
-private final class StubAffirmWebRedirectInteractor: ProcessWebRedirectPaymentInteractor {
-  func execute(paymentMethodType: String) async throws -> PaymentResult {
-    PaymentResult(paymentId: "affirm_payment_123", status: .success)
-  }
-}
 
 @available(iOS 15.0, *)
 private final class StubAffirmPaymentMethodMapper: PaymentMethodMapper {

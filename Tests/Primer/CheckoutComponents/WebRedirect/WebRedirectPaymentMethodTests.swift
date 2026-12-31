@@ -149,9 +149,35 @@ final class WebRedirectPaymentMethodTests: XCTestCase {
             )
             XCTFail("Expected error when required dependency is missing")
         } catch {
-            // Expected — container doesn't have ProcessWebRedirectPaymentInteractor
+            // Expected — container doesn't have WebRedirectRepository
             XCTAssertTrue(error is ContainerError || error is PrimerError)
         }
+    }
+
+    // MARK: - Cancellation
+
+    func test_registeredScope_cancel_stopsThePollingOfTheRepositoryThePaymentUses() async throws {
+        // Given: transient registrations shaped like the production container
+        let factory = WebRedirectRepositoryFactory()
+        _ = try await container.register(WebRedirectRepository.self).asTransient().with { _ in factory.make() }
+        _ = try await container.register(ProcessWebRedirectPaymentInteractor.self).asTransient().with { resolver in
+            ProcessWebRedirectPaymentInteractorImpl(repository: try await resolver.resolve(WebRedirectRepository.self))
+        }
+        let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+        WebRedirectPaymentMethod.register(types: ["TWINT"])
+
+        // When
+        let scope = try await PaymentMethodRegistry.shared.createScope(
+            for: "TWINT",
+            checkoutScope: checkoutScope,
+            diContainer: container
+        )
+        let webRedirectScope = try XCTUnwrap(scope as? DefaultWebRedirectScope)
+        webRedirectScope.cancel()
+
+        // Then
+        XCTAssertEqual(factory.made.count, 1)
+        XCTAssertEqual(factory.made.first?.cancelPollingCallCount, 1)
     }
 
     // MARK: - Presentation Context
@@ -228,10 +254,6 @@ final class WebRedirectPaymentMethodTests: XCTestCase {
     // MARK: - Helper Methods
 
     private func registerWebRedirectDependencies() async {
-        _ = try? await container.register(ProcessWebRedirectPaymentInteractor.self)
-            .asSingleton()
-            .with { _ in StubProcessWebRedirectPaymentInteractor() }
-
         _ = try? await container.register(PaymentMethodMapper.self)
             .asSingleton()
             .with { _ in StubPaymentMethodMapper() }
@@ -269,13 +291,6 @@ final class WebRedirectPaymentMethodTests: XCTestCase {
 }
 
 // MARK: - Stubs
-
-@available(iOS 15.0, *)
-private final class StubProcessWebRedirectPaymentInteractor: ProcessWebRedirectPaymentInteractor {
-    func execute(paymentMethodType: String) async throws -> PaymentResult {
-        PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
-    }
-}
 
 @available(iOS 15.0, *)
 private final class StubPaymentMethodMapper: PaymentMethodMapper {

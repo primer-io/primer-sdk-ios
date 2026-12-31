@@ -23,8 +23,12 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
     var shouldHold = false
     var shouldCallOnPollingStarted: Bool = false
     private(set) var executeOnPollingStarted: (() -> Void)?
+    /// Whether the paying task was cancelled when a held execution was released; nil until then.
+    private(set) var executeWasCancelled: Bool?
     private var heldExecutions: [CheckedContinuation<Void, Never>] = []
 
+    // On the main actor, so a test that sees the count rise can release the run it holds.
+    @MainActor
     func execute(
         paymentMethodType: String,
         sessionInfo: any OffSessionPaymentSessionInfo,
@@ -45,6 +49,7 @@ final class MockProcessFormRedirectPaymentInteractor: ProcessFormRedirectPayment
 
         if shouldHold {
             await withCheckedContinuation { heldExecutions.append($0) }
+            executeWasCancelled = Task.isCancelled
         }
 
         switch executeResult {

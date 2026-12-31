@@ -143,6 +143,54 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
         XCTAssertEqual(webRedirect.executeCallCount, 1, "The merchant's continue started no payment")
     }
 
+    // A pop has no sheet swipe that drops the decision first, and both `onDisappear` and the close probe see it.
+    func test_poppingWhileTheMerchantDecides_reportsDismissedOnceAndStartsNoPayment() async throws {
+        let scope = try await makeScope()
+        let method = DefaultWebRedirectScope(paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect)
+        scope.paymentMethodScopeCache[ideal.type] = method
+        scope.updateNavigationState(.paymentMethod(ideal.type))
+        var dismissedCount = 0
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        show(navigation)
+        navigation.pushViewController(
+            UIHostingController(rootView: makeCheckout(scope) { if case .dismissed = $0 { dismissedCount += 1 } }),
+            animated: false
+        )
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        method.submit()
+        try await waitUntil { self.gate.decide != nil }
+        navigation.popViewController(animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        gate.decide?(.continuePaymentCreation())
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(webRedirect.executeCallCount, 0)
+        XCTAssertEqual(dismissedCount, 1)
+    }
+
+    // The sheet observer, the close probe and `onDisappear` all see a sheet the app closes.
+    func test_sheetStartingToCloseWhileTheMerchantDecides_reportsDismissedOnceAndStartsNoPayment() async throws {
+        let scope = try await makeScope()
+        let method = DefaultWebRedirectScope(paymentMethodType: ideal.type, checkoutScope: scope, processWebRedirectInteractor: webRedirect)
+        scope.paymentMethodScopeCache[ideal.type] = method
+        scope.updateNavigationState(.paymentMethod(ideal.type))
+        var dismissedCount = 0
+        let sheet = ClosingSheet(content: UIHostingController(rootView: makeCheckout(scope) { if case .dismissed = $0 { dismissedCount += 1 } }))
+        show(sheet)
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        method.submit()
+        try await waitUntil { self.gate.decide != nil }
+        sheet.close()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        gate.decide?(.continuePaymentCreation())
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(webRedirect.executeCallCount, 0)
+        XCTAssertEqual(dismissedCount, 1)
+    }
+
     // A swipe at any other time is the merchant's own sheet closing, as before.
     func test_closingWithoutAPendingDecision_reportsNothing() async throws {
         let scope = try await makeScope()
@@ -177,7 +225,28 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
         inPresenterSheet sheet: PresenterSheet? = nil,
         onCompletion: ((PrimerCheckoutState) -> Void)? = nil
     ) async throws {
-        let checkout = InternalCheckout(
+        let checkout = makeCheckout(scope, onCompletion: onCompletion)
+        if let sheet {
+            let bridge = PrimerSwiftUIBridgeViewController(swiftUIView: checkout)
+            sheet.addChild(bridge)
+            sheet.view.addSubview(bridge.view)
+            bridge.didMove(toParent: sheet)
+            show(sheet)
+        } else {
+            show(UIHostingController(rootView: checkout))
+        }
+        try await Task.sleep(nanoseconds: 300_000_000)
+    }
+
+    private func show(_ root: UIViewController) {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = root
+        window.isHidden = false
+        self.window = window
+    }
+
+    private func makeCheckout(_ scope: DefaultCheckoutScope, onCompletion: ((PrimerCheckoutState) -> Void)?) -> InternalCheckout {
+        InternalCheckout(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(),
             theme: PrimerCheckoutTheme(),
@@ -188,19 +257,6 @@ final class ModalCheckoutGateCloseTests: XCTestCase {
             onCompletion: onCompletion,
             checkoutScope: scope
         )
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        if let sheet {
-            let bridge = PrimerSwiftUIBridgeViewController(swiftUIView: checkout)
-            sheet.addChild(bridge)
-            sheet.view.addSubview(bridge.view)
-            bridge.didMove(toParent: sheet)
-            window.rootViewController = sheet
-        } else {
-            window.rootViewController = UIHostingController(rootView: checkout)
-        }
-        window.isHidden = false
-        self.window = window
-        try await Task.sleep(nanoseconds: 300_000_000)
     }
 
     private func close() {

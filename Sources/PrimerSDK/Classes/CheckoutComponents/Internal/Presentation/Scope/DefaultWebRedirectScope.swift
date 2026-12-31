@@ -43,7 +43,7 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
     private let processWebRedirectInteractor: ProcessWebRedirectPaymentInteractor
     private let accessibilityService: AccessibilityAnnouncementService?
     private let analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol?
-    private let repository: WebRedirectRepository?
+    private let repository: PollingCancelling?
 
     @Published private var internalState: PrimerWebRedirectState
 
@@ -57,7 +57,7 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
         processWebRedirectInteractor: ProcessWebRedirectPaymentInteractor,
         accessibilityService: AccessibilityAnnouncementService? = nil,
         analyticsInteractor: CheckoutComponentsAnalyticsInteractorProtocol? = nil,
-        repository: WebRedirectRepository? = nil,
+        repository: PollingCancelling? = nil,
         paymentMethod: CheckoutPaymentMethod? = nil,
         surchargeAmount: String? = nil
     ) {
@@ -90,6 +90,7 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
 
     func submit() {
         guard paymentTask == nil else { return }
+        repository?.resetCancellation()
         paymentTask = Task {
             await performPayment()
             paymentTask = nil
@@ -97,10 +98,17 @@ final class DefaultWebRedirectScope: PrimerWebRedirectScope, ObservableObject, L
     }
 
     func cancel() {
-        // Cancel any in-flight polling before resetting state
+        // Stop the run and any in-flight polling before resetting state
+        paymentTask?.cancel()
         repository?.cancelPolling(paymentMethodType: paymentMethodType)
         internalState.status = .idle
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
+    }
+
+    func checkoutDidClose() {
+        // The run checks this before each step, so it creates no payment, opens no page and starts no polling.
+        paymentTask?.cancel()
+        repository?.cancelPolling(paymentMethodType: paymentMethodType)
     }
 
     func onBack() {

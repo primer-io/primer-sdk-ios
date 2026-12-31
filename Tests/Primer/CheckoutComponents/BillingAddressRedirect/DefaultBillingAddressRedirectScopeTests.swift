@@ -242,6 +242,23 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
     XCTAssertEqual(mockInteractor.executeCallCount, 0)
   }
 
+  func test_checkoutDidClose_stopsPollingWithoutNavigating() async {
+    let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
+    let repository = MockWebRedirectRepository()
+    let scope = DefaultBillingAddressRedirectScope(
+      paymentMethodType: PrimerPaymentMethodType.adyenAffirm.rawValue,
+      checkoutScope: checkoutScope,
+      processWebRedirectInteractor: mockInteractor,
+      repository: repository
+    )
+    let navigation = checkoutScope.navigationState
+
+    scope.checkoutDidClose()
+
+    XCTAssertEqual(repository.cancelPollingCallCount, 1)
+    XCTAssertEqual(checkoutScope.navigationState, navigation)
+  }
+
   // MARK: - onBack Tests
 
   func test_onBack_fromPaymentSelection_navigatesBack() async {
@@ -372,6 +389,7 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
   // MARK: - Submit / performPayment Tests
 
   func test_submit_withValidForm_transitionsOutOfReady() async throws {
+    (PrimerAPIConfigurationModule.apiClient as? MockPrimerAPIClient)?.mockedNetworkDelay = 0
     fillValidForm()
     _ = try await awaitValue(sut.state, matching: { $0.isFormValid })
 
@@ -379,6 +397,8 @@ final class DefaultBillingAddressRedirectScopeTests: XCTestCase {
 
     let finalState = try await awaitValue(sut.state, matching: { $0.status != .ready })
     XCTAssertNotEqual(finalState.status, .ready)
+    // why: the payment reads the shared API client off the main thread, which tearDown clears
+    _ = try await awaitValue(sut.state, matching: { $0.status == .success })
   }
 
   func test_submit_whenInteractorThrows_eventuallyFails() async throws {

@@ -167,6 +167,65 @@ final class DefaultApplePayScopeStopTests: XCTestCase {
         XCTAssertEqual(interactor.executeCount, 0)
     }
 
+    // MARK: - A run that has not started yet
+
+    // The close stops only the last run, so an earlier one would open its sheet after the close.
+    func test_submitTwiceAtOnce_startsOneRun_soTheCloseStopsIt() async {
+        let update = NetworkSelectionGate()
+        clientSessionActions.onSelectPaymentMethod = { await update.wait() }
+        presenter.onPresent = { _, _ in .success(()) }
+        sut.submit()
+        let firstRun = sut.paymentTask
+        sut.submit()
+        await wait { update.heldCount > 0 }
+
+        sut.checkoutDidClose()
+        update.release()
+        await runEnds(firstRun)
+
+        XCTAssertEqual(presenter.presentCallCount, 0, "The Apple Pay sheet opened after the checkout closed")
+    }
+
+    func test_submit_afterTheClose_opensNoSheet() async {
+        presenter.onPresent = { _, _ in .success(()) }
+        sut.checkoutDidClose()
+
+        sut.submit()
+        await runEnds()
+
+        XCTAssertEqual(presenter.presentCallCount, 0)
+    }
+
+    // The checkout presented again keeps this scope, so Retry after a decline reaches it.
+    func test_pickingApplePayAgain_afterACloseWhileThePaymentCompleted_opensTheSheet() async {
+        presenter.onPresent = { _, _ in .success(()) }
+        checkoutScope.isCompletingPayment = true
+        sut.checkoutDidClose()
+        checkoutScope.isCompletingPayment = false
+
+        sut.start()
+        sut.submit()
+        await wait { presenter.presentCallCount > 0 }
+
+        XCTAssertEqual(presenter.presentCallCount, 1, "The earlier close kept Apple Pay shut")
+        sut.checkoutDidClose()
+        await runEnds()
+    }
+
+    func test_leavingBeforeTheRunStarts_letsTheShopperPickApplePayAgain() async {
+        presenter.onPresent = { _, _ in .success(()) }
+        sut.submit()
+        sut.prepareForReentry()
+        await runEnds()
+
+        sut.submit()
+        await wait { presenter.presentCallCount > 0 }
+
+        XCTAssertEqual(presenter.presentCallCount, 1, "The stopped run kept Apple Pay loading")
+        sut.checkoutDidClose()
+        await runEnds()
+    }
+
     // MARK: - Helpers
 
     private static let request = ApplePayRequest(

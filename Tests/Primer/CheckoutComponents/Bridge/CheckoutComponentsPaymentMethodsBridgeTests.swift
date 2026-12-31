@@ -21,6 +21,7 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
         mockConfigurationService = MockConfigurationService()
         sut = makeSUT(canPayWithApplePay: true)
         // the bridge drops unregistered types, so the class must not depend on which tests ran before it
+        await PaymentMethodRegistry.shared.reset()
         await CardPaymentMethod.register()
         await PayPalPaymentMethod.register()
         await ApplePayPaymentMethod.register()
@@ -410,7 +411,101 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
         XCTAssertEqual(result.first?.networkSurcharges?["VISA"], 200)
     }
 
+    // MARK: - Missing SDK Modules
+
+    #if !canImport(PrimerIPay88MYSDK)
+        func test_execute_withIPay88AndNoModule_dropsItAndWarnsWithModuleName() async throws {
+            let spy = installLogSpy()
+            mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+                createPaymentMethod(type: "PAYMENT_CARD", name: "Card"),
+                createPaymentMethod(type: "IPAY88_CARD", name: "iPay88")
+            ])
+
+            let result = try await sut.execute()
+
+            XCTAssertEqual(result.map(\.type), ["PAYMENT_CARD"])
+            XCTAssertEqual(spy.warnings.filter { $0.contains("PrimerIPay88MYSDK") }.count, 1)
+        }
+    #endif
+
+    #if !canImport(PrimerKlarnaSDK)
+        func test_execute_withKlarnaAndNoModule_dropsItAndWarnsWithModuleName() async throws {
+            let spy = installLogSpy()
+            mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+                createPaymentMethod(type: "PAYMENT_CARD", name: "Card"),
+                createPaymentMethod(type: "KLARNA", name: "Klarna")
+            ])
+
+            let result = try await sut.execute()
+
+            XCTAssertEqual(result.map(\.type), ["PAYMENT_CARD"])
+            XCTAssertEqual(spy.warnings.filter { $0.contains("PrimerKlarnaSDK") }.count, 1)
+        }
+    #endif
+
+    func test_execute_withoutOptionalMethods_logsNoModuleWarning() async throws {
+        let spy = installLogSpy()
+        mockConfigurationService.apiConfiguration = createConfiguration(paymentMethods: [
+            createPaymentMethod(type: "PAYMENT_CARD", name: "Card")
+        ])
+
+        _ = try await sut.execute()
+
+        XCTAssertTrue(spy.warnings.filter { $0.contains("is missing") }.isEmpty)
+    }
+
+    func test_missingWarnings_warnsOnlyForAConfiguredMethodWithoutItsModule() {
+        let unlinked = OptionalSDKModule(paymentMethodType: "IPAY88_CARD", isLinked: false, missingWarning: "unlinked")
+        let linked = OptionalSDKModule(paymentMethodType: "KLARNA", isLinked: true, missingWarning: "linked")
+
+        XCTAssertEqual(OptionalSDKModule.missingWarnings(for: ["IPAY88_CARD", "KLARNA"], modules: [unlinked, linked]), ["unlinked"])
+        XCTAssertEqual(OptionalSDKModule.missingWarnings(for: ["PAYMENT_CARD"], modules: [unlinked, linked]), [])
+    }
+
+    // MARK: - iPay88 Listing Data
+
+    func test_execute_withIPay88AndAnIncompleteSession_hidesItAndSaysWhy() async throws {
+        await IPay88PaymentMethod.register()
+        let spy = installLogSpy()
+        mockConfigurationService.amount = 123_456
+        mockConfigurationService.apiConfiguration = createConfiguration(
+            paymentMethods: [createPaymentMethod(type: "PAYMENT_CARD", name: "Card"), IPay88TestData.paymentMethod()],
+            clientSession: iPay88ClientSession(customer: nil)
+        )
+
+        let result = try await sut.execute()
+
+        XCTAssertEqual(result.map(\.type), ["PAYMENT_CARD"])
+        let warning = try XCTUnwrap(spy.warnings.first { $0.contains("cannot be presented") })
+        XCTAssertTrue(warning.contains("customer.firstName, customer.lastName, customer.emailAddress"))
+    }
+
+    func test_execute_withIPay88AndACompleteSession_listsIt() async throws {
+        await IPay88PaymentMethod.register()
+        mockConfigurationService.amount = 123_456
+        mockConfigurationService.apiConfiguration = createConfiguration(
+            paymentMethods: [IPay88TestData.paymentMethod()],
+            clientSession: iPay88ClientSession(customer: IPay88TestData.customer())
+        )
+
+        let result = try await sut.execute()
+
+        XCTAssertEqual(result.map(\.type), ["IPAY88_CARD"])
+    }
+
     // MARK: - Helpers
+
+    private func iPay88ClientSession(customer: ClientSession.Customer?) -> ClientSession.APIResponse {
+        ClientSession.APIResponse(clientSessionId: "cs-123", paymentMethod: nil, order: IPay88TestData.order(), customer: customer, testId: nil)
+    }
+
+    private func installLogSpy() -> WarningLogSpy {
+        let spy = WarningLogSpy()
+        let previous = PrimerLogging.shared.logger
+        PrimerLogging.shared.logger = spy
+        addTeardownBlock { PrimerLogging.shared.logger = previous }
+        return spy
+    }
 
     private func createConfiguration(
         paymentMethods: [PrimerPaymentMethod]?,
@@ -476,5 +571,14 @@ final class CheckoutComponentsPaymentMethodsBridgeTests: XCTestCase {
             customer: nil,
             testId: nil
         )
+    }
+}
+
+private final class WarningLogSpy: PrimerLogger {
+    var logLevel: LogLevel = .warning
+    private(set) var warnings: [String] = []
+
+    func log(level: LogLevel, message: String, userInfo: Encodable?, metadata: PrimerLogMetadata) {
+        if level == .warning { warnings.append(message) }
     }
 }

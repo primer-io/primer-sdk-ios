@@ -37,16 +37,16 @@ struct WebRedirectPaymentMethod: PaymentMethodProtocol {
       .first { $0.type == paymentMethodType }
       .flatMap { mapper?.mapToPublic($0) }
 
-    let processWebRedirectInteractor = try await container.resolve(ProcessWebRedirectPaymentInteractor.self)
     let accessibilityService = try? await container.resolve(AccessibilityAnnouncementService.self)
     let analyticsInteractor = try? await container.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
+    // One instance for both, so cancelling the scope stops the polling.
     let repository = try await container.resolve(WebRedirectRepository.self)
 
     return DefaultWebRedirectScope(
       paymentMethodType: paymentMethodType,
       checkoutScope: defaultCheckoutScope,
       presentationContext: paymentMethodContext,
-      processWebRedirectInteractor: processWebRedirectInteractor,
+      processWebRedirectInteractor: ProcessWebRedirectPaymentInteractorImpl(repository: repository, analytics: analyticsInteractor),
       accessibilityService: accessibilityService,
       analyticsInteractor: analyticsInteractor,
       repository: repository,

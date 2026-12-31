@@ -75,12 +75,18 @@ final class FormRedirectRepositoryImpl: FormRedirectRepository, LogReporter {
         let paymentRequest = Request.Body.Payment.Create(token: token)
         let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
         let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
-        return try await PaymentFailure.attaching(checkoutData) { try await response(for: paymentResponse, checkoutData: checkoutData) }
+        return try await PaymentFailure.attaching(checkoutData) { try await response(for: paymentResponse, paymentMethodType: paymentMethodType, checkoutData: checkoutData) }
     }
 
-    private func response(for paymentResponse: Response.Body.Payment, checkoutData: PrimerCheckoutData) async throws -> FormRedirectPaymentResponse {
+    private func response(
+        for paymentResponse: Response.Body.Payment,
+        paymentMethodType: String,
+        checkoutData: PrimerCheckoutData
+    ) async throws -> FormRedirectPaymentResponse {
         // Store new client token if present (contains statusUrl for polling)
         if let requiredAction = paymentResponse.requiredAction {
+            // The create request answers after a close too, and its token must not replace the next checkout's.
+            guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
             try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
         }
 
