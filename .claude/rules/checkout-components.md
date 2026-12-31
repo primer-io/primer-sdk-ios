@@ -50,7 +50,7 @@ All payment method scopes extend `PrimerPaymentMethodScope` (base protocol with 
 
 ## State Flows
 
-**Checkout**: `initializing → ready(totalAmount, currencyCode) → success(PaymentResult) | failure(PrimerError, checkoutData:) → dismissed`
+**Checkout**: `initializing → ready(clientSession:) → success(PaymentResult) | dismissed`, plus `failure(PrimerError, checkoutData:)` once per failed attempt, before or after `ready`
 
 **Per-method flows**:
 - **Card**: Field-level state (`PrimerCardFormState`) with validation, co-badged networks, surcharge
@@ -83,7 +83,7 @@ Per-payment-method and per-card-network surcharge amounts:
 ### Co-Badged Cards
 - `PrimerCardFormState`: `selectedNetwork: PrimerCardNetwork?`, `availableNetworks: [PrimerCardNetwork]`
 - `PrimerCardFormSession.selectCardNetwork(_ network:)` — select network
-- `CardFormDefaults.cardNetwork(_:)` — standalone network selector building block (renders only when >1 network); the default `cardDetails` section already renders the selector
+- `CardFormDefaults.cardNetwork(_:)` — standalone network selector building block (renders only when >1 network); `cardDetails` and `cardNumber` already render the selector, so use it only in a layout without them
 
 ### Dynamic Billing Address
 - `CardFormConfiguration.requiresBillingAddress` — API-driven

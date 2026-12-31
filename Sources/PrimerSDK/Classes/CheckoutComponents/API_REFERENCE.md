@@ -323,7 +323,7 @@ public struct PrimerPaymentMethodSelectionState: Equatable {
 ```swift
 public struct PrimerCardFormState: Equatable {
   var configuration: CardFormConfiguration
-  var data: FormData
+  var data: FormData                // Card number: empty until complete and valid, then masked. CVV: always empty
   var fieldErrors: [FieldError]
   var isLoading: Bool
   var isValid: Bool

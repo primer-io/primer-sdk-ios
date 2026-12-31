@@ -41,5 +41,5 @@ Key files: `Sources/.../Error Handler/PrimerError.swift`, `PrimerInternalError.s
 ## Public API Conventions
 - `public` for merchant-facing API, no modifier for internal (never write `internal`)
 - Drop-In delegates are `@objc public protocol` (ObjC interop)
-- CheckoutComponents scopes are `public protocol` with `@available(iOS 15.0, *)`
+- CheckoutComponents scope protocols are internal. Merchants use the session classes, such as `PrimerCheckoutSession` and `PrimerCardFormSession`, the composable views and the `*Defaults` namespaces
 - Adding or changing `public` API signatures requires careful review — breaking changes for merchants
