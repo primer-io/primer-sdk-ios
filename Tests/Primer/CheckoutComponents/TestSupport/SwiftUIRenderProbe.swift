@@ -32,7 +32,11 @@ enum SwiftUIRenderProbe {
   }
 
   /// Hosts the view as `render` does and reads its accessibility tree. A unit test's tree leaves out scroll view content.
-  static func accessibilityElements(of view: some View) async -> [NSObject] {
+  /// Waits until `isReady`, up to 10 seconds, for a view that changes after its first render.
+  static func accessibilityElements(
+    of view: some View,
+    until isReady: ([NSObject]) -> Bool = { _ in true }
+  ) async -> [NSObject] {
     let wasEnabled = AccessibilityRuntime.isEnabled
     AccessibilityRuntime.isEnabled = true
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -44,10 +48,15 @@ enum SwiftUIRenderProbe {
       window.rootViewController = nil
       AccessibilityRuntime.isEnabled = wasEnabled
     }
-    controller.view.layoutIfNeeded()
-    try? await Task.sleep(nanoseconds: 200_000_000)
-    controller.view.layoutIfNeeded()
-    return elements(in: controller.view)
+    let deadline = Date().addingTimeInterval(10)
+    var found: [NSObject]
+    repeat {
+      controller.view.layoutIfNeeded()
+      try? await Task.sleep(nanoseconds: 200_000_000)
+      controller.view.layoutIfNeeded()
+      found = elements(in: controller.view)
+    } while !isReady(found) && Date() < deadline
+    return found
   }
 
   private static func elements(in element: NSObject) -> [NSObject] {
