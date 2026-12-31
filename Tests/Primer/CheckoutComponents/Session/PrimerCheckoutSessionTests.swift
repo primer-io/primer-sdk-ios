@@ -146,6 +146,14 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     XCTAssertEqual(sut.idempotencyKey(), "reassigned")
   }
 
+  // MARK: - showsPaymentStatusSheet
+
+  // An integration that leaves it out keeps today's processing, success and error sheet.
+  func test_showsPaymentStatusSheet_defaultsToTrue_andKeepsFalse() {
+    XCTAssertTrue(PrimerCheckoutSession(clientToken: token).showsPaymentStatusSheet)
+    XCTAssertFalse(PrimerCheckoutSession(clientToken: token, showsPaymentStatusSheet: false).showsPaymentStatusSheet)
+  }
+
   // MARK: - onBeforePaymentCreate
 
   func test_onBeforePaymentCreate_defaultsToNil() {

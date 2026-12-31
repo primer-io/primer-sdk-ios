@@ -61,6 +61,49 @@ final class DefaultCheckoutScopeReentryTests: XCTestCase {
         XCTAssertEqual(interactor.executeCallCount, 2)
     }
 
+    // A merchant may pick the failed method again from `onCompletion`, before anything leaves the failure.
+    func test_reselectingAFailedWebRedirect_whileTheFailureIsCurrent_launchesTheRedirectAgain() async {
+        let interactor = MockProcessWebRedirectPaymentInteractor()
+        interactor.errorToThrow = TestError.unknown
+        let ideal = InternalPaymentMethod(id: "ideal", type: PrimerPaymentMethodType.adyenIDeal.rawValue, name: "iDEAL")
+        sut.availablePaymentMethods = [ideal]
+        sut.paymentMethodScopeCache[ideal.type] = DefaultWebRedirectScope(
+            paymentMethodType: ideal.type,
+            checkoutScope: sut,
+            processWebRedirectInteractor: interactor
+        )
+        sut.handlePaymentMethodSelection(ideal)
+        await waitForErrorScreen()
+
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { interactor.executeCallCount == 2 }
+
+        XCTAssertEqual(interactor.executeCallCount, 2)
+    }
+
+    // Leaving the second method re-arms only that one, so the failed one has to be re-armed when it is replaced.
+    func test_reselectingAFailedWebRedirect_afterCancellingAMethodPickedOnTheFailure_launchesTheRedirectAgain() async {
+        let interactor = MockProcessWebRedirectPaymentInteractor()
+        interactor.errorToThrow = TestError.unknown
+        let ideal = InternalPaymentMethod(id: "ideal", type: PrimerPaymentMethodType.adyenIDeal.rawValue, name: "iDEAL")
+        let card = InternalPaymentMethod(id: "card", type: PrimerPaymentMethodType.paymentCard.rawValue, name: "Card")
+        sut.availablePaymentMethods = [ideal, card]
+        sut.paymentMethodScopeCache[ideal.type] = DefaultWebRedirectScope(
+            paymentMethodType: ideal.type,
+            checkoutScope: sut,
+            processWebRedirectInteractor: interactor
+        )
+        sut.handlePaymentMethodSelection(ideal)
+        await waitForErrorScreen()
+        sut.handlePaymentMethodSelection(card)
+        sut.cancelActivePaymentMethod(returnToSelection: true)
+
+        sut.handlePaymentMethodSelection(ideal)
+        await waitUntil { interactor.executeCallCount == 2 }
+
+        XCTAssertEqual(interactor.executeCallCount, 2)
+    }
+
     func test_retry_afterCancellingIDealThenFailingWithQR_startsQRAgainNotIDeal() async {
         let webInteractor = MockProcessWebRedirectPaymentInteractor()
         let qrInteractor = MockProcessQRCodePaymentInteractor()

@@ -158,27 +158,47 @@ final class CheckoutNavigationStateTests: XCTestCase {
 
     // MARK: - presentsInlineFlowSheet (drives InlineFlowHost .sheet(item:))
 
+    private func presents(
+        _ state: CheckoutNavigationState,
+        isSheetOpen: Bool = false,
+        showsPaymentStatusSheet: Bool = true
+    ) -> Bool {
+        state.presentsInlineFlowSheet(isSheetOpen: isSheetOpen, showsPaymentStatusSheet: showsPaymentStatusSheet)
+    }
+
     func test_presentsInlineFlowSheet_flowStates_areTrue() {
-        XCTAssertTrue(CheckoutNavigationState.paymentMethod("PAYMENT_CARD").presentsInlineFlowSheet)
-        XCTAssertTrue(CheckoutNavigationState.processing.presentsInlineFlowSheet)
-        XCTAssertTrue(CheckoutNavigationState.success(makePaymentResult(paymentId: "pay_1")).presentsInlineFlowSheet)
-        XCTAssertTrue(CheckoutNavigationState.failure(makeError(message: "Error")).presentsInlineFlowSheet)
+        XCTAssertTrue(presents(.paymentMethod("PAYMENT_CARD")))
+        XCTAssertTrue(presents(.processing))
+        XCTAssertTrue(presents(.success(makePaymentResult(paymentId: "pay_1"))))
+        XCTAssertTrue(presents(.failure(makeError(message: "Error"))))
+    }
+
+    // Without the status sheet the merchant shows the payment, but an open sheet stays: closing it
+    // mid-payment would send the scope back to the merchant's list.
+    func test_presentsInlineFlowSheet_withoutPaymentStatusSheet_onlyKeepsAnOpenSheet() {
+        let statusStates: [CheckoutNavigationState] = [
+            .processing, .success(makePaymentResult(paymentId: "pay_1")), .failure(makeError(message: "Error"))
+        ]
+        for state in statusStates {
+            XCTAssertFalse(presents(state, showsPaymentStatusSheet: false), "\(state)")
+            XCTAssertTrue(presents(state, isSheetOpen: true, showsPaymentStatusSheet: false), "\(state)")
+        }
+        XCTAssertTrue(presents(.paymentMethod("PAYPAL"), showsPaymentStatusSheet: false))
+        XCTAssertTrue(presents(.cvvRecapture, showsPaymentStatusSheet: false))
+        XCTAssertTrue(presents(.vaultedPaymentMethods, showsPaymentStatusSheet: false))
+        XCTAssertFalse(presents(.paymentMethodSelection, isSheetOpen: true, showsPaymentStatusSheet: false))
     }
 
     // Regression: both vault states used to be excluded from the inline sheet, so `showAll()` and the
     // delete confirmation it leads to were silently inert for every inline merchant.
     func test_presentsInlineFlowSheet_vaultManagementStates_areTrue() {
-        XCTAssertTrue(CheckoutNavigationState.vaultedPaymentMethods.presentsInlineFlowSheet)
-        XCTAssertTrue(
-            CheckoutNavigationState
-                .deleteVaultedPaymentMethodConfirmation(makeVaultedPaymentMethod(id: "v1"))
-                .presentsInlineFlowSheet
-        )
+        XCTAssertTrue(presents(.vaultedPaymentMethods))
+        XCTAssertTrue(presents(.deleteVaultedPaymentMethodConfirmation(makeVaultedPaymentMethod(id: "v1"))))
     }
 
     // A merchant-owned pay button has nowhere to put the CVV field, so the SDK has to raise it.
     func test_presentsInlineFlowSheet_cvvRecapture_isTrue() {
-        XCTAssertTrue(CheckoutNavigationState.cvvRecapture.presentsInlineFlowSheet)
+        XCTAssertTrue(presents(.cvvRecapture))
     }
 
     // The hand-written `==` ends in `default: false`, so a case without its own arm would be unequal
@@ -190,8 +210,8 @@ final class CheckoutNavigationStateTests: XCTestCase {
 
     // States the merchant's own embedded content renders; presenting them would double up.
     func test_presentsInlineFlowSheet_merchantOwnedStates_areFalse() {
-        XCTAssertFalse(CheckoutNavigationState.loading.presentsInlineFlowSheet)
-        XCTAssertFalse(CheckoutNavigationState.paymentMethodSelection.presentsInlineFlowSheet)
-        XCTAssertFalse(CheckoutNavigationState.dismissed.presentsInlineFlowSheet)
+        XCTAssertFalse(presents(.loading))
+        XCTAssertFalse(presents(.paymentMethodSelection))
+        XCTAssertFalse(presents(.dismissed))
     }
 }

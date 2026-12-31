@@ -29,9 +29,9 @@ final class PrimerCheckoutSessionModifierTests: XCTestCase {
 
   /// Drives a session to `.ready` so the modifier renders its inline-flow overlay and resolves the
   /// card-form / selection sub-sessions, while `start()` short-circuits (no real SDK init).
-  private func driveToReady() async throws -> (PrimerCheckoutSession, Task<Void, Never>) {
+  private func driveToReady(showsPaymentStatusSheet: Bool = true) async throws -> (PrimerCheckoutSession, Task<Void, Never>) {
     let scope = try await ContainerTestHelpers.createReadyCheckoutScope()
-    let sut = PrimerCheckoutSession(clientToken: token)
+    let sut = PrimerCheckoutSession(clientToken: token, showsPaymentStatusSheet: showsPaymentStatusSheet)
     let task = Task { await sut.observeCheckoutState(scope) }
     try await withTimeout(3.0) { [sut] in
       while sut.phase != .ready { await Task.yield() }
@@ -50,5 +50,33 @@ final class PrimerCheckoutSessionModifierTests: XCTestCase {
 
     let view = Color.clear.primerCheckoutSession(session) { _ in }
     XCTAssertTrue(SwiftUIRenderProbe.render(view))
+  }
+
+  // The session's flag reaches the inline sheet only through the modifier.
+  func test_modifier_withoutPaymentStatusSheet_presentsNoSheetWhileProcessing() async throws {
+    let (session, task) = try await driveToReady(showsPaymentStatusSheet: false)
+    let scope = try XCTUnwrap(session.checkoutScope)
+    let host = UIHostingController(rootView: Color.clear.primerCheckoutSession(session))
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    window.rootViewController = host
+    window.isHidden = false
+    defer {
+      host.dismiss(animated: false)
+      window.isHidden = true
+      window.rootViewController = nil
+      task.cancel()
+    }
+
+    scope.updateNavigationState(.processing)
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    XCTAssertNil(host.presentedViewController)
+
+    // The host is mounted: a screen that needs the shopper still opens the sheet.
+    scope.updateNavigationState(.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue))
+    let deadline = Date().addingTimeInterval(10)
+    while host.presentedViewController == nil, Date() < deadline {
+      try await Task.sleep(nanoseconds: 20_000_000)
+    }
+    XCTAssertNotNil(host.presentedViewController)
   }
 }

@@ -67,6 +67,7 @@ public final class PrimerCheckoutSession: ObservableObject {
   private let clientToken: String
   private let settings: PrimerSettings
   let theme: PrimerCheckoutTheme
+  let showsPaymentStatusSheet: Bool
   let navigator = CheckoutNavigator()
   let presentationContext: PresentationContext = .fromPaymentSelection
   var initializer: CheckoutSDKInitializer?
@@ -76,10 +77,16 @@ public final class PrimerCheckoutSession: ObservableObject {
   private var hasCompleted = false
   private var onCompletion: ((PrimerCheckoutState) -> Void)?
 
+  /// - Parameter showsPaymentStatusSheet: When `false`, the SDK opens no sheet for the processing,
+  ///   success and failure screens of a payment started from your own layout, such as a
+  ///   `PrimerCardForm` submit or `selectVaulted(_:)`. Show your own waiting and result UI and read
+  ///   the outcome in `onCompletion`. A sheet already open for the payment, such as CVV recapture or
+  ///   a payment method's own screen, stays and shows these screens as before.
   public init(
     clientToken: String,
     settings: PrimerSettings = PrimerSettings(),
     theme: PrimerCheckoutTheme = PrimerCheckoutTheme(),
+    showsPaymentStatusSheet: Bool = true,
     idempotencyKey: @escaping @Sendable () -> String? = { nil },
     onShippingAddressChange: ShippingAddressChangeHandler? = nil,
     onShippingOptionChange: ShippingOptionChangeHandler? = nil
@@ -87,6 +94,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     self.clientToken = clientToken
     self.settings = settings
     self.theme = theme
+    self.showsPaymentStatusSheet = showsPaymentStatusSheet
     self.onShippingAddressChange = onShippingAddressChange
     self.onShippingOptionChange = onShippingOptionChange
     self.idempotencyKey = idempotencyKey

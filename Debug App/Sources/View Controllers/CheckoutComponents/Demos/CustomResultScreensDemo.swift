@@ -42,11 +42,15 @@ private struct CustomResultScreensContent: View {
     @State private var outcome: PrimerCheckoutState?
 
     init(clientToken: String, settings: PrimerSettings) {
-        _session = StateObject(wrappedValue: PrimerCheckoutSession(clientToken: clientToken, settings: settings))
+        // The custom screens replace the SDK's status sheet.
+        _session = StateObject(
+            wrappedValue: PrimerCheckoutSession(clientToken: clientToken, settings: settings, showsPaymentStatusSheet: false)
+        )
     }
 
     var body: some View {
-        Group {
+        // Not a Group: it gives each branch its own session modifier, and a branch swap cancels the session.
+        ZStack {
             switch outcome {
             case let .success(result):
                 CustomSuccessScreen(result: result)

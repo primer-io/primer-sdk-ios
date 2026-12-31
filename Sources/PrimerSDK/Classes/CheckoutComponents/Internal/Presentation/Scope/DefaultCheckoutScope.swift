@@ -442,7 +442,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if newState != previous { cancelPendingLaunch() }
 
     endVaultEditing(unlessShowing: newState)
-    trackLifecycle(for: newState)
+    trackLifecycle(from: previous, to: newState)
     announceScreenChange(for: newState)
 
     // Update navigation based on state (only if not syncing from navigator to avoid loops)
@@ -475,11 +475,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// Keeps the active scope, the selected name and the retry target in step with navigation.
-  private func trackLifecycle(for state: CheckoutNavigationState) {
+  private func trackLifecycle(from previous: CheckoutNavigationState, to state: CheckoutNavigationState) {
     // The approval covers only the screen it opened, not a later pay tap.
     if state != approvedLaunch { approvedLaunch = nil }
     switch state {
     case let .paymentMethod(type):
+      // A failed method stays started, so once another one replaces it, picking it again would only spin.
+      if case .failure = previous, paymentMethodScopeCache[type] !== currentPaymentMethodScope {
+        currentPaymentMethodScope?.prepareForReentry()
+      }
       currentPaymentMethodScope = paymentMethodScopeCache[type]
       lastPaymentAttempt = availablePaymentMethods.first { $0.type == type }.map(PaymentAttempt.restart)
     case .paymentMethodSelection:
@@ -669,6 +673,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     // The merchant is still deciding on the method picked or the payment submitted before.
     // After a success the payment would be refused, so the method's screen would only spin.
     guard launchGate == nil, pendingDecision == nil, !hasPaid else { return }
+    // A failed attempt leaves its method started, so a retry or a new pick from `onCompletion` starts it again.
+    if case .failure = navigationState { paymentMethodScopeCache[method.type]?.prepareForReentry() }
     guard onBeforePaymentCreate != nil, let scope = paymentMethodScopeCache[method.type], launchesOnSelection(scope) else {
       return open(method)
     }
@@ -845,6 +851,20 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await analyticsTracker?.trackFlowExited()
   }
 
+  /// For a saved payment that can fail without `startProcessing`, so its Retry goes back to the list too.
+  func recordVaultedAttempt() {
+    lastPaymentAttempt = .vaulted
+  }
+
+  /// A card submit can fail before `startProcessing`, where an older target would make Retry pay something else.
+  func recordFailedCardAttempt(_ scope: any PrimerPaymentMethodScope) {
+    switch lastPaymentAttempt {
+    case nil: return
+    case let .restart(method) where paymentMethodScopeCache[method.type] === scope: return
+    default: lastPaymentAttempt = .resubmit(scope)
+    }
+  }
+
   func retryPayment() {
     guard let lastPaymentAttempt else {
       return logger.warn(message: "Retry tapped with no recorded payment attempt, ignoring")
@@ -858,11 +878,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     switch lastPaymentAttempt {
     case let .restart(method):
-      paymentMethodScopeCache[method.type]?.prepareForReentry()
       handlePaymentMethodSelection(method)
     case let .resubmit(scope):
       scope.submit()
     case .vaulted:
+      // A saved backend-driven method ran in the scope that its list row starts.
+      currentPaymentMethodScope?.prepareForReentry()
       updateNavigationState(.paymentMethodSelection)
     }
   }

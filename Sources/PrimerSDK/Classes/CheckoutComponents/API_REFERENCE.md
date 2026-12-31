@@ -50,6 +50,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     clientToken: String,
     settings: PrimerSettings = PrimerSettings(),
     theme: PrimerCheckoutTheme = PrimerCheckoutTheme(),
+    showsPaymentStatusSheet: Bool = true,
     idempotencyKey: @escaping @Sendable () -> String? = { nil },
     onShippingAddressChange: ShippingAddressChangeHandler? = nil,
     onShippingOptionChange: ShippingOptionChangeHandler? = nil
@@ -82,6 +83,12 @@ extension View {
 
 `theme` overrides the one the session was built with and re-themes on every change, so an app
 that switches appearance at runtime does not have to rebuild the session.
+
+With `showsPaymentStatusSheet: false`, a payment started from your own layout, such as a
+`PrimerCardForm` submit or `selectVaulted(_:)` without CVV recapture, opens no SDK sheet for
+processing, success or failure. Show your own waiting and result UI; the outcome still arrives in
+`onCompletion`. A sheet already open for the payment (CVV recapture, a payment method's own screen,
+Apple Pay, PayPal, web redirects) stays and shows these screens as before.
 
 **Usage:**
 ```swift

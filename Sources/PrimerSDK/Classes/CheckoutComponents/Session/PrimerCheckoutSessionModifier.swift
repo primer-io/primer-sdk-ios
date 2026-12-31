@@ -66,7 +66,12 @@ private struct PrimerCheckoutSessionModifier: ViewModifier, LogReporter {
       .environment(\.primerCheckoutScope, session.internalScope)
       .overlay {
         if session.phase == .ready, let scope = session.internalScope {
-          InlineFlowHost(scope: scope, theme: theme, appearanceMode: session.appearanceMode)
+          InlineFlowHost(
+            scope: scope,
+            theme: theme,
+            appearanceMode: session.appearanceMode,
+            showsPaymentStatusSheet: session.showsPaymentStatusSheet
+          )
         }
       }
       .task {
