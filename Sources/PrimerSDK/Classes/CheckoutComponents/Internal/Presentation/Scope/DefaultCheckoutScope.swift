@@ -160,7 +160,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// The method whose decision a starting close dropped on its own screen, kept until that method's run reads it.
   private var decisionDroppedByClose: String?
   /// Kept after a later state write, such as a rejected pick, because the session reports nothing after the success.
-  private var hasPaid = false
+  private(set) var hasPaid = false
   /// The merchant's decision on a method that opens its own sheet once picked, asked before the method opens.
   private var launchGate: Task<Void, Never>? {
     didSet {
@@ -208,6 +208,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
     }
+    // The presenter reads only the coordinator.
+    navigator.checkoutCoordinator.paymentOutlivesClose = { [weak self] in self?.outlivesClose == true }
 
     registerPaymentMethods()
 
@@ -629,6 +631,9 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   /// Stops what the running payment method left open, and leaves the checkout state as it is.
   func checkoutDidClose() {
     currentPaymentMethodScope?.checkoutDidClose()
+    // A backend-driven flow blocks no other method, so one can run behind the current method.
+    guard #available(iOS 16.0, *) else { return }
+    paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.checkoutDidClose() }
   }
 
   func onDismiss() {
@@ -641,19 +646,18 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     updateState(.dismissed)
     updateNavigationState(.dismissed)
 
-    if #available(iOS 16.0, *) {
-      paymentMethodScopeCache.values.forEach { ($0 as? DefaultBackendDrivenScope)?.stop() }
-    }
-
     cachedPaymentMethodSelection = nil
     currentPaymentMethodScope = nil
     lastPaymentAttempt = nil
     paymentMethodScopeCache.removeAll()
+    stopObservingNavigation()
+    navigator.dismiss()
+  }
 
+  /// The observation keeps the scope alive, so a closed checkout is released only after this.
+  func stopObservingNavigation() {
     navigationObservationTask?.cancel()
     navigationObservationTask = nil
-
-    navigator.dismiss()
   }
 
   /// Fails a method that cannot start before any of its UI shows. Not a payment attempt, so no funnel event.
@@ -683,6 +687,20 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   /// A payment that runs cannot be stopped, so nothing may start another one or navigate away from it.
   var isPaymentInProgress: Bool { navigationState == .processing || isCompletingPayment }
+
+  /// A payment a close does not stop, so its outcome is still reported: one in progress, or a backend-driven one from its
+  /// pay request on. The backend-driven one is not in progress, so it blocks no new payment.
+  var outlivesClose: Bool {
+    guard !isPaymentInProgress else { return true }
+    guard #available(iOS 16.0, *) else { return false }
+    return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.holdsShopper == true }
+  }
+
+  /// A backend-driven run under way, also one before its pay request, which a reload would leave without its scope.
+  var hasBackendDrivenRun: Bool {
+    guard #available(iOS 16.0, *) else { return false }
+    return paymentMethodScopeCache.values.contains { ($0 as? DefaultBackendDrivenScope)?.activeRun != nil }
+  }
 
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
     guard !isPaymentInProgress else { return logger.debug(message: "Ignoring \(method.type) while a payment runs") }
@@ -761,6 +779,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    // Without a handler nothing below checks this, so a run the shopper left would still take an idempotency key.
+    try Task.checkCancellation()
     try refusePaymentWhileAnotherRuns(paymentMethodType)
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
@@ -770,6 +790,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    try Task.checkCancellation()
     try refusePaymentWhileAnotherRuns(paymentMethodType)
 
     switch decision.type {
@@ -850,12 +871,15 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     updateNavigationState(.success(result))
   }
 
-  /// - Parameter checkoutData: the payment the headless layer created before failing, if any.
-  func handlePaymentError(_ error: PrimerError, checkoutData: PrimerCheckoutData? = nil) {
+  /// - Parameters:
+  ///   - checkoutData: the payment the headless layer created before failing, if any.
+  ///   - keepsScreen: true when another payment or method is on screen, so only the app hears of this failure.
+  func handlePaymentError(_ error: PrimerError, checkoutData: PrimerCheckoutData? = nil, keepsScreen: Bool = false) {
     // The decline error carries the freshest status, so it wins over the create-time snapshot.
     let checkoutData = error.failedPaymentCheckoutData ?? checkoutData
     analyticsTracker?.logPaymentFailed(error, checkoutData: checkoutData)
     updateState(.failure(error, checkoutData: checkoutData))
+    guard !keepsScreen else { return }
     // Note: Error callback is invoked via navigateToError in updateNavigationState
     updateNavigationState(.failure(error, checkoutData: checkoutData))
   }

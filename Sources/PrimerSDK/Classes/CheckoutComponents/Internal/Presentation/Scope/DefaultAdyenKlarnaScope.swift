@@ -120,6 +120,12 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
     }
 
+    func checkoutDidClose() {
+        // The run checks this before each step, so it creates no payment, opens no page and does not resume.
+        paymentTask?.cancel()
+        repository?.cancelPolling(paymentMethodType: paymentMethodType)
+    }
+
     func onBack() {
         if presentationContext.shouldShowBackButton {
             checkoutScope?.checkoutNavigator.navigateBack()
@@ -131,8 +137,21 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
     private func loadPaymentOptions() async {
         internalState.status = .loading
 
+        let result: Result<[AdyenKlarnaPaymentOption], Error>
         do {
-            let options = try await paymentOptions()
+            result = .success(try await paymentOptions())
+        } catch {
+            result = .failure(error)
+        }
+
+        // The shopper may have left while the options loaded; picking the method again fetches them anew.
+        guard case .paymentMethod(paymentMethodType, _)? = checkoutScope?.checkoutNavigator.checkoutCoordinator.currentRoute else {
+            hasStarted = false
+            return
+        }
+
+        do {
+            let options = try result.get()
 
             guard !options.isEmpty else {
                 let error = PrimerError.invalidValue(

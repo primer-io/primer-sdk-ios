@@ -61,6 +61,19 @@ final class SDUIPresentingResolverTests: XCTestCase {
         XCTAssertEqual(presentations, 1)
         _ = sut
     }
+
+    // The step runs its action after the render, for example opens Safari over a checkout the shopper closed.
+    func test_render_whenTheRunWasCancelledWhilePresenting_throws() async {
+        let sut = SDUIPresentingResolver(registry: registry) {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return true
+        }
+
+        let render = Task { try await sut.resolve(.object([:])) }
+
+        let result = await render.result
+        XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
 }
 
 private struct StubResolver: StepResolver {

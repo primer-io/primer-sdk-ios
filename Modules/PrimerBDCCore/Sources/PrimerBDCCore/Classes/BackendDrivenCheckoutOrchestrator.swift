@@ -49,6 +49,9 @@ public final class BackendDrivenCheckoutOrchestrator {
         await stepOrchestrator.leave()
     }
 
+    /// Whether the flow keeps the shopper: from the pay request until a screen waits for input, and after a successful finish.
+    public var holdsShopper: Bool { stepOrchestrator.holdsShopper }
+
     public func run(
         pciUrl: String?,
         coreUrl: String?,

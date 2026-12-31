@@ -220,13 +220,32 @@ final class PrimerDelegateProxy: LogReporter {
         }
     }
 
-    private static func completeHeadlessCheckout(_ data: PrimerCheckoutData) {
-        // The paid session is over, so its client token goes. A failed payment keeps it for a retry.
-        AppState.current.clientToken = nil
-        PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
+    /// A Checkout Components payment can finish after its checkout closed, so it keeps the delegate it started with.
+    static var checkoutComponentsDelegate: PrimerHeadlessUniversalCheckoutDelegate? {
+        PrimerInternal.shared.sdkIntegrationProduct == .checkoutComponents ? PrimerHeadlessUniversalCheckout.current.delegate : nil
+    }
 
-        if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
-           PrimerHeadlessUniversalCheckout.current.delegate != nil {
+    /// Completes to `checkoutDelegate` when there is one, and leaves a client token that a newer checkout stored.
+    @MainActor
+    static func primerDidCompleteCheckoutWithData(
+        _ data: PrimerCheckoutData,
+        to checkoutDelegate: PrimerHeadlessUniversalCheckoutDelegate?,
+        paidWith clientToken: String?
+    ) async {
+        guard let checkoutDelegate else { return await primerDidCompleteCheckoutWithData(data) }
+        completeHeadlessCheckout(data, to: checkoutDelegate, clearingToken: AppState.current.clientToken == clientToken)
+    }
+
+    private static func completeHeadlessCheckout(
+        _ data: PrimerCheckoutData,
+        to delegate: PrimerHeadlessUniversalCheckoutDelegate? = PrimerHeadlessUniversalCheckout.current.delegate,
+        clearingToken: Bool = true
+    ) {
+        // The paid session is over, so its client token goes. A failed payment keeps it for a retry.
+        if clearingToken { AppState.current.clientToken = nil }
+        delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData(data)
+
+        if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId, delegate != nil {
             Analytics.Service.fire(events: [Analytics.Event.timer(momentType: .start, id: timingEventId)])
         }
 
@@ -333,12 +352,17 @@ final class PrimerDelegateProxy: LogReporter {
     }
 
     @MainActor
-    static func primerDidFailWithError(_ error: any PrimerErrorProtocol, data: PrimerCheckoutData?) async -> PrimerErrorDecision {
+    static func primerDidFailWithError(
+        _ error: any PrimerErrorProtocol,
+        data: PrimerCheckoutData?,
+        to checkoutDelegate: PrimerHeadlessUniversalCheckoutDelegate? = nil
+    ) async -> PrimerErrorDecision {
         let exposedError: Error = error.exposedError
 
-        if PrimerInternal.shared.sdkIntegrationType == .headless {
+        if checkoutDelegate != nil || PrimerInternal.shared.sdkIntegrationType == .headless {
+            let delegate = checkoutDelegate ?? PrimerHeadlessUniversalCheckout.current.delegate
             if let timingEventId = PrimerHeadlessUniversalCheckout.current.timingEventId,
-               PrimerHeadlessUniversalCheckout.current.delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData != nil {
+               delegate?.primerHeadlessUniversalCheckoutDidCompleteCheckoutWithData != nil {
                 let timingEndEvent = Analytics.Event.timer(
                     momentType: .end,
                     id: timingEventId
@@ -350,8 +374,7 @@ final class PrimerDelegateProxy: LogReporter {
 
             PrimerUIManager.dismissPrimerUI(animated: true)
 
-            guard let primerHeadlessUniversalCheckoutDidFail = PrimerHeadlessUniversalCheckout.current.delegate?
-                    .primerHeadlessUniversalCheckoutDidFail else {
+            guard let primerHeadlessUniversalCheckoutDidFail = delegate?.primerHeadlessUniversalCheckoutDidFail else {
                 logger.warn(message: "Delegate function 'primerHeadlessUniversalCheckoutDidFail' hasn't been implemented.")
                 return .fail(withErrorMessage: nil)
             }

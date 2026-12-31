@@ -22,10 +22,11 @@ struct AdyenKlarnaPaymentMethod: PaymentMethodProtocol {
     let (defaultCheckoutScope, paymentMethodContext) = try DefaultCheckoutScope.validated(from: checkoutScope)
 
     do {
-      let interactor = try await diContainer.resolve(ProcessAdyenKlarnaPaymentInteractor.self)
       let accessibilityService = try? await diContainer.resolve(AccessibilityAnnouncementService.self)
       let analyticsInteractor = try? await diContainer.resolve(CheckoutComponentsAnalyticsInteractorProtocol.self)
-      let repository = try? await diContainer.resolve(AdyenKlarnaRepository.self)
+      // One instance for both, so the close stops the run's own page and polling.
+      let repository = try await diContainer.resolve(AdyenKlarnaRepository.self)
+      let interactor = ProcessAdyenKlarnaPaymentInteractorImpl(repository: repository, analytics: analyticsInteractor)
 
       let mapper = try? await diContainer.resolve(PaymentMethodMapper.self)
       let paymentMethod: CheckoutPaymentMethod? = defaultCheckoutScope.availablePaymentMethods

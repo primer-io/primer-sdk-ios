@@ -211,7 +211,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 }
 ```
 
-`primerCheckoutPresenterDidFailWithError` fires once per failed attempt, including a failed initialization. The sheet stays open while the SDK error screen offers a retry, and closes on the failure only when `isErrorScreenEnabled` is false. Then `primerCheckoutPresenterDidCompleteWithSuccess` or `primerCheckoutPresenterDidDismiss` fires exactly once.
+`primerCheckoutPresenterDidFailWithError` fires once per failed attempt, including a failed initialization. The sheet stays open while the SDK error screen offers a retry, and closes on the failure only when `isErrorScreenEnabled` is false. `primerCheckoutPresenterDidCompleteWithSuccess` fires when the checkout finishes with a payment. Check `status`, which can be `.pending` or `.failed`. `primerCheckoutPresenterDidDismiss` fires when the shopper or `dismiss()` closes the checkout without a success, but not when a failure closes the sheet. If a payment continues after the close, its outcome can still follow.
 
 ---
 
@@ -292,8 +292,18 @@ recapture raises the SDK's CVV screen first, and that screen finishes the paymen
 While a payment is processing, `select(_:)`, `selectVaulted(_:)`, `showAll()`, `cancel()`, `PrimerCardFormSession.submit()`
 and `PrimerCheckoutSession.refresh()` do nothing, so they cannot start a second payment or leave the processing screen.
 An Apple Pay payment after authorization and an ACH payment after the mandate count as processing until they end,
-also when the shopper swipes the sheet away. A backend-driven method that the shopper swipes away does not. A QR code that the
-shopper swipes away, closes or goes back from stops: the SDK stops polling, and that payment reports no outcome.
+also when the shopper swipes the sheet away.
+
+A backend-driven method that the shopper swipes away does not count as processing, so another payment can start. Before
+its pay request, the swipe cancels it and no payment is created. After it, the payment runs on, and `refresh()` does
+nothing until it ends. `cancel()` does nothing either. But if a screen has asked for the shopper's input since the pay
+request, `cancel()` ends the checkout with `.dismissed`. If the payment has shown no screen since its pay request and
+needs one after the swipe, it ends there and reports no outcome, unless the shopper opened the method again. If it fails
+while another payment runs or waits for your decision, or while another method is open, the SDK shows no error screen
+and only `onCompletion` receives the failure. `refresh()` also does nothing while a backend-driven method is open.
+
+When the shopper swipes a QR code away, closes it or goes back before the SDK sees their payment, the SDK stops polling
+and that payment reports no outcome.
 
 ---
 

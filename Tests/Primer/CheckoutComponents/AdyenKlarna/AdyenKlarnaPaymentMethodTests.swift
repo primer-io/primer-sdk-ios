@@ -72,9 +72,9 @@ final class AdyenKlarnaPaymentMethodTests: XCTestCase {
     func test_createScope_withValidDependencies_returnsScope() async throws {
         // Given
         let container = try await ContainerTestHelpers.createTestContainer()
-        _ = try? await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
+        _ = try? await container.register(AdyenKlarnaRepository.self)
             .asSingleton()
-            .with { _ in MockProcessAdyenKlarnaPaymentInteractor() }
+            .with { _ in MockAdyenKlarnaRepository() }
         let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
 
         // When
@@ -94,9 +94,9 @@ final class AdyenKlarnaPaymentMethodTests: XCTestCase {
     func test_createScope_withNonDefaultCheckoutScope_throws() async throws {
         // Given
         let container = try await ContainerTestHelpers.createTestContainer()
-        _ = try? await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
+        _ = try? await container.register(AdyenKlarnaRepository.self)
             .asSingleton()
-            .with { _ in MockProcessAdyenKlarnaPaymentInteractor() }
+            .with { _ in MockAdyenKlarnaRepository() }
         let invalidScope = MockNonDefaultCheckoutScopeForAdyenKlarna()
 
         // When/Then
@@ -145,9 +145,9 @@ final class AdyenKlarnaPaymentMethodTests: XCTestCase {
     func test_createScope_withSinglePaymentMethod_usesDirectContext() async throws {
         // Given
         let container = try await ContainerTestHelpers.createTestContainer()
-        _ = try? await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
+        _ = try? await container.register(AdyenKlarnaRepository.self)
             .asSingleton()
-            .with { _ in MockProcessAdyenKlarnaPaymentInteractor() }
+            .with { _ in MockAdyenKlarnaRepository() }
         let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
 
         // When
@@ -164,9 +164,9 @@ final class AdyenKlarnaPaymentMethodTests: XCTestCase {
     func test_createScope_withMultiplePaymentMethods_usesPaymentSelectionContext() async throws {
         // Given
         let container = try await ContainerTestHelpers.createTestContainer()
-        _ = try? await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
+        _ = try? await container.register(AdyenKlarnaRepository.self)
             .asSingleton()
-            .with { _ in MockProcessAdyenKlarnaPaymentInteractor() }
+            .with { _ in MockAdyenKlarnaRepository() }
 
         let navigator = CheckoutNavigator(coordinator: CheckoutCoordinator())
         let checkoutScope = DefaultCheckoutScope(
@@ -199,9 +199,9 @@ final class AdyenKlarnaPaymentMethodTests: XCTestCase {
         AdyenKlarnaPaymentMethod.register()
 
         let container = try await ContainerTestHelpers.createTestContainer()
-        _ = try? await container.register(ProcessAdyenKlarnaPaymentInteractor.self)
+        _ = try? await container.register(AdyenKlarnaRepository.self)
             .asSingleton()
-            .with { _ in MockProcessAdyenKlarnaPaymentInteractor() }
+            .with { _ in MockAdyenKlarnaRepository() }
         let checkoutScope = await ContainerTestHelpers.createMockCheckoutScope()
 
         // When

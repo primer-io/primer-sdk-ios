@@ -23,6 +23,8 @@ final class SDUIPresentingResolver: StepResolver {
 
     func resolve(_ data: CodableValue) async throws -> StepResolutionResult {
         guard !forwarding, await present() else { return StepResolutionResult(outcome: .unsupported) }
+        // Without this, a run that ended while it waited for a screen still runs the step's action.
+        try Task.checkCancellation()
         forwarding = true
         defer { forwarding = false }
         return try await registry.resolve(Self.stepType, data: data)

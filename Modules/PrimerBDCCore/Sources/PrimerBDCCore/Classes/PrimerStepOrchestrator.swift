@@ -14,6 +14,7 @@ protocol StepOrchestrating: AnyObject {
     var onURLOpen: (() -> Void)? { get set }
     var onFlowFinished: (@MainActor () async -> Void)? { get set }
     var onUIRendered: (() -> Void)? { get set }
+    var holdsShopper: Bool { get }
     func start(rawSchema: String, initialState: CodableValue) async throws
     func applyEvent(_ value: CodableValue) async throws
     func leave() async -> Bool
@@ -40,7 +41,7 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     private var state: CodableState = [:]
     private let pollWaker = SetupPollWaker()
     private var runningActions = 0
-    private var holdsShopper = false
+    private(set) var holdsShopper = false
 
     init(
         engine: any BDCEngineProtocol,
@@ -114,6 +115,8 @@ final class PrimerStepOrchestrator: StepOrchestrating {
     }
 
     func applyEvent(_ value: CodableValue) async throws {
+        // A screen from an earlier flow can still send an event before this flow has its schema.
+        guard let rawSchema else { return }
         let result = try await engine.handleEvent(value, context: context, schema: rawSchema, state: state)
         try await decodeStep(result, rawSchema: rawSchema)
     }

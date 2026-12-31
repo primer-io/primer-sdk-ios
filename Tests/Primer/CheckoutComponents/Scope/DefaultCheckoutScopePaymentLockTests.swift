@@ -5,6 +5,7 @@
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import PassKit
+@testable @_spi(PrimerInternal) import PrimerBDCCore
 @_spi(PrimerInternal) @testable import PrimerCore
 @_spi(PrimerInternal) @testable import PrimerFoundation
 @testable import PrimerSDK
@@ -142,7 +143,8 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
 
         XCTAssertEqual(sut.navigationState, .processing)
         XCTAssertEqual(session.phase, .ready)
-        session.cancel()
+        // `cancel()` would leave the running payment to report its outcome, so the test stops observing instead.
+        loop.cancel()
         await loop.value
     }
 
@@ -205,7 +207,7 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
     func test_newPayment_afterASwipeDuringABackendDrivenFlow_starts() async throws {
         guard #available(iOS 16.0, *) else { throw XCTSkip("Backend-driven methods need iOS 16") }
         sut.onBeforePaymentCreate = nil
-        let held = HeldPayment()
+        let provider = HeldPayInstructionProvider()
         let config = PrimerPaymentMethod(
             id: "mock_bdc_id", implementationType: .nativeSdk, type: "MOCK_BDC", name: "Mock BDC",
             processorConfigId: "pid", surcharge: nil, options: nil, displayMetadata: nil
@@ -214,14 +216,14 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         sut.paymentMethodScopeCache[config.type] = DefaultBackendDrivenScope(paymentMethodType: config.type, checkoutScope: sut) {
             BackendDrivenCheckoutFlow(
                 config: $0,
-                makeOrchestrator: { _ in try await held.run() },
-                makeInstructionProvider: { _ in MockBDCInstructionProvider([]) }
+                makeOrchestrator: { _ in await BackendDrivenCheckoutOrchestrator(stepOrchestrator: MockBDCStepOrchestrator()) },
+                makeInstructionProvider: { _ in provider }
             )
         }
         sut.handlePaymentMethodSelection(InternalPaymentMethod(id: "mock_bdc_id", type: config.type, name: "Mock BDC"))
-        await held.waitUntilStarted()
+        try await waitUntil { provider.isWaiting }
 
-        try await assertSwipeLetsANewPaymentStart(before: held)
+        try await assertSwipeLetsANewPaymentStart { provider.answer(with: .failure(TestError.unknown)) }
     }
 
     // MARK: - A close button that ends the checkout waits while Apple Pay or ACH completes
@@ -528,14 +530,15 @@ final class DefaultCheckoutScopePaymentLockTests: XCTestCase {
         XCTAssertEqual(cardScope.startCallCount, 1, "No new payment after the first one ended", line: line)
     }
 
-    private func assertSwipeLetsANewPaymentStart(before held: HeldPayment, line: UInt = #line) async throws {
+    private func assertSwipeLetsANewPaymentStart(line: UInt = #line, beforeTheFirstFails fail: () -> Void) async throws {
         swipeTheSheetAway()
         sut.handlePaymentMethodSelection(card)
         XCTAssertEqual(cardScope.startCallCount, 1, line: line)
         XCTAssertEqual(sut.navigationState, .paymentMethod(card.type), line: line)
 
-        held.end()
-        try await waitForTheFailure()
+        fail()
+        try await waitUntil { if case .failure = self.sut.currentState { true } else { false } }
+        XCTAssertEqual(sut.navigationState, .paymentMethod(card.type), "The left method's failure replaced the new one's screen", line: line)
     }
 
     private func waitForTheFailure() async throws {

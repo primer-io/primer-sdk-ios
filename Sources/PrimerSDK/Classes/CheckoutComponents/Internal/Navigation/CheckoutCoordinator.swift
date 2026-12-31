@@ -15,6 +15,12 @@ final class CheckoutCoordinator: ObservableObject, LogReporter {
   @Published var navigationStack: [CheckoutRoute] = []
   /// Apple Pay after authorization or ACH after the mandate completes a payment off the processing screen.
   @Published var isCompletingPayment = false
+  /// The presenter's sheet closed while the payment ran on, so the presenter still owes its outcome to the delegate.
+  var owesOutcome = false
+  /// Whether a close leaves the payment running, such as a backend-driven one past its pay request. Set by the scope.
+  var paymentOutlivesClose: () -> Bool = { false }
+  /// This checkout's own legacy session id, which the presenter ends on a close. The global may hold another checkout's.
+  var checkoutSessionId: String?
   private(set) var lastPaymentMethodRoute: CheckoutRoute?
 
   var currentRoute: CheckoutRoute {

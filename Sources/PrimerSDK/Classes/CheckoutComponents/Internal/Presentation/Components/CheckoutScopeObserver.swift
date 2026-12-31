@@ -15,7 +15,6 @@ struct CheckoutScopeObserver: View, LogReporter {
   private let onCompletion: ((PrimerCheckoutState) -> Void)?
   @State private var navigationState: CheckoutNavigationState = .loading
   @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.bridgeController) private var bridgeController
   @StateObject private var designTokensManager = DesignTokensManager()
 
   init(
@@ -29,17 +28,9 @@ struct CheckoutScopeObserver: View, LogReporter {
   }
 
   var body: some View {
-    makeWrappedContent()
+    // No stack of its own: nested in a host's NavigationStack(path:), one pops the checkout and the next path change crashes.
+    makeContentView()
       .background(CheckoutColors.background(tokens: designTokensManager.tokens))
-  }
-
-  @ViewBuilder
-  private func makeWrappedContent() -> some View {
-    if bridgeController != nil {
-      makeContentView()
-    } else {
-      BackportedNavigationStack(content: makeContentView)
-    }
   }
 
   private func makeContentView() -> some View {

@@ -183,7 +183,7 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
   func cancel() {
     // Closing would end the checkout as `.dismissed` while the payment completes.
-    guard checkoutScope?.isPaymentInProgress != true else { return }
+    guard checkoutScope?.outlivesClose != true else { return }
     setupTask?.cancel()
     checkoutScope?.onDismiss()
   }
@@ -275,7 +275,8 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
     if #available(iOS 16.0, *),
        let scope: DefaultBackendDrivenScope = checkoutScope.getPaymentMethodScope(for: vaultedMethod.paymentMethodType) {
-      scope.prepareForReentry()
+      // A second tap on the same saved method keeps the run it started.
+      if scope.activeRun == nil || scope.startedToken != vaultedMethod.id { scope.prepareForReentry() }
       scope.start(paymentInstrumentTokenId: vaultedMethod.id)
       return checkoutScope.updateNavigationState(.paymentMethod(vaultedMethod.paymentMethodType))
     }

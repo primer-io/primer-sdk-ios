@@ -252,6 +252,8 @@ struct InternalCheckout: View, LogReporter {
       guard bridgeController == nil else { return }
       // Closing while the merchant decides ends the checkout as Close does.
       if checkoutScope?.cancelPendingLaunch() == true { outcomeRelay.deliver(.dismissed, to: onCompletion) }
+      // The close does not stop a payment under way, so its outcome still reaches the app.
+      if let checkoutScope, checkoutScope.outlivesClose { checkoutScope.relayOutcome { outcomeRelay.deliver($0, to: onCompletion) } }
       Self.end(checkoutScope, activeInitializer)
     })
     .onDisappear {
@@ -260,6 +262,11 @@ struct InternalCheckout: View, LogReporter {
       guard let bridgeController, bridgeController.isClosing else { return }
       // The presenter reports its own dismissal.
       checkoutScope?.cancelPendingLaunch()
+      if let checkoutScope, checkoutScope.outlivesClose {
+        // Also owed when the payment started after `dismiss()` looked, such as Apple Pay authorized during the close.
+        navigator.checkoutCoordinator.owesOutcome = true
+        checkoutScope.relayOutcome { [outcomeRelay, onCompletion] in outcomeRelay.deliver($0, to: onCompletion) }
+      }
       Self.end(checkoutScope, activeInitializer)
     }
   }
@@ -268,7 +275,7 @@ struct InternalCheckout: View, LogReporter {
   private static func end(_ scope: DefaultCheckoutScope?, _ initializer: CheckoutSDKInitializer?) {
     scope?.checkoutDidClose()
     Task { await scope?.trackFlowExit() }
-    initializer?.cleanup(keepingClientToken: scope?.isPaymentInProgress == true)
+    initializer?.cleanup(keepingClientToken: scope?.outlivesClose == true)
   }
 
   // MARK: - Design Token Management
@@ -374,6 +381,42 @@ final class CheckoutOutcomeRelay {
       onCompletion?(state)
     case .initializing, .ready:
       break
+    }
+  }
+}
+
+@available(iOS 15.0, *)
+extension DefaultCheckoutScope {
+  /// Reports the outcome of a payment a close did not stop, or `.dismissed` when it did. Holds the scope until then,
+  /// because the payment method holds it weakly.
+  /// - Parameter reportedFailureId: the failure the app already heard, so the payment that runs behind it is still owed.
+  func relayOutcome(after reportedFailureId: String? = nil, to deliver: @escaping (PrimerCheckoutState) -> Void) {
+    var reportedFailureIds: Set = [reportedFailureId]
+    // A failure behind another running payment does not move navigation, so it comes from the checkout's state.
+    let failuresOffScreen = Task {
+      for await value in state {
+        guard case let .failure(error, checkoutData) = value,
+              currentNavigationState != .failure(error, checkoutData: checkoutData),
+              reportedFailureIds.insert(error.diagnosticsId).inserted else { continue }
+        deliver(value)
+      }
+    }
+    Task {
+      defer {
+        failuresOffScreen.cancel()
+        stopObservingNavigation()
+      }
+      // Reads the state now, not the one yielded: a method can publish `.processing` right before its outcome.
+      for await _ in navigationStateStream {
+        switch currentNavigationState {
+        case let .success(result): return deliver(.success(result))
+        case let .failure(error, checkoutData) where reportedFailureIds.insert(error.diagnosticsId).inserted:
+          deliver(.failure(error, checkoutData: checkoutData))
+          // Another payment can still run behind the failed one.
+          if !outlivesClose { return }
+        default: if !outlivesClose { return deliver(.dismissed) }
+        }
+      }
     }
   }
 }

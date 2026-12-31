@@ -17,6 +17,8 @@ final class RequiredActionTokenCloseTests: XCTestCase {
 
     private let ipay88Type = "IPAY88_CARD"
     private let sofortType = "ADYEN_SOFORT"
+    private let klarnaType = PrimerPaymentMethodType.adyenKlarna.rawValue
+    private let klarnaSession = AdyenKlarnaSessionInfo(locale: "en", paymentMethodType: "Pay now")
     private var tokenization: MockTokenizationService!
     private var payments: SuspendedPaymentService!
     private var tokens: StoreRecordingConfigurationModule!
@@ -111,7 +113,64 @@ final class RequiredActionTokenCloseTests: XCTestCase {
         XCTAssertEqual(tokens.storedTokens, [IPay88TestData.requiredActionToken()])
     }
 
+    // MARK: - Adyen Klarna
+
+    func test_adyenKlarna_closeWhileTheDetailsAreTokenized_createsNoPayment() async throws {
+        let sut = makeAdyenKlarna()
+        payments.release()
+        // The checkout closes while the Klarna details are tokenized.
+        tokenization.onTokenize = { _ in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return .success(IPay88TestData.tokenData)
+        }
+        let run = Task { [klarnaType, klarnaSession] in try await sut.tokenize(paymentMethodType: klarnaType, sessionInfo: klarnaSession) }
+
+        try await assertCancelled(run)
+        XCTAssertEqual(payments.createCount, 0, "A payment was created for a closed checkout")
+    }
+
+    func test_adyenKlarna_closeWhileThePaymentIsCreated_storesNoToken() async throws {
+        let sut = makeAdyenKlarna()
+        let run = Task { [klarnaType, klarnaSession] in try await sut.tokenize(paymentMethodType: klarnaType, sessionInfo: klarnaSession) }
+
+        try await closeWhilePaymentIsCreated(run)
+
+        try await assertCancelled(run)
+        XCTAssertEqual(tokens.storedTokens, [])
+    }
+
+    func test_adyenKlarna_withoutAClose_storesTheToken() async throws {
+        let sut = makeAdyenKlarna()
+        let run = Task { [klarnaType, klarnaSession] in try await sut.tokenize(paymentMethodType: klarnaType, sessionInfo: klarnaSession) }
+
+        try await waitForPayment()
+        payments.release()
+        _ = await run.result
+
+        XCTAssertEqual(tokens.storedTokens, [MockAppState.mockClientTokenWithRedirect])
+    }
+
     // MARK: - Helpers
+
+    private func makeAdyenKlarna() -> AdyenKlarnaRepositoryImpl {
+        SDKSessionHelper.setUp(withPaymentMethods: [PrimerPaymentMethod(
+            id: "adyen-klarna-config-id",
+            implementationType: .nativeSdk,
+            type: klarnaType,
+            name: "Adyen Klarna",
+            processorConfigId: "processor-1",
+            surcharge: nil,
+            options: nil,
+            displayMetadata: nil
+        )])
+        payments.response = payment(MockAppState.mockClientTokenWithRedirect)
+        return AdyenKlarnaRepositoryImpl(
+            tokenizationService: tokenization,
+            webAuthService: MockWebAuthenticationService(),
+            createPaymentServiceFactory: { [payments] _ in payments! },
+            apiConfigurationModule: tokens
+        )
+    }
 
     private func makeWebRedirect() -> WebRedirectRepositoryImpl {
         SDKSessionHelper.setUp(withPaymentMethods: [PrimerPaymentMethod(
@@ -194,8 +253,10 @@ private final class SuspendedPaymentService: CreateResumePaymentServiceProtocol,
     private var released = false
 
     var isCreating: Bool { lock.withLock { pending != nil } }
+    private(set) var createCount = 0
 
     func createPayment(paymentRequest _: Request.Body.Payment.Create) async throws -> Response.Body.Payment {
+        lock.withLock { createCount += 1 }
         await withCheckedContinuation { continuation in
             lock.withLock {
                 if released { continuation.resume() } else { pending = continuation }

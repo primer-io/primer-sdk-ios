@@ -401,6 +401,59 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     }
   }
 
+  func test_refresh_cancelledWhileReloading_staysRestartableAndDeliversNothing() async throws {
+    for reloadFails in [true, false] {
+      // Given - the merchant's view disappears while the configuration reloads
+      let (sut, task) = try await driveToReady()
+      var completions: [PrimerCheckoutState] = []
+      sut.setCompletionHandler { completions.append($0) }
+      sut.initializer = makeInitializer(InterruptedConfigurationModule(fails: reloadFails) { [sut] in sut.cancel() })
+
+      // When
+      await sut.refresh()
+      await task.value
+
+      // Then
+      XCTAssertEqual(sut.phase, .initializing, "reload fails: \(reloadFails)")
+      XCTAssertTrue(completions.isEmpty, "reload fails: \(reloadFails), got \(completions)")
+    }
+  }
+
+  func test_refresh_afterTheSessionEnded_deliversNothing() async throws {
+    // Given
+    let scope = try await makeSettledScope()
+    let sut = PrimerCheckoutSession(clientToken: token)
+    var completions: [PrimerCheckoutState] = []
+    sut.setCompletionHandler { completions.append($0) }
+    let task = Task { await sut.observeCheckoutState(scope) }
+    try await withTimeout(3.0) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    await task.value
+    sut.initializer = makeInitializer(FailingConfigurationModule())
+
+    // When
+    await sut.refresh()
+
+    // Then
+    guard completions.count == 1, case .success = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+  }
+
+  private func makeInitializer(
+    _ configurationModule: PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding
+  ) -> CheckoutSDKInitializer {
+    CheckoutSDKInitializer(
+      clientToken: token,
+      primerSettings: PrimerSettings(),
+      navigator: CheckoutNavigator(),
+      presentationContext: .fromPaymentSelection,
+      configurationModule: configurationModule
+    )
+  }
+
   // Regression: the old loop delivered the `.dismissed` that `cancel()` caused after the latch reset,
   // which latched again and swallowed the restarted session's outcome.
   func test_cancel_thenRestart_deliversTheRestartedOutcome() async throws {
@@ -427,6 +480,33 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     guard completions.count == 1, case .success = completions.first else {
       return XCTFail("Expected [.success], got \(completions)")
     }
+  }
+
+  // A no-sheet card payment or the app's own cancel() during a payment: the payment runs on, so its outcome still arrives.
+  func test_cancel_whileAPaymentProcesses_deliversItsSuccessOnce_andStaysRestartable() async throws {
+    let scope = try await makeSettledScope()
+    let sut = PrimerCheckoutSession(clientToken: token)
+    var completions: [PrimerCheckoutState] = []
+    sut.setCompletionHandler { completions.append($0) }
+    let task = Task { await sut.observeCheckoutState(scope) }
+    try await withTimeout(3.0) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+    scope.startProcessing(payingWith: nil)
+
+    sut.cancel()
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    await task.value
+    for _ in 0 ..< 100 where completions.isEmpty {
+      try await Task.sleep(nanoseconds: 20_000_000)
+    }
+    try await Task.sleep(nanoseconds: 100_000_000)
+
+    guard completions.count == 1, case let .success(result) = completions.first else {
+      return XCTFail("Expected [.success], got \(completions)")
+    }
+    XCTAssertEqual(result.paymentId, TestData.PaymentIds.success)
+    XCTAssertEqual(sut.phase, .initializing)
   }
 
   func test_cancel_whenReady_resetsToRestartableState() async throws {
@@ -460,6 +540,44 @@ private final class FailingConfigurationModule: PrimerAPIConfigurationModuleProt
     requestVaultedPaymentMethods: Bool
   ) async throws {
     throw PrimerError.unknown(message: "reload failed")
+  }
+
+  func updateSession(withActions actionsRequest: ClientSessionUpdateRequest) async throws {}
+
+  func refreshSession() async throws {}
+
+  func storeRequiredActionClientToken(_ newClientToken: String) async throws {}
+
+  func makeAnalyticsSessionConfig(checkoutSessionId: String, clientToken: String, sdkVersion: String) -> AnalyticsSessionConfig? {
+    nil
+  }
+}
+
+/// Runs `whileReloading` during session setup, so it lands while `refresh()` waits, then fails or returns.
+private final class InterruptedConfigurationModule: PrimerAPIConfigurationModuleProtocol, AnalyticsSessionConfigProviding {
+  static var apiClient: PrimerAPIClientProtocol?
+  static var clientToken: JWTToken?
+  static var decodedJWTToken: DecodedJWTToken?
+  static var apiConfiguration: PrimerAPIConfiguration?
+
+  private let fails: Bool
+  private let whileReloading: @MainActor () -> Void
+
+  init(fails: Bool, whileReloading: @escaping @MainActor () -> Void) {
+    self.fails = fails
+    self.whileReloading = whileReloading
+  }
+
+  static func resetSession() {}
+
+  func setupSession(
+    forClientToken clientToken: String,
+    requestDisplayMetadata: Bool,
+    requestClientTokenValidation: Bool,
+    requestVaultedPaymentMethods: Bool
+  ) async throws {
+    await whileReloading()
+    if fails { throw PrimerError.unknown(message: "reload failed") }
   }
 
   func updateSession(withActions actionsRequest: ClientSessionUpdateRequest) async throws {}

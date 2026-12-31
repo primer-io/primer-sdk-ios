@@ -23,6 +23,9 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
   private var resumePaymentId: String?
   private var currentPollingModule: PollingModule?
 
+  /// The wait for the Klarna page. A close ends it, because a cancelled web session may never call back.
+  @MainActor private var webAuthenticationWait: CheckedContinuation<URL, Error>?
+
   init(
     apiClient: PrimerAPIClientProtocol? = nil,
     tokenizationService: TokenizationServiceProtocol = TokenizationService(),
@@ -93,6 +96,8 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
       throw error
     }
 
+    // A checkout closed while the details were tokenized gets no payment.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     let paymentResponse = try await createPaymentService.createPayment(
       paymentRequest: Request.Body.Payment.Create(token: token)
     )
@@ -120,6 +125,8 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
       ))
     }
 
+    // The create request answers after a close too, and its token must not replace the next checkout's.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
 
     guard let decodedJWTToken = PrimerAPIConfigurationModule.decodedJWTToken else {
@@ -148,17 +155,37 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
   }
 
   func openWebAuthentication(paymentMethodType: String, url: URL) async throws -> URL {
+    // A close during the awaits before this call must not open a page or an app for a payment that already exists.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     guard url.hasWebBasedScheme else {
       try await openDeepLink(url: url)
       return url
     }
 
     let scheme = try settings.paymentMethodOptions.validSchemeForUrlScheme()
-    return try await webAuthService.connect(
-      paymentMethodType: paymentMethodType,
-      url: url,
-      scheme: scheme
-    )
+    return try await waitForWebAuthentication(paymentMethodType: paymentMethodType, url: url, scheme: scheme)
+  }
+
+  @MainActor
+  private func waitForWebAuthentication(paymentMethodType: String, url: URL, scheme: String) async throws -> URL {
+    try await withCheckedThrowingContinuation { continuation in
+      webAuthenticationWait = continuation
+      Task { [weak self, webAuthService] in
+        do {
+          let callback = try await webAuthService.connect(paymentMethodType: paymentMethodType, url: url, scheme: scheme)
+          self?.endWebAuthenticationWait(with: .success(callback))
+        } catch {
+          self?.endWebAuthenticationWait(with: .failure(error))
+        }
+      }
+    }
+  }
+
+  /// Resumes the wait once, whether the page or a close answers first.
+  @MainActor
+  private func endWebAuthenticationWait(with result: Result<URL, Error>) {
+    webAuthenticationWait?.resume(with: result)
+    webAuthenticationWait = nil
   }
 
   func pollForCompletion(statusUrl: URL) async throws -> String {
@@ -169,7 +196,13 @@ final class AdyenKlarnaRepositoryImpl: AdyenKlarnaRepository, LogReporter {
   }
 
   func cancelPolling(paymentMethodType: String) {
-    currentPollingModule?.cancel(withError: PrimerError.cancelled(paymentMethodType: paymentMethodType))
+    let cancelled = PrimerError.cancelled(paymentMethodType: paymentMethodType)
+    currentPollingModule?.cancel(withError: cancelled)
+    // Closes the Klarna page too, so the shopper cannot approve a payment nobody waits for.
+    Task { @MainActor [self] in
+      webAuthService.session?.cancel()
+      endWebAuthenticationWait(with: .failure(cancelled))
+    }
   }
 
   func resumePayment(paymentMethodType: String, resumeToken: String) async throws -> PaymentResult {

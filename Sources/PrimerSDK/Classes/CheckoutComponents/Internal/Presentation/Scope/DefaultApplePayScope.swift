@@ -176,7 +176,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       do {
         try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.applePay.rawValue)
       } catch is CancellationError {
-        structuredState.isLoading = false
+        // A stop already reset the state, which a newer attempt may own by now.
+        if !Task.isCancelled { structuredState.isLoading = false }
         return
       }
 

@@ -17,6 +17,7 @@ final class MockStepOrchestrator: StepOrchestrating {
     var pollWakes = 0
     private(set) var pollWaits: [Int] = []
     private(set) var holdShopperCallCount = 0
+    var holdsShopper: Bool { holdShopperCallCount > 0 }
 
     func start(rawSchema: String, initialState: CodableValue) async throws {
         startCallCount += 1

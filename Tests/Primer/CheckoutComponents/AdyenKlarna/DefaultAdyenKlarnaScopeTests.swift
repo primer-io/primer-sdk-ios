@@ -18,8 +18,9 @@ final class DefaultAdyenKlarnaScopeTests: XCTestCase {
     private var checkoutScope: DefaultCheckoutScope!
     private var sut: DefaultAdyenKlarnaScope!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
+        await ContainerTestHelpers.resetSharedContainer()
         mockInteractor = MockProcessAdyenKlarnaPaymentInteractor()
         mockRepository = MockAdyenKlarnaRepository()
 
@@ -39,6 +40,11 @@ final class DefaultAdyenKlarnaScopeTests: XCTestCase {
             interactor: mockInteractor,
             repository: mockRepository
         )
+
+        // Without a container the checkout's own setup fails at once. The shopper then opens the method from the list.
+        _ = try await awaitValue(checkoutScope.state) { if case .initializing = $0 { false } else { true } }
+        checkoutScope.updateNavigationState(.paymentMethodSelection)
+        checkoutScope.updateNavigationState(.paymentMethod(sut.paymentMethodType))
     }
 
     override func tearDown() {
@@ -332,6 +338,60 @@ final class DefaultAdyenKlarnaScopeTests: XCTestCase {
         _ = try await awaitValue(sut.state, matching: { $0.status == .success })
     }
 
+    // MARK: - Leaving while the options load
+
+    func test_start_backWhileTheSingleOptionLoads_startsNoPayment() async throws {
+        // When
+        try await leaveWhileTheSingleOptionLoads { sut.onBack() }
+
+        // Then
+        XCTAssertEqual(mockInteractor.executeCallCount, 0)
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+    }
+
+    func test_start_closeWhileTheSingleOptionLoads_startsNoPayment() async throws {
+        // When
+        try await leaveWhileTheSingleOptionLoads { sut.cancel() }
+
+        // Then
+        XCTAssertEqual(mockInteractor.executeCallCount, 0)
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+    }
+
+    func test_start_afterLeavingWhileTheSingleOptionLoaded_fetchesAgainAndPays() async throws {
+        // Given
+        try await leaveWhileTheSingleOptionLoads { sut.onBack() }
+        mockInteractor.holdsFetch = false
+
+        // When - the shopper picks the method again
+        sut.start()
+        checkoutScope.updateNavigationState(.paymentMethod(sut.paymentMethodType))
+
+        // Then
+        _ = try await awaitValue(sut.state, matching: { $0.status == .success })
+        XCTAssertEqual(mockInteractor.fetchPaymentOptionsCallCount, 2)
+        XCTAssertEqual(mockInteractor.executeCallCount, 1)
+    }
+
+    func test_start_backBeforeNoOptionsReturn_keepsTheListAndFetchesAgain() async throws {
+        try await assertBackKeepsTheList(whenTheOptionsReturn: .success([]))
+    }
+
+    func test_start_backBeforeTheOptionsFail_keepsTheListAndFetchesAgain() async throws {
+        try await assertBackKeepsTheList(whenTheOptionsReturn: .failure(PrimerError.invalidValue(key: "test")))
+    }
+
+    // A cancelled fetch left the screen too, which closed whatever the shopper had opened since.
+    func test_start_anotherMethodOpenedBeforeTheOptionsAreCancelled_keepsThatMethod() async throws {
+        let card = PrimerPaymentMethodType.paymentCard.rawValue
+        try await leaveWhileTheOptionsLoad(returning: .failure(PrimerError.cancelled(paymentMethodType: "ADYEN_KLARNA"))) {
+            sut.onBack()
+            checkoutScope.updateNavigationState(.paymentMethod(card))
+        }
+
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethod(card))
+    }
+
     // MARK: - cancel
 
     func test_cancel_resetsStateToIdle() {
@@ -372,6 +432,42 @@ final class DefaultAdyenKlarnaScopeTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Holds the fetch of a single option while the shopper leaves, then lets it return.
+    private func leaveWhileTheSingleOptionLoads(by leave: () -> Void) async throws {
+        let option = AdyenKlarnaPaymentOption(id: "pay_later", name: "Pay Later")
+        try await leaveWhileTheOptionsLoad(returning: .success([option]), by: leave)
+    }
+
+    private func leaveWhileTheOptionsLoad(
+        returning result: Result<[AdyenKlarnaPaymentOption], Error>, by leave: () -> Void
+    ) async throws {
+        mockInteractor.fetchPaymentOptionsResult = result
+        mockInteractor.holdsFetch = true
+        sut.start()
+        try await withTimeout(2.0) { [self] in
+            while mockInteractor.fetchPaymentOptionsCallCount < 1 { await Task.yield() }
+        }
+
+        leave()
+        _ = try await awaitValue(checkoutScope.navigationStateStream) { [sut] in $0 != .paymentMethod(sut!.paymentMethodType) }
+        mockInteractor.release()
+        // why: asserting that no payment starts, so give one time to reach the interactor
+        try await Task.sleep(nanoseconds: 100_000_000)
+    }
+
+    private func assertBackKeepsTheList(whenTheOptionsReturn result: Result<[AdyenKlarnaPaymentOption], Error>) async throws {
+        try await leaveWhileTheOptionsLoad(returning: result) { sut.onBack() }
+        XCTAssertEqual(checkoutScope.navigationState, .paymentMethodSelection)
+        if case .failure = try await awaitFirst(sut.state).status { XCTFail("Reported the failure to a shopper who left") }
+
+        mockInteractor.holdsFetch = false
+        mockInteractor.fetchPaymentOptionsResult = .success([AdyenKlarnaPaymentOption(id: "pay_later", name: "Pay Later")])
+        sut.start()
+        checkoutScope.updateNavigationState(.paymentMethod(sut.paymentMethodType))
+        _ = try await awaitValue(sut.state, matching: { $0.status == .success })
+        XCTAssertEqual(mockInteractor.executeCallCount, 1)
+    }
 
     private func collectFirstState() async -> PrimerAdyenKlarnaState? {
         let stream = sut.state

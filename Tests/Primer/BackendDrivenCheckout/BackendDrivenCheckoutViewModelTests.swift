@@ -334,12 +334,18 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
     var pollsReturn = false
     var finishesFlowOnStart = false
     var onWaitToPoll: (() -> Void)?
-    
+    var onStart: (() async throws -> Void)?
+
     func start(rawSchema: String, initialState: CodableValue) async throws {
         startCallCount += 1
         if let startError { throw startError }
+        try await onStart?()
         if rendersOnStart { onUIRendered?() }
-        if finishesFlowOnStart { await onFlowFinished?() }
+        if finishesFlowOnStart {
+            // A flow that finished keeps the shopper, as the step orchestrator does.
+            holdsShopper = true
+            await onFlowFinished?()
+        }
     }
     
     func applyEvent(_ value: PrimerFoundation.CodableValue) async throws {
@@ -348,7 +354,11 @@ final class MockBDCStepOrchestrator: StepOrchestrating {
 
     func leave() async -> Bool { true }
 
-    func holdShopper() {}
+    private(set) var holdsShopper = false
+
+    func holdShopper() {
+        holdsShopper = true
+    }
 
     func waitToPoll(milliseconds: Int) async throws {
         onWaitToPoll?()

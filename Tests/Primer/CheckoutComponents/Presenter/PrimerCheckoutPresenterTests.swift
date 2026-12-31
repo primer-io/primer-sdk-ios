@@ -21,6 +21,7 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         super.setUp()
         sut = PrimerCheckoutPresenter.shared
         sut.activeNavigator = nil
+        sut.activeCheckoutController = nil
         sut.hasDeliveredResult = false
         mockDelegate = MockPrimerCheckoutPresenterDelegate()
         sut.delegate = mockDelegate
@@ -113,10 +114,10 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
     }
 
     func test_handleCheckoutDismiss_endsTheLegacyCheckoutSessionBeforeTheCallback() {
-        PrimerInternal.shared.checkoutSessionId = UUID().uuidString
+        PrimerInternal.shared.checkoutSessionId = "closing"
         defer { PrimerInternal.shared.checkoutSessionId = nil }
 
-        sut.handleCheckoutDismiss()
+        sut.handleCheckoutDismiss(endingSession: "closing")
 
         XCTAssertEqual(mockDelegate.sessionWasActiveOnDismiss, false)
     }
@@ -150,6 +151,61 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
     }
 
+    func test_dismiss_onTheSuccessScreen_callsDidCompleteWithSuccess() {
+        // Given
+        let result = PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
+        sut.activeNavigator = makeNavigator(showing: .success(result))
+        let sheet = ClosingSheetController()
+        sut.activeCheckoutController = sheet
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        sheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 1)
+        XCTAssertEqual(mockDelegate.capturedSuccessResult?.paymentId, TestData.PaymentIds.success)
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
+    }
+
+    func test_dismiss_beforeAnOutcome_callsDidDismiss() {
+        // Given
+        sut.activeNavigator = makeNavigator(showing: .paymentMethodSelection)
+        let sheet = ClosingSheetController()
+        sut.activeCheckoutController = sheet
+
+        // When
+        PrimerCheckoutPresenter.dismiss()
+        sheet.finishDismissal()
+
+        // Then
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
+        XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 0)
+    }
+
+    func test_close_whileANewerCheckoutStarts_keepsItsLegacySession() {
+        defer { PrimerInternal.shared.checkoutSessionId = nil }
+        let closes: [@MainActor () -> Void] = [{ PrimerCheckoutPresenter.dismiss() }, { PrimerCheckoutPresenter.shared.closeWithDismiss() }]
+        for close in closes {
+            // Given
+            sut.hasDeliveredResult = false
+            PrimerInternal.shared.checkoutSessionId = "closing"
+            sut.activeNavigator = makeNavigator(showing: .paymentMethodSelection)
+            sut.activeNavigator?.checkoutCoordinator.checkoutSessionId = "closing"
+            let sheet = ClosingSheetController()
+            sut.activeCheckoutController = sheet
+
+            // When
+            close()
+            PrimerInternal.shared.checkoutSessionId = "newer"
+            sheet.finishDismissal()
+
+            // Then
+            XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "newer")
+        }
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 2)
+    }
+
     // MARK: - dismissDirectly
 
     func test_dismissDirectly_withNoController_callsCompletionImmediately() {
@@ -178,6 +234,43 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         // Then
         XCTAssertEqual(app.dismissCount, 1)
         XCTAssertEqual(sheet.dismissCount, 0)
+    }
+
+    func test_dismissDirectly_endingAfterANewCheckoutStarted_keepsTheNewCheckout() {
+        // Given - a new checkout is installed while the old sheet is still closing
+        let oldSheet = ClosingSheetController()
+        sut.activeCheckoutController = oldSheet
+        sut.dismissDirectly()
+        let newSheet = UIViewController()
+        let newNavigator = makeNavigator(showing: .paymentMethodSelection)
+        sut.activeCheckoutController = newSheet
+        sut.activeNavigator = newNavigator
+
+        // When
+        oldSheet.finishDismissal()
+
+        // Then
+        XCTAssertTrue(sut.activeCheckoutController === newSheet)
+        XCTAssertTrue(sut.activeNavigator === newNavigator)
+    }
+
+    // MARK: - closeWithDismiss
+
+    func test_closeWithDismiss_callsDidDismissOnceTheSheetIsGone() {
+        // Given
+        let sheet = ClosingSheetController()
+        sut.activeCheckoutController = sheet
+        var wasPresentingOnDismiss: Bool?
+        mockDelegate.onDidDismiss = { wasPresentingOnDismiss = PrimerCheckoutPresenter.isPresenting }
+
+        // When - the X ends the checkout, and the sheet is still closing
+        sut.closeWithDismiss()
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
+        sheet.finishDismissal()
+
+        // Then - the merchant can present again from the callback
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
+        XCTAssertEqual(wasPresentingOnDismiss, false)
     }
 
     // MARK: - handleInteractiveDismiss
@@ -331,6 +424,20 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertEqual(mockDelegate.didDismissCallCount, 0)
     }
 
+    func test_handlePaymentFailure_closingTheSheet_thenPresentingFromDidFail_reportsTheNewSuccess() {
+        // Given - presenting again from the callback resets the latch for the new presentation
+        mockDelegate.onDidFail = { PrimerCheckoutPresenter.shared.hasDeliveredResult = false }
+        let result = PaymentResult(paymentId: TestData.PaymentIds.success, status: .success)
+
+        // When
+        sut.handlePaymentFailure(makeError())
+        sut.handlePaymentSuccess(result)
+
+        // Then
+        XCTAssertEqual(mockDelegate.didFailWithErrorCallCount, 1)
+        XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 1)
+    }
+
     func test_handleCheckoutDismiss_twice_callsDidDismissOnce() {
         // When
         sut.handleCheckoutDismiss()
@@ -350,5 +457,19 @@ private final class DismissSpyController: UIViewController {
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
         dismissCount += 1
         completion?()
+    }
+}
+
+/// Stands in for the presented sheet. Its dismissal ends when the test says the animation finished.
+private final class ClosingSheetController: UIViewController {
+    private var dismissCompletion: (() -> Void)?
+
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        dismissCompletion = completion
+    }
+
+    func finishDismissal() {
+        dismissCompletion?()
+        dismissCompletion = nil
     }
 }
