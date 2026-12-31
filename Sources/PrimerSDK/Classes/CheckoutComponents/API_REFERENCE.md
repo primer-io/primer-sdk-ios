@@ -27,7 +27,7 @@ public struct PrimerCheckout: View {
 
 `onCompletion` receives `.failure` once per failed attempt, including a failed initialization, while the SDK error screen stays up for a retry. Then it receives `.success` or `.dismissed` at most once. A swipe that closes your own sheet before any payment or `onBeforePaymentCreate` call reports nothing. The same view presented again after a close starts a new checkout with its own outcome, unless the earlier payment still runs. `.success` arrives after the SDK success screen closes. Close your sheet on `.success` and `.dismissed`, not on `.failure`, unless `isErrorScreenEnabled` is `false`.
 
-`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. Until you call the decision handler, the sheet can be swiped away only with `.gestures` in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. The decision drops as the swipe starts, so a swipe the shopper drags back drops it too, and the next pay tap asks you again. While the sheet opens its only method, which has no pay tap, and for a backend-driven method, which asks as it opens, a dragged-back swipe asks you again at once. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
+`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. Until you call the decision handler, the sheet can be swiped away only with `.gestures` in `dismissalMechanism`, and the swipe drops the decision and reports `.dismissed`. The decision drops as the swipe starts, so a swipe the shopper drags back drops it too, and the next pay tap asks you again. While the sheet opens its only method, which has no pay tap, and for a method that asks as it opens, such as a backend-driven one, a dragged-back swipe asks you again at once. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
 
 ### PrimerCheckoutSession + modifier (SwiftUI — composable/inline)
 
@@ -194,12 +194,12 @@ Pre-built slot bodies and per-field building blocks for recomposition.
   public static func presentCheckout(clientToken: String, from: UIViewController, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil, onBeforePaymentCreate: BeforePaymentCreateHandler? = nil)
   public static func presentCheckout(clientToken: String, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil, onBeforePaymentCreate: BeforePaymentCreateHandler? = nil)
 
-  // Dismiss
+  // Dismiss. `animated` has no effect: the dismissal is always animated.
   public static func dismiss(animated: Bool = true, completion: (() -> Void)? = nil)
 }
 ```
 
-`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. A swipe before you call the decision handler drops the decision as it starts and closes the checkout. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
+`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. If the sheet closes before you call the decision handler, the decision drops and no payment starts. An answer while the shopper still drags the sheet can start the payment. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
 
 ### PrimerCheckoutPresenterDelegate
 
@@ -212,7 +212,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
 }
 ```
 
-`primerCheckoutPresenterDidFailWithError` fires once per failed attempt, including a failed initialization. The sheet stays open while the SDK error screen offers a retry, and closes on the failure only when `isErrorScreenEnabled` is false. Then `primerCheckoutPresenterDidCompleteWithSuccess` or `primerCheckoutPresenterDidDismiss` fires exactly once.
+`primerCheckoutPresenterDidFailWithError` fires once per failed attempt, including a failed initialization. The sheet stays open while the SDK error screen offers a retry, and closes on the failure only when `isErrorScreenEnabled` is false. `primerCheckoutPresenterDidCompleteWithSuccess` fires when the checkout finishes with a payment. Check `status`, which can be `.pending` or `.failed`. `primerCheckoutPresenterDidDismiss` fires when the shopper or `dismiss()` closes the checkout without a success, but not when a failure closes the sheet. If a payment continues after the close, its outcome can still follow.
 
 ---
 
@@ -293,11 +293,18 @@ recapture raises the SDK's CVV screen first, and that screen finishes the paymen
 While a payment is processing, `select(_:)`, `selectVaulted(_:)`, `showAll()`, `cancel()`, `PrimerCardFormSession.submit()`
 and `PrimerCheckoutSession.refresh()` do nothing, so they cannot start a second payment or leave the processing screen.
 An Apple Pay payment after authorization and an ACH payment after the mandate count as processing until they end,
-also when the shopper swipes the sheet away. A backend-driven method that the shopper swipes away does not, so another
-payment can start, but `cancel()` and `refresh()` still do nothing until a payment it already requested ends. If that
-payment needs a screen after the swipe, it ends there and reports no outcome. If it fails while another payment runs or
-waits for your decision, or while another method is open, the SDK shows no error screen and only `onCompletion` receives
-the failure. A QR code that the shopper swipes away, closes or goes back from stops: the SDK stops polling, and that payment reports no outcome.
+also when the shopper swipes the sheet away.
+
+A backend-driven method that the shopper swipes away does not count as processing, so another payment can start. Before
+its pay request, the swipe cancels it and no payment is created. After it, the payment runs on, and `refresh()` does
+nothing until it ends. `cancel()` does nothing either. But if a screen has asked for the shopper's input since the pay
+request, `cancel()` ends the checkout with `.dismissed`. If the payment has shown no screen since its pay request and
+needs one after the swipe, it ends there and reports no outcome, unless the shopper opened the method again. If it fails
+while another payment runs or waits for your decision, or while another method is open, the SDK shows no error screen
+and only `onCompletion` receives the failure. `refresh()` also does nothing while a backend-driven method is open.
+
+When the shopper swipes a QR code away, closes it or goes back before the SDK sees their payment, the SDK stops polling
+and that payment reports no outcome.
 
 ---
 
@@ -320,7 +327,7 @@ public enum PrimerCheckoutState: Equatable {
   case ready(clientSession: PrimerClientSession)
   case success(PaymentResult)
   case dismissed
-  case failure(PrimerError, checkoutData: PrimerCheckoutData? = nil)  // checkoutData: payment id + order id when a payment was created
+  case failure(PrimerError, checkoutData: PrimerCheckoutData? = nil)  // checkoutData: payment id + order id of a created payment. Can be nil even if a payment exists
 }
 ```
 
