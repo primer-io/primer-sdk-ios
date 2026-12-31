@@ -46,6 +46,15 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .paymentMethod(TestData.PaymentMethodTypes.card))
     }
 
+    func test_launch_withOnlyBancontactCard_opensTheCardFormWithoutCvv() async throws {
+        let bancontact = Mocks.PaymentMethods.adyenBancontactCardPaymentMethod.type
+        sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.adyenBancontactCardPaymentMethod])
+
+        XCTAssertEqual(sut.navigationState, .paymentMethod(bancontact))
+        let form: DefaultCardFormScope? = sut.getPaymentMethodScope(for: bancontact)
+        XCTAssertEqual(form?.getFormConfiguration().cardFields, [.cardNumber, .expiryDate, .cardholderName])
+    }
+
     func test_launch_withTwoMethods_showsTheListWithoutStartingEither() async throws {
         sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod, ideal])
 
@@ -75,6 +84,10 @@ final class DefaultCheckoutScopeSingleMethodTests: XCTestCase {
         _ = try await container.register(WebRedirectRepository.self)
             .asSingleton()
             .with { _ in MockWebRedirectRepository() }
+        // Without it the card form scope creators throw and no card form is cached.
+        _ = try await container.register(ProcessCardPaymentInteractor.self)
+            .asSingleton()
+            .with { _ in MockProcessCardPaymentInteractor() }
         await DIContainer.setContainer(container)
 
         let scope = DefaultCheckoutScope(

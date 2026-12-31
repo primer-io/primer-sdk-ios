@@ -120,6 +120,16 @@ final class RawDataManagerSelectTests: XCTestCase {
         XCTAssertTrue(clientSessionActions.selectPaymentMethodCalls.isEmpty)
     }
 
+    func test_checkoutComponentsFactory_bancontact_sendsNoSelectOfItsOwn() throws {
+        SDKSessionHelper.setUp(withPaymentMethods: [Mocks.PaymentMethods.adyenBancontactCardPaymentMethod])
+
+        let rawDataManager = try XCTUnwrap(
+            DefaultRawDataManagerFactory().createRawDataManager(paymentMethodType: "ADYEN_BANCONTACT_CARD", delegate: nil) as? RawDataManager
+        )
+
+        XCTAssertFalse(rawDataManager.selectsPaymentMethodBeforeTokenizing)
+    }
+
     func test_submit_blik_selectsTheMethodWithoutNetworkBeforeThePayment() throws {
         SDKSessionHelper.setUp(withPaymentMethods: [Mocks.PaymentMethods.adyenBlikPaymentMethod])
         let blikManager = try RawDataManager(paymentMethodType: "ADYEN_BLIK")

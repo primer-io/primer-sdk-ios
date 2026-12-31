@@ -88,9 +88,13 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
     private var hasLeftField = false
     private var lastAvailableNetworks: [CardNetwork] = []
 
-    /// BIN detection's networks for the number, which decide whether the card is allowed.
-    private var detectedNetworks: [CardNetwork] {
-      scope.currentState.availableNetworks.map(\.network)
+    /// The number's BIN networks and the form's allowed networks decide whether the card is supported.
+    private func validate(_ number: String) -> ValidationResult {
+      validationService.validateCardNumber(
+        number,
+        detectedNetworks: scope.currentState.availableNetworks.map(\.network),
+        allowedCardNetworks: scope.allowedCardNetworks
+      )
     }
 
     init(
@@ -346,7 +350,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
       let network = CardNetwork(cardNumber: number)
       let hasNetworkLength = network != .unknown && network.validation?.lengths.contains(number.count) == true
       let isComplete = number.count >= 16 || number.count >= 13 && hasNetworkLength
-      let isNumberValid = isComplete && validationService.validateCardNumber(number, detectedNetworks: detectedNetworks).isValid
+      let isNumberValid = isComplete && validate(number).isValid
       isValid = isNumberValid
       errorMessage = nil
       scope.updateValidationStateIfNeeded(for: .cardNumber, isValid: isNumberValid)
@@ -363,7 +367,7 @@ struct CardNumberTextField: UIViewRepresentable, LogReporter {
         return
       }
 
-      let validationResult = validationService.validateCardNumber(number, detectedNetworks: detectedNetworks)
+      let validationResult = validate(number)
       isValid = validationResult.isValid
       if validationResult.isValid {
         errorMessage = nil

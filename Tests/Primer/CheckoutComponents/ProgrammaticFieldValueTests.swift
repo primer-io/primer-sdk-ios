@@ -116,6 +116,27 @@ final class ProgrammaticFieldValueTests: XCTestCase {
         }
     }
 
+    func test_bancontactCardNumberWrite_withoutMaestroAllowed_validates() async throws {
+        SDKSessionHelper.setUp(allowedCardNetworks: ["VISA"])
+        defer { SDKSessionHelper.tearDown() }
+        let container = try await makeContainer()
+
+        await DIContainer.withContainer(container) {
+            let scope = await makeCardFormScope(paymentMethodType: PrimerPaymentMethodType.adyenBancontactCard.rawValue)
+            let host = FieldHost(
+                CardNumberInputField(label: "Card number", placeholder: "6703 4444 4444 4449", scope: scope)
+                    .environment(\.diContainer, container)
+            )
+            defer { host.dismantle() }
+            await host.settle()
+
+            scope.updateCardNumber(TestData.CardNumbers.bancontact)
+            await host.settle()
+
+            XCTAssertTrue(scope.fieldValidationStates.cardNumber)
+        }
+    }
+
     func test_cardNumber_inRightToLeftLayoutWithRightToLeftKeyboard_readsLeftToRightOnTheRightSide() async throws {
         let container = try await makeContainer()
 
@@ -232,11 +253,13 @@ final class ProgrammaticFieldValueTests: XCTestCase {
     }
 
     private func makeCardFormScope(
+        paymentMethodType: String = PrimerPaymentMethodType.paymentCard.rawValue,
         cardNetworkDetectionInteractor: CardNetworkDetectionInteractor = MockCardNetworkDetectionInteractor()
     ) async -> DefaultCardFormScope {
         DefaultCardFormScope(
             checkoutScope: await ContainerTestHelpers.createMockCheckoutScope(),
             presentationContext: .fromPaymentSelection,
+            paymentMethodType: paymentMethodType,
             processCardPaymentInteractor: MockProcessCardPaymentInteractor(),
             validateInputInteractor: MockValidateInputInteractor(),
             cardNetworkDetectionInteractor: cardNetworkDetectionInteractor,

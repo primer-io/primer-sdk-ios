@@ -161,23 +161,32 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     expiryYear: String,
     cardholderName: String,
     selectedNetwork: CardNetwork?,
-    surchargeNetwork: CardNetwork? = nil
+    surchargeNetwork: CardNetwork? = nil,
+    paymentMethodType: String = PrimerPaymentMethodType.paymentCard.rawValue
   ) async throws -> PaymentResult {
-    try await rejectUnsupportedCard(cardNumber)
+    // As in Drop-in, only card payments check the networks; Bancontact cards read as Maestro.
+    if paymentMethodType == PrimerPaymentMethodType.paymentCard.rawValue { try await rejectUnsupportedCard(cardNumber) }
     return try await withCheckedThrowingContinuation { continuation in
       let oneShot = OneShotContinuation(continuation)
       Task { @MainActor [self] in
         do {
-          let cardData = createCardData(
-            cardNumber: cardNumber,
-            cvv: cvv,
-            expiryMonth: expiryMonth,
-            expiryYear: expiryYear,
-            cardholderName: cardholderName,
-            selectedNetwork: selectedNetwork
-          )
+          // The Bancontact tokenization rejects card data and takes no CVV.
+          let rawData: PrimerRawData = paymentMethodType == PrimerPaymentMethodType.adyenBancontactCard.rawValue
+            ? PrimerBancontactCardData(
+              cardNumber: cardNumber.replacingOccurrences(of: " ", with: ""),
+              expiryDate: "\(expiryMonth)/\(expiryYear)",
+              cardholderName: cardholderName
+            )
+            : createCardData(
+              cardNumber: cardNumber,
+              cvv: cvv,
+              expiryMonth: expiryMonth,
+              expiryYear: expiryYear,
+              cardholderName: cardholderName,
+              selectedNetwork: selectedNetwork
+            )
 
-          let paymentHandler = PaymentCompletionHandler { [weak self] result in
+          let paymentHandler = PaymentCompletionHandler(paymentMethodType: paymentMethodType) { [weak self] result in
             self?.cardPaymentCompletionHandler = nil
             oneShot.resume(with: result)
           }
@@ -185,14 +194,15 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
           PrimerHeadlessUniversalCheckout.current.delegate = paymentHandler
 
           let rawDataManager = try rawDataManagerFactory.createRawDataManager(
-            paymentMethodType: "PAYMENT_CARD",
+            paymentMethodType: paymentMethodType,
             delegate: paymentHandler
           )
           rawDataManager.requiredActionObserver = analyticsInteractor
 
           configureRawDataManagerAndSubmit(
             rawDataManager: rawDataManager,
-            cardData: cardData,
+            rawData: rawData,
+            paymentMethodType: paymentMethodType,
             selectedNetwork: surchargeNetwork ?? selectedNetwork,
             oneShot: oneShot,
             paymentHandler: paymentHandler
@@ -259,7 +269,8 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   @MainActor
   private func configureRawDataManagerAndSubmit(
     rawDataManager: RawDataManagerProtocol,
-    cardData: PrimerCardData,
+    rawData: PrimerRawData,
+    paymentMethodType: String,
     selectedNetwork: CardNetwork?,
     oneShot: OneShotContinuation<PaymentResult>,
     paymentHandler: PaymentCompletionHandler
@@ -275,6 +286,7 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
       paymentHandler.setValidationCompletion { [weak self] isValid, errors in
         self?.submitPaymentWithValidation(
           rawDataManager: rawDataManager,
+          paymentMethodType: paymentMethodType,
           selectedNetwork: selectedNetwork,
           oneShot: oneShot,
           validationResult: isValid,
@@ -282,20 +294,21 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
         )
       }
 
-      rawDataManager.rawData = cardData
+      rawDataManager.rawData = rawData
     }
   }
 
   @MainActor
   private func submitPaymentWithValidation(
     rawDataManager: RawDataManagerProtocol,
+    paymentMethodType: String,
     selectedNetwork: CardNetwork?,
     oneShot: OneShotContinuation<PaymentResult>,
     validationResult: Bool,
     validationErrors: [Error]?
   ) {
     if validationResult {
-      updateClientSessionBeforePayment(selectedNetwork: selectedNetwork) { [weak self] error in
+      updateClientSessionBeforePayment(paymentMethodType: paymentMethodType, selectedNetwork: selectedNetwork) { [weak self] error in
         guard let self else { return }
 
         if let error {
@@ -488,7 +501,7 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
   /// Update client session with payment method selection (matches Drop-in's dispatchActions)
   /// This is CRITICAL for surcharge functionality - backend needs network context for correct calculation
   private func updateClientSessionBeforePayment(
-    selectedNetwork: CardNetwork?, completion: @escaping (Error?) -> Void
+    paymentMethodType: String, selectedNetwork: CardNetwork?, completion: @escaping (Error?) -> Void
   ) {
 
     // Determine card network (following Drop-in logic exactly)
@@ -498,7 +511,7 @@ final class HeadlessRepositoryImpl: @preconcurrency HeadlessRepository, LogRepor
     }
 
     let params: [String: Any] = [
-      "paymentMethodType": "PAYMENT_CARD",
+      "paymentMethodType": paymentMethodType,
       "binData": [
         "network": network ?? "OTHER"
       ]

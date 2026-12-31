@@ -158,7 +158,8 @@ private actor SpyHeadlessRepository: HeadlessRepository {
         expiryYear: String,
         cardholderName: String,
         selectedNetwork: CardNetwork?,
-        surchargeNetwork: CardNetwork?
+        surchargeNetwork: CardNetwork?,
+        paymentMethodType: String
     ) async throws -> PaymentResult {
         PaymentResult(paymentId: "", status: .success)
     }

@@ -13,6 +13,8 @@ import SwiftUI
 final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, LogReporter {
 
   private(set) var presentationContext: PresentationContext = .fromPaymentSelection
+  /// `PAYMENT_CARD`, or Bancontact, which pays through the same form without a CVV.
+  let paymentMethodType: String
 
   var cardFormUIOptions: PrimerCardFormUIOptions? {
     checkoutScope?.cardFormUIOptions
@@ -65,10 +67,14 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   private var hasLeft = false
   private var hasTrackedSelection = false
   private var hasTrackedDetailsEntered = false
+  private var isCard: Bool { paymentMethodType == PrimerPaymentMethodType.paymentCard.rawValue }
+  // As in Drop-in, only card payments check the networks; Bancontact cards read as Maestro.
+  var allowedCardNetworks: [CardNetwork]? { isCard ? nil : [] }
 
   init(
     checkoutScope: DefaultCheckoutScope,
     presentationContext: PresentationContext = .fromPaymentSelection,
+    paymentMethodType: String = PrimerPaymentMethodType.paymentCard.rawValue,
     processCardPaymentInteractor: ProcessCardPaymentInteractor,
     validateInputInteractor: ValidateInputInteractor? = nil,
     cardNetworkDetectionInteractor: CardNetworkDetectionInteractor? = nil,
@@ -77,6 +83,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   ) {
     self.checkoutScope = checkoutScope
     self.presentationContext = presentationContext
+    self.paymentMethodType = paymentMethodType
     self.processCardPaymentInteractor = processCardPaymentInteractor
     self.validateInputInteractor = validateInputInteractor
     self.cardNetworkDetectionInteractor = cardNetworkDetectionInteractor
@@ -87,10 +94,15 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     // `PrimerCardFormState.configuration` to learn which fields this session requires.
     let billingFields = buildBillingAddressFields()
     structuredState.configuration = CardFormConfiguration(
-      cardFields: [.cardNumber, .expiryDate, .cvv] + (configurationService.isCardholderNameEnabled ? [.cardholderName] : []),
+      // The Bancontact tokenization takes no CVV and always needs the name.
+      cardFields: isCard
+        ? [.cardNumber, .expiryDate, .cvv] + (configurationService.isCardholderNameEnabled ? [.cardholderName] : [])
+        : [.cardNumber, .expiryDate, .cardholderName],
       billingFields: billingFields,
       requiresBillingAddress: !billingFields.isEmpty
     )
+    // Network surcharges are card options, so another method shows its own, as its list row does.
+    if !isCard { showSurcharge(checkoutScope.availablePaymentMethods.first { $0.type == paymentMethodType }?.surcharge) }
 
     if cardNetworkDetectionInteractor != nil {
       setupNetworkDetectionStream()
@@ -424,7 +436,6 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     networkSelectionTask?.cancel()
     lastSentNetwork = nil
 
-    let card = PrimerPaymentMethodType.paymentCard.rawValue
     // A merchant's own button can submit an invalid form, which is not the shopper doing their part.
     let isShopperSubmit = structuredState.isValid
     if isShopperSubmit { hasTrackedDetailsEntered = true }
@@ -432,12 +443,12 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     do {
       // The merchant gate runs before any navigation: `startProcessing()` presents the processing
       // screen, and UIKit drops merchant UI raised from the callback while that transition is live.
-      try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: card)
+      try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
 
       checkoutScope?.startProcessing(payingWith: self)
       // Before the address upload, so a failed upload still counts as a submitted payment.
-      await analyticsInteractor?.trackProcessingStarted(card)
-      if isShopperSubmit { await analyticsInteractor?.trackSubmitted(card) }
+      await analyticsInteractor?.trackProcessingStarted(paymentMethodType)
+      if isShopperSubmit { await analyticsInteractor?.trackSubmitted(paymentMethodType) }
 
       try await sendBillingAddressIfNeeded()
       let cardData = try await prepareCardPaymentData()
@@ -465,7 +476,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
       expiryYear: fullYear,
       cardholderName: structuredState.data[.cardholderName],
       selectedNetwork: userSelectedNetwork == preferredNetwork ? userSelectedNetwork : nil,
-      surchargeNetwork: preferredNetwork
+      surchargeNetwork: preferredNetwork,
+      paymentMethodType: paymentMethodType
     )
   }
 
@@ -488,7 +500,7 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
 
   private func processCardPayment(cardData: CardPaymentData) async throws -> PaymentResult {
     // A checkout that went away during the merchant gate starts no payment, as in the Drop-in.
-    guard checkoutScope != nil else { throw PrimerError.cancelled(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+    guard checkoutScope != nil else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     return try await processCardPaymentInteractor.execute(cardData: cardData)
   }
 
@@ -505,13 +517,12 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   private func updateSurchargeAmount(for network: CardNetwork?) {
-    guard let network else {
-      structuredState.surchargeAmountRaw = nil
-      structuredState.surchargeAmount = nil
-      return
-    }
+    guard isCard else { return }
+    showSurcharge(network?.surcharge)
+  }
 
-    guard let surcharge = network.surcharge,
+  private func showSurcharge(_ surcharge: Int?) {
+    guard let surcharge, surcharge > 0,
       configurationService.apiConfiguration?.clientSession?.order?.merchantAmount == nil,
       let currency = configurationService.currency
     else {
@@ -530,7 +541,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     let hasValidCardNumber =
       cardNumber
       && !structuredState.data[.cardNumber].replacingOccurrences(of: " ", with: "").isEmpty
-    let hasValidCvv = cvv && !structuredState.data[.cvv].isEmpty
+    let hasValidCvv = !structuredState.configuration.cardFields.contains(.cvv)
+      || cvv && !structuredState.data[.cvv].isEmpty
     let hasValidExpiry = expiry && !structuredState.data[.expiryDate].isEmpty
     let hasValidCardholderName = !structuredState.configuration.cardFields.contains(.cardholderName)
       || cardholderName && !structuredState.data[.cardholderName].isEmpty
@@ -554,10 +566,9 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     hasTrackedSelection = hasTrackedSelection || selects
     hasTrackedDetailsEntered = hasTrackedDetailsEntered || entersDetails
 
-    let card = PrimerPaymentMethodType.paymentCard.rawValue
     Task { [self] in
-      if selects { await analyticsInteractor?.trackMethodSelected(card) }
-      if entersDetails { await analyticsInteractor?.trackDetailsEntered(card) }
+      if selects { await analyticsInteractor?.trackMethodSelected(paymentMethodType) }
+      if entersDetails { await analyticsInteractor?.trackDetailsEntered(paymentMethodType) }
     }
   }
 

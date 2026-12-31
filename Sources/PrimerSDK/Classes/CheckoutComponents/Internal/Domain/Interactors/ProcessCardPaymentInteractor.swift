@@ -18,6 +18,7 @@ struct CardPaymentData {
   let selectedNetwork: CardNetwork?
   /// The network the card form shows, the pick or the default; the surcharge follows it.
   let surchargeNetwork: CardNetwork?
+  var paymentMethodType = PrimerPaymentMethodType.paymentCard.rawValue
 }
 
 protocol ProcessCardPaymentInteractor {
@@ -43,7 +44,8 @@ final class ProcessCardPaymentInteractorImpl: ProcessCardPaymentInteractor, LogR
         expiryYear: cardData.expiryYear,
         cardholderName: cardData.cardholderName,
         selectedNetwork: cardData.selectedNetwork,
-        surchargeNetwork: cardData.surchargeNetwork
+        surchargeNetwork: cardData.surchargeNetwork,
+        paymentMethodType: cardData.paymentMethodType
       )
 
       let duration = (CFAbsoluteTimeGetCurrent() - startTime) * 1000

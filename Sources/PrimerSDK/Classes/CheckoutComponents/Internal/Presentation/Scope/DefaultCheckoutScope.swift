@@ -205,6 +205,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private func registerPaymentMethods() {
     PaymentMethodRegistry.shared.reset()
     CardPaymentMethod.register()
+    BancontactCardPaymentMethod.registerIfConfigured()
     PayPalPaymentMethod.register()
     ApplePayPaymentMethod.register()
     // Without the Klarna SDK the method would list, then fail once the shopper picks a category.
@@ -313,7 +314,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
         if !hasAlternativeToCurrentMethod, !isInlineFlow,
           let singlePaymentMethod = availablePaymentMethods.first {
           // The card form selects on the shopper's first input.
-          if singlePaymentMethod.type != PrimerPaymentMethodType.paymentCard.rawValue {
+          if ![PrimerPaymentMethodType.paymentCard.rawValue, BancontactCardPaymentMethod.paymentMethodType].contains(singlePaymentMethod.type) {
             trackInOrder { await $0.analyticsInteractor?.trackMethodSelected(singlePaymentMethod.type) }
           }
           handlePaymentMethodSelection(singlePaymentMethod)

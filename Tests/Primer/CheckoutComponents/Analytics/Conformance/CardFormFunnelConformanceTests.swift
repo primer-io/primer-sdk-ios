@@ -153,6 +153,37 @@ final class CardFormFunnelConformanceTests: XCTestCase {
         XCTAssertEqual(sut.currentNavigationState, .paymentMethodSelection)
     }
 
+    func test_payingWithTheOnlyBancontactCard_selectsOnFirstInputAndSendsItsType() async throws {
+        let bancontact = Mocks.PaymentMethods.adyenBancontactCardPaymentMethod.type
+        paymentInteractor.resultToReturn = PaymentResult(paymentId: "pay_1", status: .success, paymentMethodType: bancontact)
+        sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.adyenBancontactCardPaymentMethod])
+        cardForm = try XCTUnwrap(sut.getPaymentMethodScope(for: bancontact) as DefaultCardFormScope?)
+        try await funnel.waitFor(.checkoutFlowStarted)
+        try await funnel.settle()
+        let sentBeforeInput = await funnel.sent
+        XCTAssertEqual(sentBeforeInput, [Sent(.checkoutFlowStarted)])
+
+        enter(TestData.CardNumbers.validVisa, in: .cardNumber)
+        try await funnel.waitFor(.paymentMethodSelection)
+        enter("12/30", in: .expiryDate)
+        enter("John Doe", in: .cardholderName)
+        try await funnel.waitFor(.paymentDetailsEntered)
+        await cardForm.performSubmit()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, bancontact, attempt: 1),
+            Sent(.paymentDetailsEntered, bancontact, attempt: 1),
+            Sent(.paymentProcessingStarted, bancontact, attempt: 1),
+            Sent(.paymentSubmitted, bancontact, attempt: 1),
+            Sent(.paymentSuccess, bancontact, attempt: 1)
+        ])
+        XCTAssertEqual(paymentInteractor.lastCardData?.paymentMethodType, bancontact)
+    }
+
     // MARK: - Helpers
 
     private func declined() -> PrimerError {

@@ -313,6 +313,37 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     XCTAssertEqual(sut.checkoutScope?.idempotencyKeyProvider?(), "live-key")
   }
 
+  // The Bancontact form is a card form too, so an open one must not become the merchant's card form.
+  func test_cardForm_whileBancontactIsOpen_isTheCardForm() async throws {
+    SDKSessionHelper.setUp(withPaymentMethods: [
+      Mocks.PaymentMethods.paymentCardPaymentMethod,
+      Mocks.PaymentMethods.adyenBancontactCardPaymentMethod
+    ])
+    let container = try await ContainerTestHelpers.createTestContainer(apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration)
+    _ = try await container.register(ProcessCardPaymentInteractor.self)
+      .asSingleton()
+      .with { _ in MockProcessCardPaymentInteractor() }
+    await DIContainer.setContainer(container)
+    let scope = DefaultCheckoutScope(
+      clientToken: token,
+      settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
+      navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+    )
+    try await withTimeout(3.0) { while case .initializing = scope.currentState { await Task.yield() } }
+    let bancontact = try XCTUnwrap(scope.availablePaymentMethods.first { $0.type == "ADYEN_BANCONTACT_CARD" })
+    scope.handlePaymentMethodSelection(bancontact)
+
+    let sut = PrimerCheckoutSession(clientToken: token)
+    let task = Task { await sut.observeCheckoutState(scope) }
+    defer { task.cancel() }
+    try await withTimeout(3.0) { [sut] in
+      while sut.phase != .ready { await Task.yield() }
+    }
+
+    let card = try XCTUnwrap(scope.paymentMethodScopeCache[PrimerPaymentMethodType.paymentCard.rawValue] as? DefaultCardFormScope)
+    XCTAssertTrue(sut.cardForm?.scope as? DefaultCardFormScope === card)
+  }
+
   func test_refresh_whenReady_returnsToReady() async throws {
     let (sut, task) = try await driveToReady()
     defer { task.cancel() }

@@ -70,7 +70,11 @@ struct ProgrammaticFieldValue: ViewModifier {
     case .cvv:
       validationService.validateCVV(value, cardNetwork: scope.currentState.selectedNetwork?.network ?? .unknown).isValid
     case .cardNumber:
-      validationService.validateCardNumber(value, detectedNetworks: scope.currentState.availableNetworks.map(\.network)).isValid
+      validationService.validateCardNumber(
+        value,
+        detectedNetworks: scope.currentState.availableNetworks.map(\.network),
+        allowedCardNetworks: scope.allowedCardNetworks
+      ).isValid
     default:
       validationService.validateField(type: field, value: value).isValid
     }

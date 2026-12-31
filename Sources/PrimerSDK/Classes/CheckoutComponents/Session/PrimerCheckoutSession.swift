@@ -227,7 +227,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   public var cardForm: PrimerCardFormSession? {
     guard case .ready = phase, let checkoutScope else { return nil }
     if let cached = sessionCache[Cache.cardForm] as? PrimerCardFormSession { return cached }
-    guard let scope = checkoutScope.getPaymentMethodScope((any PrimerCardFormScope).self) else { return nil }
+    // By key, so an open Bancontact form, also a card form, never becomes the merchant's card form.
+    guard let scope: DefaultCardFormScope = checkoutScope.getPaymentMethodScope(for: .paymentCard) else { return nil }
     let session = PrimerCardFormSession(scope: scope)
     sessionCache[Cache.cardForm] = session
     return session

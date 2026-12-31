@@ -27,6 +27,8 @@ extension TestData {
         static let validJCB = "3566002020360505"
         static let valid19Digit = "4532015112830366999"
         static let coBadgedCartesBancairesVisa = "4035501000000008"
+        /// Adyen's Bancontact test card, whose 6703 prefix reads as Maestro.
+        static let bancontact = "6703444444444449"
 
         // Invalid card numbers
         static let invalidLuhn = "4242424242424241"
