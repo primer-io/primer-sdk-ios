@@ -84,8 +84,7 @@ struct InlineFlowHost: View, LogReporter {
     .environment(\.layoutDirection, RTLSupport.layoutDirection)
     // The sheet is SDK UI, so it follows a forced appearance the way `PrimerCheckout` does.
     .applyAppearanceMode(appearanceMode)
-    // Outside the navigation stack, which drops the dismissal lock.
-    .modifier(PaymentSwipeLock(scope: scope, isProcessing: state == .processing))
+    .modifier(PaymentSwipeLock(scope: scope, dismissalMechanism: scope.dismissalMechanism))
   }
 
   /// FLOW states need a follow-up screen presented in the sheet. NON-FLOW states are owned by the
@@ -132,19 +131,30 @@ struct InlineFlowHost: View, LogReporter {
   }
 }
 
-/// A payment cannot be stopped once the merchant gate or the processing starts, so the sheet stays
-/// until its outcome, as in the Drop-in. The gate state lives here because a presented sheet does
-/// not pick up later state of the view that presents it.
+/// Without `.gestures` the sheet never swipes away, as on the presenter and in the Drop-in. A payment
+/// cannot be stopped once the merchant gate or the processing starts, so the sheet also stays until
+/// its outcome. The scope's state is read here because a presented sheet does not pick up later
+/// state of the view that presents it.
 @available(iOS 15.0, *)
-private struct PaymentSwipeLock: ViewModifier {
-  let scope: any CheckoutScopeInternal
-  let isProcessing: Bool
+struct PaymentSwipeLock: ViewModifier {
+  let scope: (any CheckoutScopeInternal)?
+  let dismissalMechanism: [DismissalMechanism]
+  @State private var isProcessing = false
   @State private var isAwaitingPaymentDecision = false
 
   func body(content: Content) -> some View {
     content
-      .interactiveDismissDisabled(isProcessing || isAwaitingPaymentDecision)
-      .task {
+      .background(ModalPresentationLock(
+        isLocked: !dismissalMechanism.contains(.gestures) || isProcessing || isAwaitingPaymentDecision
+      ))
+      .task(id: scope.map(ObjectIdentifier.init)) {
+        guard let scope else { return }
+        for await state in scope.navigationStateStream {
+          isProcessing = state == .processing
+        }
+      }
+      .task(id: scope.map(ObjectIdentifier.init)) {
+        guard let scope else { return }
         for await isAwaiting in scope.isAwaitingPaymentDecisionStream {
           isAwaitingPaymentDecision = isAwaiting
         }

@@ -135,12 +135,14 @@ struct FlowScreenFactory: LogReporter {
   private func makeFailureView(error: PrimerError, checkoutData: PrimerCheckoutData?) -> some View {
     if scope.isErrorScreenEnabled {
       ErrorScreen(
+        message: scope.merchantAbortMessage(for: error),
         onRetry: scope.canRetryPayment
           ? {
             logger.info(message: "Error screen retry tapped")
             scope.retryPayment()
           } : nil,
-        onChooseOtherPaymentMethods: showOtherMethodsAction
+        onChooseOtherPaymentMethods: showOtherMethodsAction,
+        onClose: closeAction
       )
     } else {
       Color.clear.onAppear {
@@ -160,6 +162,15 @@ struct FlowScreenFactory: LogReporter {
       // Through cancel, so re-selecting the failed method starts it again.
       scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: true)
     }
+  }
+
+  /// The merchant's close button. It ends the checkout, as Cancel on the Drop-in's result screens does.
+  /// Inline it closes only the sheet and the session stays, as every inline Cancel does.
+  var closeAction: (() -> Void)? {
+    guard scope.dismissalMechanism.contains(.closeButton) else { return nil }
+    return isInlineFlow
+      ? { scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: true) }
+      : { scope.onDismiss() }
   }
 
   private func makeDismissedView() -> some View {

@@ -19,12 +19,15 @@ public struct PrimerCheckout: View {
     primerTheme: PrimerCheckoutTheme = PrimerCheckoutTheme(),
     onCompletion: ((PrimerCheckoutState) -> Void)? = nil,
     onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-    onShippingOptionChange: ShippingOptionChangeHandler? = nil
+    onShippingOptionChange: ShippingOptionChangeHandler? = nil,
+    onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
   )
 }
 ```
 
 `onCompletion` follows the session's contract. It receives `.failure` once per failed attempt, including a failed initialization, while the SDK error screen stays up for a retry. Then it receives `.success` or `.dismissed` exactly once. `.success` arrives after the SDK success screen closes. Close your sheet on `.success` and `.dismissed`, not on `.failure`.
+
+`onBeforePaymentCreate` is the same gate as `PrimerCheckoutSession.onBeforePaymentCreate`. The sheet cannot be swiped away until you call the decision handler. To pass it together with `onCompletion`, label `onCompletion:` or use two trailing closures: `PrimerCheckout(clientToken: token) { state in } onBeforePaymentCreate: { _, decide in }`.
 
 ### PrimerCheckoutSession + modifier (SwiftUI — composable/inline)
 
@@ -180,18 +183,21 @@ Pre-built slot bodies and per-field building blocks for recomposition.
     primerTheme: PrimerCheckoutTheme,
     completion: (() -> Void)? = nil,
     onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-    onShippingOptionChange: ShippingOptionChangeHandler? = nil
+    onShippingOptionChange: ShippingOptionChangeHandler? = nil,
+    onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
   )
 
   // Convenience overloads
   public static func presentCheckout(clientToken: String, from: UIViewController, completion: (() -> Void)? = nil)
-  public static func presentCheckout(clientToken: String, from: UIViewController, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil)
-  public static func presentCheckout(clientToken: String, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil)
+  public static func presentCheckout(clientToken: String, from: UIViewController, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil, onBeforePaymentCreate: BeforePaymentCreateHandler? = nil)
+  public static func presentCheckout(clientToken: String, primerSettings: PrimerSettings, completion: (() -> Void)? = nil, onShippingAddressChange: ShippingAddressChangeHandler? = nil, onShippingOptionChange: ShippingOptionChangeHandler? = nil, onBeforePaymentCreate: BeforePaymentCreateHandler? = nil)
 
   // Dismiss
   public static func dismiss(animated: Bool = true, completion: (() -> Void)? = nil)
 }
 ```
+
+`onBeforePaymentCreate` is the same gate as on `PrimerCheckoutSession`, on the overloads that take `primerSettings`. The `@objc` overloads do not have it. The sheet cannot be swiped away until you call the decision handler. Present your own UI for the decision from the top-most view controller, because the checkout sheet is already on screen.
 
 ### PrimerCheckoutPresenterDelegate
 
@@ -455,6 +461,10 @@ public enum DismissalMechanism: String, Codable {
 
 Declared in `PrimerCore`, and passed to the SDK through `PrimerUIOptions`, not through
 CheckoutComponents directly.
+
+Without `.gestures`, the shopper cannot swipe away the `PrimerCheckoutPresenter` sheet, the sheet
+you present `PrimerCheckout` in, or the inline session's sheet, on any screen. With `.gestures`,
+the swipe is blocked only while a payment is processing or `onBeforePaymentCreate` has not answered.
 
 ### PaymentResult
 

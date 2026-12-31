@@ -35,4 +35,41 @@ final class ShippingHandlerParameterOrderTests: XCTestCase {
 
         XCTAssertEqual(callSites.count, 5)
     }
+
+    /// The gate comes last, so a completion next to it is labelled or written as the first of two trailing closures.
+    func test_gateCallSites_compile() {
+        let gate: BeforePaymentCreateHandler = { _, decide in decide(.continuePaymentCreation(withIdempotencyKey: "key")) }
+        let callSites: [() -> Void] = [
+            { _ = PrimerCheckout(clientToken: "token", onCompletion: { _ in }, onBeforePaymentCreate: gate) },
+            { _ = PrimerCheckout(clientToken: "token") { _ in } onBeforePaymentCreate: { _, decide in decide(.continuePaymentCreation()) } },
+            {
+                PrimerCheckoutPresenter.presentCheckout(
+                    clientToken: "token", primerSettings: PrimerSettings(), completion: {}, onBeforePaymentCreate: gate
+                )
+            },
+            {
+                PrimerCheckoutPresenter.presentCheckout(
+                    clientToken: "token", from: UIViewController(), primerSettings: PrimerSettings(), onBeforePaymentCreate: gate
+                )
+            },
+            {
+                PrimerCheckoutPresenter.presentCheckout(
+                    clientToken: "token", from: UIViewController(), primerSettings: PrimerSettings()
+                ) {} onBeforePaymentCreate: { _, decide in
+                    decide(.abortPaymentCreation(withErrorMessage: "no"))
+                }
+            },
+            {
+                PrimerCheckoutPresenter.presentCheckout(
+                    clientToken: "token",
+                    from: UIViewController(),
+                    primerSettings: PrimerSettings(),
+                    primerTheme: PrimerCheckoutTheme(),
+                    onBeforePaymentCreate: gate
+                )
+            }
+        ]
+
+        XCTAssertEqual(callSites.count, 6)
+    }
 }

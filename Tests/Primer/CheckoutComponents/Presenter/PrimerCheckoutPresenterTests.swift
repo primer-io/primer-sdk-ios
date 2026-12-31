@@ -245,6 +245,14 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         XCTAssertFalse(sut.allowsInteractiveDismiss)
     }
 
+    func test_allowsInteractiveDismiss_whileGatePending_isFalse() {
+        let navigator = makeNavigator(showing: .paymentMethod(TestData.PaymentMethodTypes.card, .fromPaymentSelection))
+        navigator.isAwaitingPaymentDecision = true
+        sut.activeNavigator = navigator
+
+        XCTAssertFalse(sut.allowsInteractiveDismiss)
+    }
+
     func test_allowsInteractiveDismiss_onTheOutcomeAndBeforeAPayment_isTrue() {
         for route in [CheckoutRoute.paymentMethodSelection, .success(PaymentResult(paymentId: "id", status: .success)),
                       .failure(makeError())] {
@@ -268,6 +276,16 @@ final class PrimerCheckoutPresenterTests: XCTestCase {
         // Then
         XCTAssertEqual(mockDelegate.didFailWithErrorCallCount, 2)
         XCTAssertEqual(mockDelegate.didCompleteWithSuccessCallCount, 1)
+    }
+
+    func test_handlePaymentFailure_onTheErrorScreen_thenCancel_callsDidDismiss() {
+        // When - a failed init or payment on the error screen, then the error screen's Cancel
+        sut.handlePaymentFailure(makeError(), closesCheckout: false)
+        sut.handleCheckoutDismiss()
+
+        // Then
+        XCTAssertEqual(mockDelegate.didFailWithErrorCallCount, 1)
+        XCTAssertEqual(mockDelegate.didDismissCallCount, 1)
     }
 
     func test_handlePaymentFailure_closingTheSheet_endsThePresentation() {

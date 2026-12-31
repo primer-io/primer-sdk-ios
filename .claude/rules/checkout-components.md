@@ -11,9 +11,9 @@ Payment checkout framework with SwiftUI, async/await, and UI customization throu
 
 ## Entry Points
 
-- **SwiftUI (managed modal)**: `PrimerCheckout(clientToken:primerSettings:primerTheme:onCompletion:onShippingAddressChange:onShippingOptionChange:)` — renders the SDK's default screens, no customization slots
+- **SwiftUI (managed modal)**: `PrimerCheckout(clientToken:primerSettings:primerTheme:onCompletion:onShippingAddressChange:onShippingOptionChange:onBeforePaymentCreate:)` — renders the SDK's default screens, no customization slots
 - **SwiftUI (composable/inline)**: a `PrimerCheckoutSession` (held as `@StateObject`) wired in with the `.primerCheckoutSession(_:theme:onCompletion:)` modifier, plus the composable views `PrimerCardForm`, `PrimerPaymentMethods`, `PrimerVaultedPaymentMethods`
-- **UIKit**: `PrimerCheckoutPresenter.presentCheckout(clientToken:from:primerSettings:primerTheme:completion:onShippingAddressChange:onShippingOptionChange:)` (+ convenience overloads)
+- **UIKit**: `PrimerCheckoutPresenter.presentCheckout(clientToken:from:primerSettings:primerTheme:completion:onShippingAddressChange:onShippingOptionChange:onBeforePaymentCreate:)` (+ convenience overloads)
 - **UIKit Delegate**: `PrimerCheckoutPresenterDelegate` — success, failure, dismiss, optional 3DS callbacks
 
 ## Public Surface

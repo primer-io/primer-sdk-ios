@@ -9,20 +9,86 @@ import SwiftUI
 import UIKit
 import XCTest
 
-/// The inline flow's sheet keeps the shopper from swiping away a payment that cannot be stopped.
-/// A modifier inside the flow's navigation stack never reaches the sheet, so this hosts the real one.
+/// The checkout's sheet follows the merchant's `dismissalMechanism` and keeps the shopper from swiping
+/// away a payment that cannot be stopped. The lock lands on the presented controller, so these tests
+/// present real sheets.
 @available(iOS 15.0, *)
 @MainActor
 final class ProcessingSheetDismissalTests: XCTestCase {
 
     private var window: UIWindow?
+    private let methodScreen = CheckoutNavigationState.paymentMethod(PrimerPaymentMethodType.paymentCard.rawValue)
+    private let failure = CheckoutNavigationState.failure(PrimerError.invalidValue(key: "test", value: nil, reason: nil))
 
     override func tearDown() async throws {
         window?.rootViewController?.dismiss(animated: false)
         window?.isHidden = true
         window?.rootViewController = nil
         window = nil
+        // A rendered `PrimerCheckout` sets up the shared containers.
+        DependencyContainer.register(PrimerSettings() as PrimerSettingsProtocol)
+        await ContainerTestHelpers.resetSharedContainer()
         try await super.tearDown()
+    }
+
+    func test_inlineSheet_withGestures_canBeSwipedAway() async throws {
+        let isModal = try await inlineMethodSheetIsModal(dismissalMechanism: [.gestures])
+
+        XCTAssertFalse(isModal)
+    }
+
+    func test_inlineSheet_withGesturesAndCloseButton_canBeSwipedAway() async throws {
+        let isModal = try await inlineMethodSheetIsModal(dismissalMechanism: [.gestures, .closeButton])
+
+        XCTAssertFalse(isModal)
+    }
+
+    func test_inlineSheet_withCloseButtonOnly_cannotBeSwipedAway() async throws {
+        let isModal = try await inlineMethodSheetIsModal(dismissalMechanism: [.closeButton])
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_inlineSheet_withNoMechanism_cannotBeSwipedAway() async throws {
+        let isModal = try await inlineMethodSheetIsModal(dismissalMechanism: [])
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_inlineSheet_withCloseButtonOnly_staysLockedThroughThePayment() async throws {
+        let modality = try await sheetModality(dismissalMechanism: [.closeButton]) { InlineFlowHost(scope: $0) }
+
+        XCTAssertEqual(modality, [true, true, true, true])
+    }
+
+    func test_inlineSheet_withGestures_locksOnlyWhileProcessing() async throws {
+        let modality = try await sheetModality(dismissalMechanism: [.gestures]) { InlineFlowHost(scope: $0) }
+
+        XCTAssertEqual(modality, [false, true, false, false])
+    }
+
+    func test_modalCheckout_withGestures_canBeSwipedAway() async throws {
+        let isModal = try await modalCheckoutIsModal(dismissalMechanism: [.gestures])
+
+        XCTAssertFalse(isModal)
+    }
+
+    func test_modalCheckout_withGesturesAndCloseButton_canBeSwipedAway() async throws {
+        let isModal = try await modalCheckoutIsModal(dismissalMechanism: [.gestures, .closeButton])
+
+        XCTAssertFalse(isModal)
+    }
+
+    func test_modalCheckout_withCloseButtonOnly_cannotBeSwipedAway() async throws {
+        let isModal = try await modalCheckoutIsModal(dismissalMechanism: [.closeButton])
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_modalCheckout_withNoMechanism_cannotBeSwipedAway() async throws {
+        let isModal = try await modalCheckoutIsModal(dismissalMechanism: [])
+
+        XCTAssertTrue(isModal)
     }
 
     func test_inlineSheet_whileProcessing_cannotBeSwipedAway() async throws {
@@ -34,9 +100,6 @@ final class ProcessingSheetDismissalTests: XCTestCase {
 
         XCTAssertTrue(isModal)
     }
-
-    // The lock during the merchant gate reads the scope from a `.task` in the sheet, and the test host
-    // never starts tasks inside a sheet, so the scope side is covered in `DefaultCheckoutScope` tests.
 
     func test_inlineSheet_onAMethodScreenBeforePay_canBeSwipedAway() async throws {
         let scope = try await makeScope()
@@ -58,17 +121,124 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         XCTAssertFalse(isModal)
     }
 
+    func test_merchantSheet_withANavigationView_whileProcessing_cannotBeSwipedAway() async throws {
+        let model = MerchantSheetModel()
+        let host = try await show(MerchantNavigationSheet(scope: makeProcessingScope(), model: model))
+
+        let isModal = try await presentedSheetIsModal(from: host)
+        // A later update inside the sheet must not hand the swipe back.
+        model.title = "Updated"
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertTrue(isModal)
+        XCTAssertEqual(host.presentedViewController?.isModalInPresentation, true)
+    }
+
+    func test_merchantSheet_withANavigationView_whileTheGateWaits_cannotBeSwipedAway() async throws {
+        let scope = try await makeScope()
+        var decide: ((PrimerPaymentCreationDecision) -> Void)?
+        scope.onBeforePaymentCreate = { _, decisionHandler in decide = decisionHandler }
+        let gate = Task { try await scope.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.paymentCard.rawValue) }
+        let host = show(MerchantNavigationSheet(scope: scope, model: MerchantSheetModel()))
+
+        let isModal = try await presentedSheetIsModal(from: host)
+        decide?(.abortPaymentCreation())
+        _ = try? await gate.value
+
+        XCTAssertTrue(isModal)
+    }
+
+    func test_merchantSheet_withANavigationView_afterProcessing_canBeSwipedAway() async throws {
+        let scope = try await makeProcessingScope()
+        let host = show(MerchantNavigationSheet(scope: scope, model: MerchantSheetModel()))
+        _ = try await presentedSheetIsModal(from: host)
+
+        scope.updateNavigationState(failure)
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertEqual(host.presentedViewController?.isModalInPresentation, false)
+    }
+
+    func test_releasedLock_keepsASheetThatWasAlreadyModal() async throws {
+        let scope = try await makeProcessingScope()
+        let host = show(MerchantNavigationSheet(scope: scope, model: MerchantSheetModel()))
+        _ = try await presentedSheetIsModal(from: host, alreadyModal: true)
+
+        scope.updateNavigationState(failure)
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertEqual(host.presentedViewController?.isModalInPresentation, true)
+    }
+
+    func test_merchantSheet_withCloseButtonOnly_staysLockedThroughThePayment() async throws {
+        let modality = try await sheetModality(dismissalMechanism: [.closeButton]) {
+            MerchantNavigationSheet(scope: $0, model: MerchantSheetModel())
+        }
+
+        XCTAssertEqual(modality, [true, true, true, true])
+    }
+
+    func test_merchantSheet_withGestures_locksOnlyWhileProcessing() async throws {
+        let modality = try await sheetModality(dismissalMechanism: [.gestures]) {
+            MerchantNavigationSheet(scope: $0, model: MerchantSheetModel())
+        }
+
+        XCTAssertEqual(modality, [false, true, false, false])
+    }
+
+    private func inlineMethodSheetIsModal(dismissalMechanism: [DismissalMechanism]) async throws -> Bool {
+        let scope = try await makeScope(dismissalMechanism: dismissalMechanism)
+        let host = show(InlineFlowHost(scope: scope))
+        scope.updateNavigationState(methodScreen)
+
+        return try await presentedSheetIsModal(from: host)
+    }
+
+    /// Reads the sheet on the method screen, while processing, on the error screen and back on the method screen.
+    private func sheetModality<Host: View>(
+        dismissalMechanism: [DismissalMechanism],
+        host makeHost: (DefaultCheckoutScope) -> Host
+    ) async throws -> [Bool] {
+        let scope = try await makeScope(dismissalMechanism: dismissalMechanism)
+        let host = show(makeHost(scope))
+        scope.updateNavigationState(methodScreen)
+        let sheet = try await presentedSheet(from: host)
+
+        var modality = try await [settledModality(of: sheet)]
+        for state in [CheckoutNavigationState.processing, failure, methodScreen] {
+            scope.updateNavigationState(state)
+            try await modality.append(settledModality(of: sheet))
+        }
+        return modality
+    }
+
+    /// The test token fails the SDK setup, so the checkout stays on its own screens without a scope.
+    private func modalCheckoutIsModal(dismissalMechanism: [DismissalMechanism]) async throws -> Bool {
+        let settings = PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism))
+        let host = show(Color.clear.sheet(isPresented: .constant(true)) {
+            PrimerCheckout(clientToken: TestData.Tokens.valid, primerSettings: settings)
+        })
+
+        return try await presentedSheetIsModal(from: host)
+    }
+
     /// The scope's own setup ends in `.failure` without a container, so it settles before a test sets its state.
-    private func makeScope() async throws -> DefaultCheckoutScope {
+    private func makeScope(dismissalMechanism: [DismissalMechanism] = [.gestures]) async throws -> DefaultCheckoutScope {
         let scope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
-            settings: PrimerSettings(),
+            settings: PrimerSettings(uiOptions: PrimerUIOptions(dismissalMechanism: dismissalMechanism)),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
         let settled = Date().addingTimeInterval(2)
         while scope.navigationState == .loading, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
+        return scope
+    }
+
+    private func makeProcessingScope() async throws -> DefaultCheckoutScope {
+        let scope = try await makeScope()
+        scope.updateNavigationState(.processing)
         return scope
     }
 
@@ -81,12 +251,24 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         return host
     }
 
-    private func presentedSheetIsModal(from host: UIViewController) async throws -> Bool {
+    private func presentedSheetIsModal(from host: UIViewController, alreadyModal: Bool = false) async throws -> Bool {
+        try await settledModality(of: presentedSheet(from: host, alreadyModal: alreadyModal))
+    }
+
+    /// The test host runs no presentation transition, so the sheet's view goes on screen by hand.
+    private func presentedSheet(from host: UIViewController, alreadyModal: Bool = false) async throws -> UIViewController {
         let presented = Date().addingTimeInterval(2)
         while host.presentedViewController == nil, Date() < presented {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         let sheet = try XCTUnwrap(host.presentedViewController)
+        if alreadyModal { sheet.isModalInPresentation = true }
+        window?.addSubview(sheet.view)
+        sheet.view.frame = window?.bounds ?? .zero
+        return sheet
+    }
+
+    private func settledModality(of sheet: UIViewController) async throws -> Bool {
         let settled = Date().addingTimeInterval(1.5)
         while !sheet.isModalInPresentation, Date() < settled {
             try await Task.sleep(nanoseconds: 20_000_000)
@@ -94,5 +276,27 @@ final class ProcessingSheetDismissalTests: XCTestCase {
         // A value that flips back would let the shopper swipe after all.
         try await Task.sleep(nanoseconds: 500_000_000)
         return sheet.isModalInPresentation
+    }
+}
+
+@MainActor
+private final class MerchantSheetModel: ObservableObject {
+    @Published var title = "Checkout"
+}
+
+/// A merchant's sheet that wraps the checkout in its own `NavigationView`, as every Debug App demo does.
+@available(iOS 15.0, *)
+private struct MerchantNavigationSheet: View {
+    let scope: DefaultCheckoutScope
+    @ObservedObject var model: MerchantSheetModel
+
+    var body: some View {
+        Color.clear.sheet(isPresented: .constant(true)) {
+            NavigationView {
+                Text(model.title)
+                    .navigationTitle(model.title)
+                    .modifier(PaymentSwipeLock(scope: scope, dismissalMechanism: scope.dismissalMechanism))
+            }
+        }
     }
 }

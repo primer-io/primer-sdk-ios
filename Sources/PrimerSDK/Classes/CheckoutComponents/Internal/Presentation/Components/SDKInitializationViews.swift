@@ -13,6 +13,7 @@ import SwiftUI
 @available(iOS 15.0, *)
 struct SDKInitializationErrorView: View {
   let error: PrimerError
+  let onClose: (() -> Void)?
   let onRetry: () -> Void
   @Environment(\.designTokens) private var tokens
 
@@ -37,5 +38,11 @@ struct SDKInitializationErrorView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .padding(PrimerSpacing.large(tokens: tokens))
+    .overlay(alignment: .topTrailing) {
+      if let onClose {
+        CheckoutHeaderButton(config: .closeButton(action: onClose))
+          .padding(PrimerSpacing.large(tokens: tokens))
+      }
+    }
   }
 }

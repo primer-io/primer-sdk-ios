@@ -98,6 +98,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   - completion: Optional completion handler
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
+    ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
+    ///     idempotency key, or to abort. Until you answer, the sheet cannot be swiped away.
     /// - Note: This method is not @objc compatible due to PrimerSettings parameter. For Objective-C, use the overload without settings parameter.
     public static func presentCheckout(
         clientToken: String,
@@ -105,15 +107,19 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         primerSettings: PrimerSettings,
         completion: (() -> Void)? = nil,
         onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-        onShippingOptionChange: ShippingOptionChangeHandler? = nil
+        onShippingOptionChange: ShippingOptionChangeHandler? = nil,
+        onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
     ) {
         shared.presentCheckout(
             clientToken: clientToken,
             from: viewController,
             primerSettings: primerSettings,
             primerTheme: PrimerCheckoutTheme(),
-            onShippingAddressChange: onShippingAddressChange,
-            onShippingOptionChange: onShippingOptionChange,
+            handlers: CheckoutHandlers(
+                onBeforePaymentCreate: onBeforePaymentCreate,
+                onShippingAddressChange: onShippingAddressChange,
+                onShippingOptionChange: onShippingOptionChange
+            ),
             completion: completion
         )
     }
@@ -127,6 +133,8 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
     ///   - completion: Optional completion handler
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
+    ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
+    ///     idempotency key, or to abort. Until you answer, the sheet cannot be swiped away.
     public static func presentCheckout(
         clientToken: String,
         from viewController: UIViewController,
@@ -134,15 +142,19 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         primerTheme: PrimerCheckoutTheme,
         completion: (() -> Void)? = nil,
         onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-        onShippingOptionChange: ShippingOptionChangeHandler? = nil
+        onShippingOptionChange: ShippingOptionChangeHandler? = nil,
+        onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
     ) {
         shared.presentCheckout(
             clientToken: clientToken,
             from: viewController,
             primerSettings: primerSettings,
             primerTheme: primerTheme,
-            onShippingAddressChange: onShippingAddressChange,
-            onShippingOptionChange: onShippingOptionChange,
+            handlers: CheckoutHandlers(
+                onBeforePaymentCreate: onBeforePaymentCreate,
+                onShippingAddressChange: onShippingAddressChange,
+                onShippingOptionChange: onShippingOptionChange
+            ),
             completion: completion
         )
     }
@@ -245,8 +257,10 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         delegate?.primerCheckoutPresenterDidDismiss()
     }
 
-    /// A payment under way cannot be stopped, so the sheet stays until its outcome, as in the Drop-in.
+    /// A payment under way, or one the merchant gate is deciding, cannot be stopped, so the sheet stays
+    /// until its outcome, as in the Drop-in.
     var allowsInteractiveDismiss: Bool {
+        if activeNavigator?.isAwaitingPaymentDecision == true { return false }
         if case .processing = activeNavigator?.checkoutCoordinator.currentRoute { return false }
         return true
     }
@@ -285,8 +299,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
         from viewController: UIViewController,
         primerSettings: PrimerSettings,
         primerTheme: PrimerCheckoutTheme,
-        onShippingAddressChange: ShippingAddressChangeHandler?,
-        onShippingOptionChange: ShippingOptionChangeHandler?,
+        handlers: CheckoutHandlers,
         completion: (() -> Void)?
     ) {
         guard !isPresentingCheckout else {
@@ -322,8 +335,7 @@ public protocol PrimerCheckoutPresenterDelegate: AnyObject {
                         self?.handleCheckoutDismiss()
                     }
                 },
-                onShippingAddressChange: onShippingAddressChange,
-                onShippingOptionChange: onShippingOptionChange
+                handlers: handlers
             )
 
             activeCheckoutController = bridgeController
@@ -409,13 +421,16 @@ extension PrimerCheckoutPresenter {
     ///   - completion: Optional completion handler
     ///   - onShippingAddressChange: Express Checkout shipping options for the shopper's address
     ///   - onShippingOptionChange: Express Checkout commit of the selected option
+    ///   - onBeforePaymentCreate: Called before each payment is created. Answer to continue, optionally with an
+    ///     idempotency key, or to abort. Until you answer, the sheet cannot be swiped away.
     /// - Note: This method is not @objc compatible due to PrimerSettings parameter. For Objective-C, use the method that takes a UIViewController.
     public static func presentCheckout(
         clientToken: String,
         primerSettings: PrimerSettings,
         completion: (() -> Void)? = nil,
         onShippingAddressChange: ShippingAddressChangeHandler? = nil,
-        onShippingOptionChange: ShippingOptionChangeHandler? = nil
+        onShippingOptionChange: ShippingOptionChangeHandler? = nil,
+        onBeforePaymentCreate: BeforePaymentCreateHandler? = nil
     ) {
         guard let viewController = shared.findPresentingViewController() else {
             let error = PrimerError.unableToPresentPaymentMethod(
@@ -433,7 +448,8 @@ extension PrimerCheckoutPresenter {
             primerSettings: primerSettings,
             completion: completion,
             onShippingAddressChange: onShippingAddressChange,
-            onShippingOptionChange: onShippingOptionChange
+            onShippingOptionChange: onShippingOptionChange,
+            onBeforePaymentCreate: onBeforePaymentCreate
         )
     }
 
