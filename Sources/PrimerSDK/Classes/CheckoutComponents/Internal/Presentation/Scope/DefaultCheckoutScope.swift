@@ -142,6 +142,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   private var lastPaymentAttempt: PaymentAttempt?
   /// The shopper sees the message of a merchant abort; matched by error, so a later failure shows the standard text.
   private var merchantAbort: (diagnosticsId: String, message: String)?
+  private var pendingDecision: CancellableOneShot<PrimerPaymentCreationDecision>?
   private var navigationObservationTask: Task<Void, Never>?
   private var isReloading = false
   private let navigator: CheckoutNavigator
@@ -526,6 +527,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   func onDismiss() {
+    // An unanswered gate would keep the payment task waiting after the checkout is gone.
+    pendingDecision?.cancel()
     updateState(.dismissed)
     updateNavigationState(.dismissed)
 
@@ -577,7 +580,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   /// Invokes the onBeforePaymentCreate callback if set, stores the idempotency key, and returns.
-  /// Throws if the merchant aborts payment creation.
+  /// Throws if the merchant aborts payment creation, and `CancellationError` when the attempt is cancelled,
+  /// the checkout closes or the merchant drops the handler before answering. Callers then stop without an error.
   ///
   /// - Note: Uses `PrimerInternal.shared.currentIdempotencyKey` singleton for storage because the key
   ///   must flow to `PrimerAPI.headers` (an enum computed property in the core networking layer).
@@ -593,25 +597,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       return
     }
 
-    isAwaitingPaymentDecision = true
-    // The gate never times out. `try`, not `try?`, so an answer in time cancels the warning.
-    let lateAnswerWarning = Task { [paymentDecisionWarningDelay] in
-      try await Task.sleep(nanoseconds: paymentDecisionWarningDelay)
-      Self.logger.warn(message: """
-      The 'decisionHandler' of 'onBeforePaymentCreate' hasn't been called. \
-      Make sure you call the decision handler otherwise the SDK will hang.
-      """)
-    }
-    let decision = await withCheckedContinuation { (continuation: CheckedContinuation<PrimerPaymentCreationDecision, Never>) in
-      let data = PrimerCheckoutPaymentMethodData(
-        type: PrimerCheckoutPaymentMethodType(type: paymentMethodType)
-      )
-      callback(data) { decision in
-        continuation.resume(returning: decision)
-      }
-    }
-    lateAnswerWarning.cancel()
-    isAwaitingPaymentDecision = false
+    let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     // A checkout closed while the merchant decided starts no payment, as in the Drop-in.
     if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
 
@@ -626,6 +612,37 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       // The imperative decision's key wins; fall back to the declarative provider only when it omits one.
       // TODO: Refactor to use DI when networking layer is updated to support injected dependencies
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKey ?? idempotencyKeyProvider?()
+    }
+  }
+
+  private func paymentDecision(
+    from callback: BeforePaymentCreateHandler,
+    paymentMethodType: String
+  ) async throws -> PrimerPaymentCreationDecision {
+    isAwaitingPaymentDecision = true
+    // The gate never times out. `try`, not `try?`, so an answer in time cancels the warning.
+    let lateAnswerWarning = Task { [paymentDecisionWarningDelay] in
+      try await Task.sleep(nanoseconds: paymentDecisionWarningDelay)
+      Self.logger.warn(message: """
+      The 'decisionHandler' of 'onBeforePaymentCreate' hasn't been called. \
+      Make sure you call the decision handler otherwise the SDK will hang.
+      """)
+    }
+    let pending = CancellableOneShot<PrimerPaymentCreationDecision>()
+    pendingDecision = pending
+    defer {
+      lateAnswerWarning.cancel()
+      isAwaitingPaymentDecision = false
+      pendingDecision = nil
+    }
+    let data = PrimerCheckoutPaymentMethodData(type: PrimerCheckoutPaymentMethodType(type: paymentMethodType))
+    return try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation { continuation in
+        guard let answer = pending.attach(continuation) else { return }
+        callback(data) { answer.resume(returning: $0) }
+      }
+    } onCancel: {
+      pending.cancel()
     }
   }
 

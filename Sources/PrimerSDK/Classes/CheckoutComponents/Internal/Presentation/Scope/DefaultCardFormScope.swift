@@ -423,7 +423,12 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     do {
       // The merchant gate runs before any navigation: `startProcessing()` presents the processing
       // screen, and UIKit drops merchant UI raised from the callback while that transition is live.
-      try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: card)
+      do {
+        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: card)
+      } catch is CancellationError {
+        structuredState.isLoading = false
+        return
+      }
 
       checkoutScope?.startProcessing(payingWith: self)
       // Before the address upload, so a failed upload still counts as a submitted payment.

@@ -273,7 +273,12 @@ final class DefaultPaymentMethodSelectionScope: PaymentMethodSelectionScopeInter
 
     do {
       // The merchant gate runs before `startProcessing()`, as on every other payment method.
-      try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: vaultedMethod.paymentMethodType)
+      do {
+        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: vaultedMethod.paymentMethodType)
+      } catch is CancellationError {
+        internalState.isVaultPaymentLoading = false
+        return
+      }
       // Without this the payment runs behind the merchant's own list, with nothing to show it started.
       checkoutScope?.startProcessing(payingWith: nil)
 

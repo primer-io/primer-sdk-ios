@@ -161,9 +161,12 @@ final class DefaultAdyenKlarnaScope: PrimerAdyenKlarnaScope, ObservableObject, L
         do {
             // The merchant gate runs before any navigation: `startProcessing()` presents the processing
             // screen, and UIKit drops merchant UI raised from the callback while that transition is live.
-            try await checkoutScope.invokeBeforePaymentCreate(
-                paymentMethodType: paymentMethodType
-            )
+            do {
+                try await checkoutScope.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+            } catch is CancellationError {
+                internalState.status = .optionSelection
+                return
+            }
 
             checkoutScope.startProcessing(payingWith: self)
 

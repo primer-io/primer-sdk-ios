@@ -102,9 +102,11 @@ final class DefaultQRCodeScope: PrimerQRCodeScope, ObservableObject, LogReporter
     internalState.status = .loading
 
     do {
-      try await checkoutScope?.invokeBeforePaymentCreate(
-        paymentMethodType: paymentMethodType
-      )
+      do {
+        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: paymentMethodType)
+      } catch is CancellationError {
+        return
+      }
 
       // No SUBMITTED: the shopper pays outside the SDK, so only the outcome is seen.
       await analyticsInteractor?.trackProcessingStarted(paymentMethodType)

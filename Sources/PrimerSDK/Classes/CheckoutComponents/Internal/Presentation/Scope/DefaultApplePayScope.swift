@@ -145,9 +145,12 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
     structuredState.isLoading = true
 
     do {
-      try await checkoutScope?.invokeBeforePaymentCreate(
-        paymentMethodType: PrimerPaymentMethodType.applePay.rawValue
-      )
+      do {
+        try await checkoutScope?.invokeBeforePaymentCreate(paymentMethodType: PrimerPaymentMethodType.applePay.rawValue)
+      } catch is CancellationError {
+        structuredState.isLoading = false
+        return
+      }
 
       let clientSessionActions = clientSessionActionsFactory()
       try await clientSessionActions.selectPaymentMethodIfNeeded(

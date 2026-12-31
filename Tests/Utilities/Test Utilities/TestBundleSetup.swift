@@ -28,7 +28,7 @@ final class TestBundleSetup: NSObject, XCTestObservation {
         Analytics.Service.shared = Analytics.Service(
             sdkLogsUrl: Analytics.Service.defaultSdkLogsUrl,
             batchSize: Analytics.Service.maximumBatchSize,
-            storage: Analytics.storage,
+            storage: NoopAnalyticsStorage(),
             apiClient: NoopAnalyticsClient()
         )
         super.init()
@@ -71,7 +71,16 @@ private actor NoopLoggingService: ComponentsLoggingServiceProtocol {
     func logError(message: String, event: String?, errorMessage: String?, stack: String?, userInfo: [String: Any]?) async {}
 }
 
-private final class NoopAnalyticsClient: PrimerAPIClientAnalyticsProtocol {
+/// The real storage rewrites its whole file for every event, and the backlog of a full run blocked the service for minutes.
+private struct NoopAnalyticsStorage: AnalyticsStorage {
+    func loadEvents() -> [StoredEvent] { [] }
+    func save(_ events: [StoredEvent]) {}
+    func delete(_ events: [StoredEvent]) {}
+    func delete(eventsWithUrl url: URL) {}
+    func deleteAnalyticsFile() {}
+}
+
+private final class NoopAnalyticsClient:PrimerAPIClientAnalyticsProtocol {
     func sendAnalyticsEvents(clientToken: DecodedJWTToken?, url: URL, body: [Analytics.Event]?, completion: @escaping ResponseHandler) {
         completion(.success(.init(id: nil, result: nil)))
     }

@@ -133,6 +133,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     }
     paymentViewHeightFallbackTask?.cancel()
 
+    let readyState = internalState
     internalState = PrimerKlarnaState(
       step: .authorizationStarted,
       categories: internalState.categories,
@@ -140,7 +141,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     )
 
     Task { [self] in
-      await performAuthorization()
+      await performAuthorization(returningTo: readyState)
     }
   }
 
@@ -262,7 +263,7 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
     }
   }
 
-  private func performAuthorization() async {
+  private func performAuthorization(returningTo readyState: PrimerKlarnaState) async {
     guard let checkoutScope else {
       logger.warn(message: "Klarna checkout scope was deallocated before authorization")
       return
@@ -272,6 +273,9 @@ final class DefaultKlarnaScope: PrimerKlarnaScope, ObservableObject, LogReporter
       try await checkoutScope.invokeBeforePaymentCreate(
         paymentMethodType: PrimerPaymentMethodType.klarna.rawValue
       )
+    } catch is CancellationError {
+      internalState = readyState
+      return
     } catch {
       handleError(error, context: "before payment create")
       return

@@ -120,6 +120,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
 
     logger.debug(message: "ACH mandate accepted")
 
+    let mandateState = internalState
     internalState = PrimerAchState(
       step: .processing,
       userDetails: internalState.userDetails,
@@ -132,6 +133,9 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
         try await checkoutScope?.invokeBeforePaymentCreate(
           paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
         )
+      } catch is CancellationError {
+        internalState = mandateState
+        return
       } catch {
         handleError(error, context: "before payment create")
         return

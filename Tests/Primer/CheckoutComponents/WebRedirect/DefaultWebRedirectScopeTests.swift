@@ -401,6 +401,28 @@ final class DefaultWebRedirectScopeTests: XCTestCase {
     }
 
     @MainActor
+    func test_submit_checkoutClosedWhileTheMerchantDecides_endsTheAttemptQuietly() async throws {
+        // Given
+        let checkoutScope = makeCheckoutScope()
+        let scope = DefaultWebRedirectScope(
+            paymentMethodType: "ADYEN_SOFORT",
+            checkoutScope: checkoutScope,
+            processWebRedirectInteractor: mockInteractor,
+            repository: mockRepository
+        )
+
+        // When
+        let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: scope.submit, cancel: checkoutScope.onDismiss)
+        decide?(.continuePaymentCreation())
+        await Task.yield()
+
+        // Then
+        let state = try await awaitFirst(scope.state)
+        XCTAssertEqual(state.status, .idle)
+        XCTAssertEqual(mockInteractor.executeCallCount, 0)
+    }
+
+    @MainActor
     func test_submit_failureAfterPaymentCreated_reportsCreatedPayment() async throws {
         // Given - the scope holds its checkout scope weakly, so the test keeps it
         let checkoutScope = makeCheckoutScope()

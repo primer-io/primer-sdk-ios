@@ -154,6 +154,23 @@ final class DefaultQRCodeScopeTests: XCTestCase {
         }
     }
 
+    func test_start_checkoutClosedWhileTheMerchantDecides_endsTheAttemptQuietly() async throws {
+        let checkoutScope = DefaultCheckoutScope(
+            clientToken: QRCodeTestData.Constants.mockToken,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator()
+        )
+        let sut = DefaultQRCodeScope(checkoutScope: checkoutScope, interactor: mockInteractor, paymentMethodType: "XENDIT_OVO")
+
+        let decide = try await cancelWhileTheMerchantDecides(on: checkoutScope, start: sut.start, cancel: checkoutScope.onDismiss)
+        decide?(.continuePaymentCreation())
+        await Task.yield()
+
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.status, .loading)
+        XCTAssertEqual(mockInteractor.startPaymentCallCount, 0)
+    }
+
     func test_start_pollingFailsAfterPaymentCreated_reportsCreatedPayment() async throws {
         let created = TestData.createdPayment()
         var paymentData = QRCodeTestData.defaultPaymentData

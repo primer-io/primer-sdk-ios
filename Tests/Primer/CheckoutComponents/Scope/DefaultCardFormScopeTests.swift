@@ -1537,6 +1537,28 @@ final class DefaultCardFormScopeTests: XCTestCase {
         }
     }
 
+    func test_performSubmit_cancelledWhileTheMerchantDecides_keepsTheFormUsable() async throws {
+        let container = try await createTestContainer()
+
+        try await DIContainer.withContainer(container) {
+            let checkoutScope = try await makeSettledCheckoutScope()
+            let scope = createCardFormScope(checkoutScope: checkoutScope)
+            fillValidCard(scope)
+            let card = PrimerPaymentMethodType.paymentCard.rawValue
+            checkoutScope.updateNavigationState(.paymentMethod(card))
+            var submit: Task<Void, Never>?
+
+            _ = try await cancelWhileTheMerchantDecides(
+                on: checkoutScope,
+                start: { submit = Task { await scope.performSubmit() } },
+                cancel: { submit?.cancel() }
+            )
+
+            XCTAssertFalse(scope.structuredState.isLoading)
+            XCTAssertEqual(checkoutScope.currentNavigationState, .paymentMethod(card))
+        }
+    }
+
     // MARK: - cancel Tests
 
     func test_cancel_fromSelection_returnsToSelectionNotDismissed() async throws {

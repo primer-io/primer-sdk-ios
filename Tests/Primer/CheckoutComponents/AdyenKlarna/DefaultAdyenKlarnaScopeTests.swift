@@ -98,6 +98,28 @@ final class DefaultAdyenKlarnaScopeTests: XCTestCase {
         XCTAssertNil(state.selectedOption)
     }
 
+    func test_selectOption_checkoutClosedWhileTheMerchantDecides_returnsToTheOptions() async throws {
+        // Given
+        let option = AdyenKlarnaPaymentOption(id: "pay_now", name: "Pay Now")
+        mockInteractor.fetchPaymentOptionsResult = .success([AdyenKlarnaPaymentOption(id: "pay_later", name: "Pay Later"), option])
+        sut.start()
+        _ = try await awaitValue(sut.state, matching: { $0.status == .optionSelection })
+
+        // When
+        let decide = try await cancelWhileTheMerchantDecides(
+            on: checkoutScope,
+            start: { self.sut.selectOption(option) },
+            cancel: checkoutScope.onDismiss
+        )
+        decide?(.continuePaymentCreation())
+        await Task.yield()
+
+        // Then
+        let state = try await awaitFirst(sut.state)
+        XCTAssertEqual(state.status, .optionSelection)
+        XCTAssertEqual(mockInteractor.executeCallCount, 0)
+    }
+
     // MARK: - start() with Single Option
 
     func test_start_singleOption_autoSelects() async throws {
