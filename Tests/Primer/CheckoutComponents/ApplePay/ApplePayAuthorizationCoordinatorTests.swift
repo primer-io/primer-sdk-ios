@@ -340,7 +340,7 @@ private final class CoordinatorTestMockApplePayPresentationManager: ApplePayPres
     func present(
         withRequest request: ApplePayRequest,
         delegate: PKPaymentAuthorizationControllerDelegate
-    ) async throws {
+    ) async throws -> PKPaymentAuthorizationController {
         presentWasCalled = true
         lastRequest = request
         presentCalledExpectation?.fulfill()
@@ -364,6 +364,7 @@ private final class CoordinatorTestMockApplePayPresentationManager: ApplePayPres
         case let .failure(error):
             throw error
         }
+        return CoordinatorTestMockPKPaymentAuthorizationController()
     }
 }
 

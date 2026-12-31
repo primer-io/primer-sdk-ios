@@ -69,6 +69,8 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
 
     let paymentService = createPaymentServiceFactory(paymentMethodType)
     let paymentRequest = Request.Body.Payment.Create(token: token)
+    // Tokenization cannot be cancelled, so a run stopped during it must not create the payment.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     let paymentResponse = try await paymentService.createPayment(paymentRequest: paymentRequest)
     let checkoutData = PrimerCheckoutData(payment: PrimerCheckoutDataPayment(from: paymentResponse))
     return try await PaymentFailure.attaching(checkoutData) {
@@ -102,6 +104,8 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
       ))
     }
 
+    // The payment request cannot be cancelled, so a stopped run must not replace the token of the checkout that follows.
+    guard !Task.isCancelled else { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     try await apiConfigurationModule.storeRequiredActionClientToken(requiredAction.clientToken)
 
     guard let decodedJWT = PrimerAPIConfigurationModule.decodedJWTToken else {
@@ -143,7 +147,8 @@ final class QRCodeRepositoryImpl: QRCodeRepository, LogReporter {
   func pollForCompletion(statusUrl: URL) async throws -> String {
     let polling = pollingModuleFactory(statusUrl)
     pollingModule = polling
-    defer { pollingModule = nil }
+    // A newer run may hold the slot by now, and clearing it would leave that poll uncancellable.
+    defer { if pollingModule === polling { pollingModule = nil } }
     return try await polling.start()
   }
 

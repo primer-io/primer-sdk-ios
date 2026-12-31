@@ -120,11 +120,31 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
 
   func onBack() {
     if presentationContext.shouldShowBackButton {
+      prepareForReentry()
       checkoutScope?.checkoutNavigator.navigateBack()
     }
   }
 
+  func prepareForReentry() {
+    stopBeforeAuthorization()
+  }
+
+  func checkoutDidClose() {
+    stopBeforeAuthorization()
+  }
+
+  // Leaving before authorization must not open the sheet over another screen; an authorized payment completes.
+  private func stopBeforeAuthorization() {
+    guard checkoutScope?.isCompletingPayment != true else { return }
+    // The task is flagged first, so the run that the open sheet's end releases sees that it was stopped.
+    paymentTask?.cancel()
+    authorizationCoordinator?.stop()
+    structuredState.isLoading = false
+  }
+
   func onDismiss() {
+    // Closing would end the checkout as `.dismissed` while the authorized payment completes.
+    guard checkoutScope?.isPaymentInProgress != true else { return }
     checkoutScope?.onDismiss()
   }
 
@@ -155,10 +175,7 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       }
 
       let clientSessionActions = clientSessionActionsFactory()
-      try await clientSessionActions.selectPaymentMethodIfNeeded(
-        PrimerPaymentMethodType.applePay.rawValue,
-        cardNetwork: nil
-      )
+      try await clientSessionActions.selectPaymentMethodIfNeeded(PrimerPaymentMethodType.applePay.rawValue, cardNetwork: nil)
 
       // Built per attempt: the option list, the commit and the gate must not survive a retry.
       let session = makeShippingSession()
@@ -166,12 +183,21 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       let applePayRequest = try applePayRequestFactory(session.mode)
 
       let coordinator = authorizationCoordinatorFactory(session)
-      authorizationCoordinator = coordinator
 
+      // A checkout closed while the payment got ready opens no sheet, so the shopper cannot pay unseen.
+      guard let state = checkoutScope?.currentState, state != .dismissed else {
+        throw PrimerError.cancelled(paymentMethodType: PrimerPaymentMethodType.applePay.rawValue)
+      }
+      // A close, Back or swipe stopped it and reset the state, which a newer attempt may own by now.
+      guard !Task.isCancelled else { return }
+      // Only the run that opens the sheet holds the slot, so a stop reaches that sheet.
+      authorizationCoordinator = coordinator
+      defer { checkoutScope?.isCompletingPayment = false }
+      // Set at authorization, before the sheet closes, so no close lands before the payment completes.
       let payment = try await coordinator.authorize(
         with: applePayRequest,
         presentationManager: applePayPresentationManager
-      )
+      ) { [weak checkoutScope] in checkoutScope?.isCompletingPayment = true }
       let applePay = PrimerPaymentMethodType.applePay.rawValue
       await analyticsInteractor?.trackProcessingStarted(applePay)
       await analyticsInteractor?.trackSubmitted(applePay)
@@ -195,6 +221,8 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       await handlePaymentSuccess(result)
 
     } catch let error as PrimerError {
+      // A stopped run fails or cancels on its own, which must not touch the screen or the payment a newer attempt owns.
+      guard !Task.isCancelled else { return }
       if case .cancelled = error {
         structuredState.isLoading = false
         checkoutScope?.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
@@ -203,6 +231,7 @@ final class DefaultApplePayScope: PrimerApplePayScope, ObservableObject {
       await handlePaymentError(error)
 
     } catch {
+      guard !Task.isCancelled else { return }
       await handlePaymentError(error)
     }
   }

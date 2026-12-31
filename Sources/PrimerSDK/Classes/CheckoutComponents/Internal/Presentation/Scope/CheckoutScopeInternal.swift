@@ -23,6 +23,7 @@ protocol CheckoutScopeInternal: PrimerCheckoutScope {
   var isLaunchingPaymentMethod: Bool { get }
   var currentNavigationState: CheckoutNavigationState { get }
   var currentState: PrimerCheckoutState { get }
+  var isPaymentInProgress: Bool { get }
 
   var availablePaymentMethods: [InternalPaymentMethod] { get }
   var hasAlternativeToCurrentMethod: Bool { get }

@@ -335,10 +335,18 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
     guard cardNetwork != lastSentNetwork else { return }
     networkSelectionTask = Task { [weak self, waitForNetworkSelection] in
       await waitForNetworkSelection()
-      guard let self, !Task.isCancelled else { return }
+      // Selecting the card now would reprice the payment another method runs, such as an open Apple Pay sheet.
+      guard let self, !Task.isCancelled, !blocksNetworkSelection else { return }
       lastSentNetwork = cardNetwork
       await interactor.selectNetwork(cardNetwork)
     }
+  }
+
+  private var blocksNetworkSelection: Bool {
+    if case let .paymentMethod(type)? = checkoutScope?.navigationState, type != PrimerPaymentMethodType.paymentCard.rawValue { return true }
+    // The inline Apple Pay button opens its sheet without navigating.
+    let applePay: DefaultApplePayScope? = checkoutScope?.getPaymentMethodScope(for: PrimerPaymentMethodType.applePay.rawValue)
+    return checkoutScope?.isPaymentInProgress == true || applePay?.structuredState.isLoading == true
   }
 
   func updateRetailOutlet(_ retailOutlet: String) {
@@ -365,9 +373,9 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func cancel() {
-    // An idle form does not own the decision a saved card or a picked method waits on, so it stays as it is.
+    // An idle form owns neither the decision a saved card or a picked method waits on nor a payment another method runs; leaving would hide it or end as `.dismissed`.
     if !structuredState.isLoading, checkoutScope?.isAwaitingPaymentDecision == true { return }
-    guard canLeave else { return }
+    guard canLeave, structuredState.isLoading || checkoutScope?.isPaymentInProgress != true else { return }
     networkDetectionTask?.cancel()
     networkDetectionTask = nil
     binDataTask?.cancel()
@@ -417,8 +425,8 @@ final class DefaultCardFormScope: CardFormFieldScopeInternal, ObservableObject, 
   }
 
   func performSubmit() async {
-    // Checked and set before any await, so a second tap or retry cannot start another payment.
-    guard !structuredState.isLoading else { return }
+    // Checked and set before any await, so a second tap, a retry or another method's payment cannot start another one.
+    guard !structuredState.isLoading, checkoutScope?.isPaymentInProgress != true else { return }
     structuredState.isLoading = true
     networkSelectionTask?.cancel()
     lastSentNetwork = nil

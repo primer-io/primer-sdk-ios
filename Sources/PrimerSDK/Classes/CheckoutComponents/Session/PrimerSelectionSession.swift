@@ -64,11 +64,12 @@ public final class PrimerSelectionSession: ObservableObject {
   /// `onCompletion` receives `.failure`: `unableToPresentPaymentMethod` for a method the session does not
   /// offer or for Apple Pay on a device that cannot pay, `invalidMerchantIdentifier` for Apple Pay
   /// without `applePayOptions`, and `invalidValue(key: "urlScheme")` for PayPal without a valid `urlScheme`.
-  /// Pick the method from ``state`` rather than building one by hand.
+  /// Pick the method from ``state`` rather than building one by hand. Ignored while a payment is processing.
   public func select(_ method: CheckoutPaymentMethod) {
     scope.onPaymentMethodSelected(paymentMethod: method)
   }
 
+  /// Ends the checkout, and `onCompletion` receives `.dismissed`. Ignored while a payment runs, because the payment cannot be stopped.
   public func cancel() { scope.cancel() }
 
   // MARK: - Vaulted
@@ -80,6 +81,7 @@ public final class PrimerSelectionSession: ObservableObject {
   /// The outcome arrives through `.primerCheckoutSession(_:theme:onCompletion:)`.
   ///
   /// Keep which row looks selected in your own view state. It returns at once and the payment runs on.
+  /// Ignored while a payment is processing: it neither selects the method nor pays.
   public func selectVaulted(_ method: PrimerHeadlessUniversalCheckout.VaultedPaymentMethod) {
     internalScope?.selectVaultedPaymentMethod(method)
     Task { await scope.payWithVaultedPaymentMethod() }
@@ -99,9 +101,10 @@ public final class PrimerSelectionSession: ObservableObject {
   }
 
   /// Presents the SDK's saved-payment-methods screen, where the customer can pick a different method
-  /// or delete one. Works both inline and in the managed ``PrimerCheckout`` modal.
+  /// or delete one. The screen opens in a sheet over your layout.
   ///
-  /// ``PrimerVaultedPaymentMethods`` already wires this into its default header.
+  /// ``PrimerVaultedPaymentMethods`` already wires this into its default header. Ignored while a payment
+  /// is processing, and while `onBeforePaymentCreate` waits for your decision.
   public func showAll() {
     scope.showAllVaultedPaymentMethods()
   }

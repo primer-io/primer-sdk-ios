@@ -111,7 +111,7 @@ struct InlineFlowHost: View, LogReporter {
   func handleSheetDismiss() {
     // This runs after the sheet animated away, when the merchant may already pay again from `onCompletion`.
     if showsNoDecision, scope.isAwaitingPaymentDecision || scope.isLaunchingPaymentMethod { return }
-    scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: scope.currentNavigationState != .processing)
+    scope.cancelActivePaymentMethod(returnToSelection: true, abandonsMethod: !scope.isPaymentInProgress)
   }
 
   /// A swipe drops the merchant's decision as it starts, as on the modal, so an answer during the close animation starts nothing.
@@ -157,15 +157,26 @@ struct InlineFlowHost: View, LogReporter {
 struct PaymentSwipeLock: ViewModifier {
   let scope: (any CheckoutScopeInternal)?
   let dismissalMechanism: [DismissalMechanism]
+  /// Inline keeps the swipe while Apple Pay or ACH completes, because its session still gets the outcome.
+  var locksWhileCompleting = false
   @State private var isProcessing = false
+  @State private var isCompletingPayment = false
 
   func body(content: Content) -> some View {
     content
-      .background(ModalPresentationLock(isLocked: !dismissalMechanism.contains(.gestures) || isProcessing))
+      .background(ModalPresentationLock(
+        isLocked: !dismissalMechanism.contains(.gestures) || isProcessing || (locksWhileCompleting && isCompletingPayment)
+      ))
       .task(id: scope.map(ObjectIdentifier.init)) {
         guard let scope else { return }
         for await state in scope.navigationStateStream {
           isProcessing = state == .processing
+        }
+      }
+      .task(id: scope.map(ObjectIdentifier.init)) {
+        guard locksWhileCompleting, let scope else { return }
+        for await isCompleting in scope.checkoutNavigator.checkoutCoordinator.$isCompletingPayment.values {
+          isCompletingPayment = isCompleting
         }
       }
   }

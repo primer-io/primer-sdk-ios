@@ -81,11 +81,6 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
   var currentNavigationState: CheckoutNavigationState { navigationState }
 
-  var isProcessingPayment: Bool {
-    if case .processing = navigationState { return true }
-    return false
-  }
-
   var navigationStateStream: AsyncStream<CheckoutNavigationState> {
     AsyncStream { continuation in
       let task = Task { [self] in
@@ -437,7 +432,10 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func updateNavigationState(_ newState: CheckoutNavigationState, syncToNavigator: Bool) {
     let previous = navigationState
     navigationState = newState
-    trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
+    // Closing the screen of a payment that completes on it does not leave its method.
+    if !isCompletingPayment {
+      trackInOrder { await $0.analyticsTracker?.trackNavigation(from: previous, to: newState) }
+    }
     // Leaving the screen drops the merchant's pending answer, so a late one starts nothing.
     if newState != previous { cancelPendingLaunch() }
 
@@ -446,31 +444,33 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     announceScreenChange(for: newState)
 
     // Update navigation based on state (only if not syncing from navigator to avoid loops)
-    if syncToNavigator {
-      switch newState {
-      case .loading:
-        navigator.navigateToLoading()
-      case .paymentMethodSelection:
-        navigator.navigateToPaymentSelection()
-      case .vaultedPaymentMethods:
-        navigator.navigateToVaultedPaymentMethods()
-      case let .deleteVaultedPaymentMethodConfirmation(method):
-        navigator.navigateToDeleteVaultedPaymentMethodConfirmation(method)
-      case .cvvRecapture:
-        navigator.navigateToCvvRecapture()
-      case let .paymentMethod(paymentMethodType):
-        navigator.navigateToPaymentMethod(paymentMethodType, context: presentationContext)
-      case .processing:
-        navigator.navigateToProcessing()
-      case let .success(result):
-        // The view renders success from the scope; the route tells the UIKit presenter what a swipe ended.
-        navigator.navigateToSuccess(result)
-      case let .failure(error, checkoutData):
-        navigator.navigateToError(error, checkoutData: checkoutData)
-      case .dismissed:
-        // Dismissal is handled by the view layer through onCompletion callback
-        break
-      }
+    if syncToNavigator { syncNavigator(to: newState) }
+  }
+
+  private func syncNavigator(to state: CheckoutNavigationState) {
+    switch state {
+    case .loading:
+      navigator.navigateToLoading()
+    case .paymentMethodSelection:
+      navigator.navigateToPaymentSelection()
+    case .vaultedPaymentMethods:
+      navigator.navigateToVaultedPaymentMethods()
+    case let .deleteVaultedPaymentMethodConfirmation(method):
+      navigator.navigateToDeleteVaultedPaymentMethodConfirmation(method)
+    case .cvvRecapture:
+      navigator.navigateToCvvRecapture()
+    case let .paymentMethod(paymentMethodType):
+      navigator.navigateToPaymentMethod(paymentMethodType, context: presentationContext)
+    case .processing:
+      navigator.navigateToProcessing()
+    case let .success(result):
+      // The view renders success from the scope; the route tells the UIKit presenter what a swipe ended.
+      navigator.navigateToSuccess(result)
+    case let .failure(error, checkoutData):
+      navigator.navigateToError(error, checkoutData: checkoutData)
+    case .dismissed:
+      // Dismissal is handled by the view layer through onCompletion callback
+      break
     }
   }
 
@@ -623,12 +623,18 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     }
   }
 
+  /// Stops what the running payment method left open, and leaves the checkout state as it is.
+  func checkoutDidClose() {
+    currentPaymentMethodScope?.checkoutDidClose()
+  }
+
   func onDismiss() {
     // An unanswered gate would keep the payment task waiting after the checkout is gone.
     pendingDecision?.cancel()
     // A sheet that stays after this restarts nothing; closeDroppedDecision stays, as the finished close reads it.
     startDroppedByClose = nil
     decisionDroppedByClose = nil
+    checkoutDidClose()
     updateState(.dismissed)
     updateNavigationState(.dismissed)
 
@@ -665,7 +671,18 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     return true
   }
 
+  /// True while Apple Pay after authorization or ACH after the mandate completes a payment, which a sheet swipe does not stop.
+  /// Kept on the coordinator, the only part of the checkout that the presenter reads.
+  var isCompletingPayment: Bool {
+    get { navigator.checkoutCoordinator.isCompletingPayment }
+    set { navigator.checkoutCoordinator.isCompletingPayment = newValue }
+  }
+
+  /// A payment that runs cannot be stopped, so nothing may start another one or navigate away from it.
+  var isPaymentInProgress: Bool { navigationState == .processing || isCompletingPayment }
+
   func handlePaymentMethodSelection(_ method: InternalPaymentMethod) {
+    guard !isPaymentInProgress else { return logger.debug(message: "Ignoring \(method.type) while a payment runs") }
     // The merchant is still deciding on the method picked or the payment submitted before.
     // After a success the payment would be refused, so the method's screen would only spin.
     guard launchGate == nil, pendingDecision == nil, !hasPaid else { return }
@@ -741,6 +758,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     await lastAnalyticsTask?.value
     await analyticsInteractor?.trackMethodSelected(paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
     guard let callback = onBeforePaymentCreate else {
       // No imperative handler — fall back to the declarative idempotency-key provider.
       PrimerInternal.shared.currentIdempotencyKey = idempotencyKeyProvider?()
@@ -749,6 +767,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
     let decision = try await paymentDecision(from: callback, paymentMethodType: paymentMethodType)
     try refusePaymentAfterOutcome(paymentMethodType)
+    try refusePaymentWhileAnotherRuns(paymentMethodType)
 
     switch decision.type {
     case let .abort(errorMessage):
@@ -769,6 +788,12 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     if case .dismissed = internalState { throw PrimerError.cancelled(paymentMethodType: paymentMethodType) }
     // Silent: the card and saved-card paths would show `.cancelled` as a failure over the delivered success.
     if hasPaid { throw CancellationError() }
+  }
+
+  private func refusePaymentWhileAnotherRuns(_ paymentMethodType: String) throws {
+    // ACH marks its own payment as completing before it asks.
+    let isCompletingAnother = isCompletingPayment && paymentMethodType != PrimerPaymentMethodType.stripeAch.rawValue
+    if navigationState == .processing || isCompletingAnother { throw CancellationError() }
   }
 
   private func paymentDecision(

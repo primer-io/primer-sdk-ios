@@ -17,8 +17,11 @@ import Contacts
 final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationControllerDelegate, LogReporter {
 
   private var authorizationContinuation: CheckedContinuation<PKPayment, Error>?
+  private var onAuthorize: (@MainActor () -> Void)?
   private var isCancelled = true
   private var didTimeout = false
+  private var isStopped = false
+  private var sheet: PKPaymentAuthorizationController?
   private let shippingSession: ApplePayShippingSession?
   /// The options the sheet opened with. A contact update that omits them clears the sheet's shipping
   /// list, so the legacy path has to resend them on every address change.
@@ -28,11 +31,15 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     self.shippingSession = shippingSession
   }
 
+  /// - Parameter onAuthorize: runs when the shopper authorizes, before the sheet closes and this returns.
   func authorize(
     with request: ApplePayRequest,
-    presentationManager: ApplePayPresenting
+    presentationManager: ApplePayPresenting,
+    onAuthorize: (@MainActor () -> Void)? = nil
   ) async throws -> PKPayment {
+    guard !isStopped else { throw cancelledError }
     requestShippingMethods = request.shippingMethods ?? []
+    self.onAuthorize = onAuthorize
 
     return try await withCheckedThrowingContinuation { continuation in
       self.authorizationContinuation = continuation
@@ -41,7 +48,10 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
 
       Task { @MainActor in
         do {
-          try await presentationManager.present(withRequest: request, delegate: self)
+          let sheet = try await presentationManager.present(withRequest: request, delegate: self)
+          self.sheet = sheet
+          // A stop that came while the sheet opened found nothing to close.
+          if self.isStopped { self.closeSheet() }
         } catch {
           self.authorizationContinuation?.resume(throwing: error)
           self.authorizationContinuation = nil
@@ -50,15 +60,34 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     }
   }
 
+  /// Closes the open sheet and ends the wait with a cancellation, for a checkout that left before the shopper authorized.
+  /// An authorization that still arrives fails in the sheet and creates nothing.
+  func stop() {
+    isStopped = true
+    // Once the shopper authorized, the continuation is gone and the payment completes.
+    guard let continuation = authorizationContinuation else { return }
+    authorizationContinuation = nil
+    closeSheet()
+    continuation.resume(throwing: cancelledError)
+  }
+
+  private var cancelledError: PrimerError {
+    .cancelled(paymentMethodType: PrimerPaymentMethodType.applePay.rawValue)
+  }
+
+  private func closeSheet() {
+    sheet?.dismiss(completion: nil)
+    sheet = nil
+  }
+
   // MARK: - PKPaymentAuthorizationControllerDelegate
 
   func paymentAuthorizationControllerDidFinish(_ controller: PKPaymentAuthorizationController) {
     controller.dismiss(completion: nil)
+    sheet = nil
 
     if isCancelled {
-      let error = PrimerError.cancelled(
-        paymentMethodType: PrimerPaymentMethodType.applePay.rawValue)
-      authorizationContinuation?.resume(throwing: error)
+      authorizationContinuation?.resume(throwing: cancelledError)
       authorizationContinuation = nil
     } else if didTimeout {
       let error = PrimerError.applePayTimedOut()
@@ -72,6 +101,11 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     didAuthorizePayment payment: PKPayment,
     handler completion: @escaping (PKPaymentAuthorizationResult) -> Void
   ) {
+    guard !isStopped else {
+      completion(PKPaymentAuthorizationResult(status: .failure, errors: nil))
+      controller.dismiss(completion: nil)
+      return
+    }
     isCancelled = false
     // Tokenization runs after dismissal, so an unverified shipping commit has to fail the sheet here.
     do {
@@ -86,6 +120,7 @@ final class ApplePayAuthorizationCoordinator: NSObject, PKPaymentAuthorizationCo
     }
 
     didTimeout = false
+    onAuthorize?()
     completion(PKPaymentAuthorizationResult(status: .success, errors: nil))
 
     // Capture and clear continuation before dismiss to avoid @MainActor access in @Sendable closure

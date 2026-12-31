@@ -169,17 +169,18 @@ struct InternalCheckout: View, LogReporter {
     self.integrationType = integrationType
     self.handlers = handlers
     self.onCompletion = onCompletion
-    // A scope passed in is already initialized, so tests can host a running checkout.
-    _checkoutScope = State(initialValue: checkoutScope)
-    _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
-
-    sdkInitializer = CheckoutSDKInitializer(
+    let sdkInitializer = CheckoutSDKInitializer(
       clientToken: clientToken,
       primerSettings: settings,
       primerTheme: theme,
       navigator: navigator,
       presentationContext: presentationContext
     )
+    self.sdkInitializer = sdkInitializer
+    // A scope passed in is already initialized, so tests can host a running checkout.
+    _checkoutScope = State(initialValue: checkoutScope)
+    _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
+    _activeInitializer = State(initialValue: checkoutScope == nil ? nil : sdkInitializer)
   }
 
   var body: some View {
@@ -213,7 +214,11 @@ struct InternalCheckout: View, LogReporter {
     }
     .background(backgroundColor)
     // Wraps the splash too, and stays the only lock on the sheet that hosts the checkout.
-    .modifier(PaymentSwipeLock(scope: checkoutScope, dismissalMechanism: settings.uiOptions.dismissalMechanism))
+    .modifier(PaymentSwipeLock(
+      scope: checkoutScope,
+      dismissalMechanism: settings.uiOptions.dismissalMechanism,
+      locksWhileCompleting: true
+    ))
     .environment(\.designTokens, designTokensManager.tokens)
     .applyAppearanceMode(settings.uiOptions.appearanceMode)
     .environment(\.layoutDirection, RTLSupport.layoutDirection)
@@ -248,7 +253,7 @@ struct InternalCheckout: View, LogReporter {
       // Closing while the merchant decides ends the checkout as Close does; the presenter reports its own dismissal.
       if checkoutScope?.cancelPendingLaunch() == true, bridgeController == nil { outcomeRelay.deliver(.dismissed, to: onCompletion) }
       Task { [checkoutScope] in await checkoutScope?.trackFlowExit() }
-      activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isProcessingPayment == true)
+      activeInitializer?.cleanup(keepingClientToken: checkoutScope?.isPaymentInProgress == true)
     }
   }
 

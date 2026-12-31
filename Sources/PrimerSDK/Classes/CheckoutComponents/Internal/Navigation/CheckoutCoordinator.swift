@@ -13,6 +13,8 @@ import SwiftUI
 final class CheckoutCoordinator: ObservableObject, LogReporter {
 
   @Published var navigationStack: [CheckoutRoute] = []
+  /// Apple Pay after authorization or ACH after the mandate completes a payment off the processing screen.
+  @Published var isCompletingPayment = false
   private(set) var lastPaymentMethodRoute: CheckoutRoute?
 
   var currentRoute: CheckoutRoute {

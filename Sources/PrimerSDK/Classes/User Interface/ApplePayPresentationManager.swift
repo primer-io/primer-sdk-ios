@@ -12,10 +12,12 @@ import PassKit
 protocol ApplePayPresenting {
     var isPresentable: Bool { get }
     var errorForDisplay: Error { get }
+    /// - Returns: The open sheet, for the caller to close.
+    @discardableResult
     func present(
         withRequest applePayRequest: ApplePayRequest,
         delegate: PKPaymentAuthorizationControllerDelegate
-    ) async throws
+    ) async throws -> PKPaymentAuthorizationController
 }
 
 final class ApplePayPresentationManager: ApplePayPresenting, LogReporter, Sendable {
@@ -24,10 +26,11 @@ final class ApplePayPresentationManager: ApplePayPresenting, LogReporter, Sendab
         ApplePayUtils.canMakeApplePayPayments()
     }
 
+    @discardableResult
     func present(
         withRequest applePayRequest: ApplePayRequest,
         delegate: PKPaymentAuthorizationControllerDelegate
-    ) async throws {
+    ) async throws -> PKPaymentAuthorizationController {
         let request = try createRequest(for: applePayRequest)
         let paymentController = PKPaymentAuthorizationController(paymentRequest: request)
         paymentController.delegate = delegate
@@ -49,6 +52,7 @@ final class ApplePayPresentationManager: ApplePayPresenting, LogReporter, Sendab
                 continuation.resume()
             }
         }
+        return paymentController
     }
 
     func createRequest(for applePayRequest: ApplePayRequest) throws -> PKPaymentRequest {

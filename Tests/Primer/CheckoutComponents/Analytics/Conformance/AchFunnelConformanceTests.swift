@@ -159,7 +159,106 @@ final class AchFunnelConformanceTests: XCTestCase {
         ])
     }
 
+    // The payment runs on after the shopper swipes the inline sheet away, so its outcome still counts.
+    func test_swipingTheInlineSheetAwayAfterTheMandate_keepsTheOutcome() async throws {
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        interactor.onCompletePayment = { _ in
+            started.continuation.yield()
+            for await _ in release.stream {}
+            return AchTestData.successPaymentResult
+        }
+        sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod, achMethod], isInlineFlow: true)
+        try await funnel.waitFor(.checkoutFlowStarted)
+        sut.paymentMethodSelection.onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod(id: ach, type: ach, name: "ACH"))
+        let scope = try achScope()
+        try await reachMandate(scope)
+        scope.acceptMandate()
+        for await _ in started.stream { break }
+
+        InlineFlowHost(scope: sut).handleSheetDismiss()
+        release.continuation.finish()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentProcessingStarted, ach, attempt: 1),
+            Sent(.paymentSubmitted, ach, attempt: 1),
+            Sent(.paymentSuccess, ach, attempt: 1)
+        ])
+    }
+
+    // Back leaves the screen, not the payment, which still ends in its own outcome.
+    func test_backAfterTheMandate_keepsTheOutcome() async throws {
+        let release = try await holdThePaymentAfterTheMandate()
+
+        try achScope().onBack()
+        try await waitForTheList()
+        release()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentProcessingStarted, ach, attempt: 1),
+            Sent(.paymentSubmitted, ach, attempt: 1),
+            Sent(.paymentSuccess, ach, attempt: 1)
+        ])
+    }
+
+    // The close button leaves the screen, not the payment, which still ends in its own outcome.
+    func test_closingTheScreenAfterTheMandate_keepsTheOutcome() async throws {
+        let release = try await holdThePaymentAfterTheMandate()
+
+        try achScope().cancel()
+        release()
+
+        try await funnel.waitFor(.paymentSuccess)
+        try await funnel.settle()
+        let sent = await funnel.sent
+        XCTAssertEqual(sent, [
+            Sent(.checkoutFlowStarted),
+            Sent(.paymentMethodSelection, ach, attempt: 1),
+            Sent(.paymentProcessingStarted, ach, attempt: 1),
+            Sent(.paymentSubmitted, ach, attempt: 1),
+            Sent(.paymentSuccess, ach, attempt: 1)
+        ])
+    }
+
     // MARK: - Helpers
+
+    /// Opens ACH from the list and accepts the mandate. The payment waits until the returned closure runs.
+    private func holdThePaymentAfterTheMandate() async throws -> () -> Void {
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        interactor.onCompletePayment = { _ in
+            started.continuation.yield()
+            for await _ in release.stream {}
+            return AchTestData.successPaymentResult
+        }
+        sut = try await makeSettledScope(paymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod, achMethod])
+        try await funnel.waitFor(.checkoutFlowStarted)
+        sut.paymentMethodSelection.onPaymentMethodSelected(paymentMethod: CheckoutPaymentMethod(id: ach, type: ach, name: "ACH"))
+        let scope = try achScope()
+        try await reachMandate(scope)
+        scope.acceptMandate()
+        for await _ in started.stream { break }
+        return { release.continuation.finish() }
+    }
+
+    /// Back pops the route at once, but the scope moves to the list on the next navigation event.
+    private func waitForTheList() async throws {
+        for _ in 0 ..< 200 {
+            if sut.currentNavigationState == .paymentMethodSelection { return }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        throw TestError.timeout
+    }
 
     private func declined() -> PrimerError {
         .paymentFailed(
@@ -184,7 +283,7 @@ final class AchFunnelConformanceTests: XCTestCase {
         _ = try await awaitValue(scope.state, matching: { $0.step == .mandateAcceptance })
     }
 
-    private func makeSettledScope(paymentMethods: [PrimerPaymentMethod]) async throws -> DefaultCheckoutScope {
+    private func makeSettledScope(paymentMethods: [PrimerPaymentMethod], isInlineFlow: Bool = false) async throws -> DefaultCheckoutScope {
         SDKSessionHelper.setUp(withPaymentMethods: paymentMethods)
         let container = try await ContainerTestHelpers.createTestContainer(
             apiConfiguration: PrimerAPIConfigurationModule.apiConfiguration,
@@ -198,7 +297,8 @@ final class AchFunnelConformanceTests: XCTestCase {
         let scope = DefaultCheckoutScope(
             clientToken: TestData.Tokens.valid,
             settings: PrimerSettings(uiOptions: PrimerUIOptions(isInitScreenEnabled: false)),
-            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+            isInlineFlow: isInlineFlow
         )
         for _ in 0 ..< 200 {
             if case .initializing = scope.currentState {} else { return scope }

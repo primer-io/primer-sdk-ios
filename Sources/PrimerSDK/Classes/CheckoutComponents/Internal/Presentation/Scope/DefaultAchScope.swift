@@ -76,12 +76,19 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
   }
 
   func cancel() {
-    logger.debug(message: "ACH payment cancelled")
     guard let checkoutScope else {
       logger.warn(message: "ACH checkout scope was deallocated during cancel")
       return
     }
-    checkoutScope.cancelActivePaymentMethod(returnToSelection: presentationContext.shouldShowBackButton)
+    let returnToSelection = presentationContext.shouldShowBackButton
+    // Without a list to return to, closing would end the checkout as `.dismissed` while the payment completes.
+    guard returnToSelection || !checkoutScope.isPaymentInProgress else { return }
+    logger.debug(message: "ACH payment cancelled")
+    // From the list, the close button after the mandate leaves the screen but not the payment.
+    checkoutScope.cancelActivePaymentMethod(
+      returnToSelection: returnToSelection,
+      abandonsMethod: !checkoutScope.isPaymentInProgress
+    )
   }
 
   func updateFirstName(_ value: String) {
@@ -118,7 +125,12 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
       return
     }
 
+    // The gate lets a marked ACH payment through, so another method's running payment stops it here.
+    guard checkoutScope?.isPaymentInProgress != true else { return }
+
     logger.debug(message: "ACH mandate accepted")
+    // Set on the tap, so no close lands before the payment starts.
+    checkoutScope?.isCompletingPayment = true
 
     let mandateState = internalState
     internalState = PrimerAchState(
@@ -129,6 +141,7 @@ final class DefaultAchScope: PrimerAchScope, ObservableObject, LogReporter {
     )
 
     Task { [self] in
+      defer { checkoutScope?.isCompletingPayment = false }
       do {
         try await checkoutScope?.invokeBeforePaymentCreate(
           paymentMethodType: PrimerPaymentMethodType.stripeAch.rawValue
