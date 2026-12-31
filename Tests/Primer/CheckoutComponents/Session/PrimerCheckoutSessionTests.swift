@@ -292,6 +292,71 @@ final class PrimerCheckoutSessionTests: XCTestCase {
     await task.value
   }
 
+  // MARK: - processingPaymentMethodType
+
+  // Regression: closing the browser or the sheet told the merchant nothing, so their loader stayed on.
+  func test_processingPaymentMethodType_setAfterGate_clearedOnShopperCancel() async throws {
+    let (sut, task) = try await driveToReady()
+    defer { task.cancel() }
+    let scope = try XCTUnwrap(sut.checkoutScope)
+    var completions: [PrimerCheckoutState] = []
+    sut.setCompletionHandler { completions.append($0) }
+    sut.onBeforePaymentCreate = { _, decide in decide(.continuePaymentCreation()) }
+
+    try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.paypal)
+    XCTAssertEqual(sut.processingPaymentMethodType, TestData.PaymentMethodTypes.paypal)
+
+    scope.cancelActivePaymentMethod(returnToSelection: true)
+    for _ in 0 ..< 20 { await Task.yield() }
+
+    XCTAssertNil(sut.processingPaymentMethodType)
+    XCTAssertTrue(completions.isEmpty)
+  }
+
+  func test_processingPaymentMethodType_isNilWhenOnCompletionDeliversTheOutcome() async throws {
+    let (sut, task) = try await driveToReady()
+    defer { task.cancel() }
+    let scope = try XCTUnwrap(sut.checkoutScope)
+    var valuesAtCompletion: [String?] = []
+    let failureDelivered = expectation(description: "first attempt failed")
+    sut.setCompletionHandler { [weak sut] state in
+      valuesAtCompletion.append(sut?.processingPaymentMethodType)
+      if case .failure = state { failureDelivered.fulfill() }
+    }
+
+    try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.paypal)
+    XCTAssertEqual(sut.processingPaymentMethodType, TestData.PaymentMethodTypes.paypal)
+    scope.handlePaymentError(.unknown(message: "declined"))
+    await fulfillment(of: [failureDelivered], timeout: 2)
+
+    try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.paypal)
+    XCTAssertEqual(sut.processingPaymentMethodType, TestData.PaymentMethodTypes.paypal)
+    scope.handlePaymentSuccess(PaymentResult(paymentId: TestData.PaymentIds.success, status: .success))
+    await task.value
+
+    XCTAssertEqual(valuesAtCompletion, [nil, nil])
+  }
+
+  func test_processingPaymentMethodType_clearedOnDismiss_andIgnoresTheDetachedScope() async throws {
+    let (sut, task) = try await driveToReady()
+    let scope = try XCTUnwrap(sut.checkoutScope)
+    var valuesAtCompletion: [String?] = []
+    sut.setCompletionHandler { [weak sut] _ in valuesAtCompletion.append(sut?.processingPaymentMethodType) }
+
+    try await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.paypal)
+    XCTAssertEqual(sut.processingPaymentMethodType, TestData.PaymentMethodTypes.paypal)
+    scope.onDismiss()
+    await task.value
+    sut.cancel()
+
+    // A restarted session must not show a payment from the scope `cancel()` let go of. That scope also
+    // refuses to start one after `.dismissed`.
+    _ = try? await scope.invokeBeforePaymentCreate(paymentMethodType: TestData.PaymentMethodTypes.applePay)
+
+    XCTAssertEqual(valuesAtCompletion, [nil])
+    XCTAssertNil(sut.processingPaymentMethodType)
+  }
+
   // MARK: - Ready-state sub-sessions and lifecycle
 
   /// Drives `sut` to `.ready` by observing a settled scope, leaving the observation task running so the

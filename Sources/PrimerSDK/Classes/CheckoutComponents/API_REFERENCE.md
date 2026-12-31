@@ -41,6 +41,10 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// Amount, currency, order, line items, fees and customer. Non-nil from `.ready` onwards.
   @Published public private(set) var clientSession: PrimerClientSession?
 
+  /// The method type of the payment in progress, e.g. "PAYPAL". Set once `onBeforePaymentCreate`
+  /// continues (at once without it); nil again before `onCompletion`, on a shopper cancel and on close.
+  @Published public private(set) var processingPaymentMethodType: String?
+
   public var onBeforePaymentCreate: BeforePaymentCreateHandler?
   public var onShippingAddressChange: ShippingAddressChangeHandler?
   public var onShippingOptionChange: ShippingOptionChangeHandler?
