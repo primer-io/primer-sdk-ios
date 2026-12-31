@@ -447,6 +447,28 @@ var body: some View {
 }
 ```
 
+### One Payment Method From Your Own Button (SwiftUI)
+
+`select(_:)` opens one method's flow without the SDK list; Apple Pay, PayPal and web redirects launch at once. Take the method from `selection.state.paymentMethods`, which fills after `.ready`, so observe it rather than reading it once. A method that cannot start opens nothing and reaches `onCompletion` as `.failure`: one the session does not offer or Apple Pay on a device that cannot pay (`unable-to-present-payment-method`), Apple Pay without `applePayOptions`, or PayPal without a valid `urlScheme`.
+
+```swift
+struct PayPalButton: View {
+    @ObservedObject var selection: PrimerSelectionSession
+
+    var body: some View {
+        if let payPal = selection.state.paymentMethods.first(where: { $0.type == "PAYPAL" }) {
+            Button("Pay with PayPal") { selection.select(payPal) }
+        }
+    }
+}
+
+// In the view that owns the session:
+VStack {
+    if let selection = session.selection { PayPalButton(selection: selection) }
+}
+.primerCheckoutSession(session) { state in handle(state) }
+```
+
 ## Best Practices
 
 1. **Customization Strategy**:

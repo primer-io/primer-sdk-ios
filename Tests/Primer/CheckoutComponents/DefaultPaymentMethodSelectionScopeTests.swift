@@ -96,6 +96,7 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         // Given
         sut = makeSut()
         let method = makePaymentMethod()
+        offer(method, on: mockCheckoutScope)
 
         // When
         sut.onPaymentMethodSelected(paymentMethod: method)
@@ -109,6 +110,7 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         // Given
         sut = makeSut()
         let method = makePaymentMethod(type: TestData.PaymentMethodTypes.paypal)
+        offer(method, on: mockCheckoutScope)
 
         // When
         sut.onPaymentMethodSelected(paymentMethod: method)
@@ -126,6 +128,7 @@ final class DefaultPaymentMethodSelectionScopeTests: XCTestCase {
         sut = makeSut()
         let card = makePaymentMethod(id: "pm_card", type: TestData.PaymentMethodTypes.card, name: "Card")
         let paypal = makePaymentMethod(id: "pm_paypal", type: TestData.PaymentMethodTypes.paypal, name: "PayPal")
+        offer(card, paypal, on: mockCheckoutScope)
 
         // When
         sut.onPaymentMethodSelected(paymentMethod: card)
@@ -722,6 +725,7 @@ final class DefaultPaymentMethodSelectionScopeAdditionalTests: XCTestCase {
         // Given
         sut = makeSut()
         let method = makePaymentMethod(id: "pm_test", type: "KLARNA", name: "Klarna")
+        offer(method, on: mockCheckoutScope)
 
         // When
         sut.onPaymentMethodSelected(paymentMethod: method)
@@ -1041,6 +1045,7 @@ final class DefaultPaymentMethodSelectionScopeVaultTests: XCTestCase {
             type: TestData.PaymentMethodTypes.applePay,
             name: TestData.PaymentMethodNames.applePayName
         )
+        offer(method, on: mockCheckoutScope)
 
         // When
         sut.onPaymentMethodSelected(paymentMethod: method)
