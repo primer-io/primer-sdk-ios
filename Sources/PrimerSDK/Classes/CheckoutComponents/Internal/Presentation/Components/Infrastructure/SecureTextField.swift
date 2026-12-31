@@ -12,6 +12,8 @@ import UIKit
 /// (card numbers, CVVs) from being exposed via debugger, logging, or view hierarchy dumps.
 /// Use `internalText` to access the actual value.
 final class SecureTextField: UITextField {
+  var keepsLeftToRight = false
+
   var internalText: String? {
     get { super.text }
     set { super.text = newValue }
@@ -25,5 +27,9 @@ final class SecureTextField: UITextField {
   override var accessibilityValue: String? {
     get { nil }
     set { }
+  }
+
+  override func setBaseWritingDirection(_ writingDirection: NSWritingDirection, for range: UITextRange) {
+    super.setBaseWritingDirection(keepsLeftToRight ? .leftToRight : writingDirection, for: range)
   }
 }

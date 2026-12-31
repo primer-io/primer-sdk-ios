@@ -116,6 +116,31 @@ final class ProgrammaticFieldValueTests: XCTestCase {
         }
     }
 
+    func test_cardNumber_inRightToLeftLayoutWithRightToLeftKeyboard_readsLeftToRightOnTheRightSide() async throws {
+        let container = try await makeContainer()
+
+        try await DIContainer.withContainer(container) {
+            let scope = await makeCardFormScope()
+            let host = FieldHost(
+                CardNumberInputField(label: "Card number", placeholder: "4242 4242 4242 4242", scope: scope)
+                    .environment(\.diContainer, container)
+                    .environment(\.layoutDirection, .rightToLeft)
+            )
+            defer { host.dismantle() }
+            await host.settle()
+
+            let field = try XCTUnwrap(host.secureTextField)
+            let start = field.beginningOfDocument
+            field.setBaseWritingDirection(.rightToLeft, for: try XCTUnwrap(field.textRange(from: start, to: start)))
+            scope.updateCardNumber("4035501000000008")
+            await host.settle()
+
+            let end = field.caretRect(for: field.endOfDocument).minX
+            XCTAssertLessThan(field.caretRect(for: field.beginningOfDocument).minX, end)
+            XCTAssertEqual(end, field.bounds.width, accuracy: 3)
+        }
+    }
+
     func test_cvvWrite_showsInTheField_whileMerchantReadStaysEmpty() async throws {
         let container = try await makeContainer()
 
