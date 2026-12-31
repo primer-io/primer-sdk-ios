@@ -353,10 +353,16 @@ class MockAppState: AppStateProtocol {
     }()
 
     var clientToken: String?
-    var apiConfiguration: PrimerAPIConfiguration?
+    var apiConfiguration: PrimerAPIConfiguration? {
+        get { lock.withLock { storedAPIConfiguration } }
+        set { lock.withLock { storedAPIConfiguration = newValue } }
+    }
+
     var paymentMethods: [PrimerPaymentMethodTokenData] = []
     var selectedPaymentMethodId: String?
     var selectedPaymentMethod: PrimerPaymentMethodTokenData?
+    private var storedAPIConfiguration: PrimerAPIConfiguration?
+    private let lock = NSLock()
 
     static func resetAPIConfiguration() {
         AppState.current.apiConfiguration = nil

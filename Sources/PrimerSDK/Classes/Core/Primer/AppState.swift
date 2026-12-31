@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+import Foundation
 import PrimerFoundation
 
 protocol AppStateProtocol: AnyObject {
@@ -35,11 +36,19 @@ final class AppState: AppStateProtocol {
     }
 
     var clientToken: String?
-    var apiConfiguration: PrimerAPIConfiguration?
+    // Read on any thread, log call sites included, while session setup or teardown writes it.
+    var apiConfiguration: PrimerAPIConfiguration? {
+        get { lock.withLock { storedAPIConfiguration } }
+        set { lock.withLock { storedAPIConfiguration = newValue } }
+    }
+
     var paymentMethods: [PrimerPaymentMethodTokenData] = []
     var selectedPaymentMethodId: String?
     var selectedPaymentMethod: PrimerPaymentMethodTokenData? {
         guard let selectedPaymentMethodToken = selectedPaymentMethodId else { return nil }
         return paymentMethods.first(where: { $0.id == selectedPaymentMethodToken })
     }
+
+    private var storedAPIConfiguration: PrimerAPIConfiguration?
+    private let lock = NSLock()
 }
