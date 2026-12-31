@@ -221,6 +221,65 @@ final class ProgrammaticFieldValueTests: XCTestCase {
         }
     }
 
+    // MARK: - Session setters on an SDK field
+
+    /// The SDK field shows its own errors, so a merchant write through the session adds none to the state.
+    func test_invalidSessionWriteAfterTheFieldShows_publishesNoError() async throws {
+        let container = try await makeContainer()
+
+        await DIContainer.withContainer(container) {
+            let scope = await makeCardFormScope()
+            let session = PrimerCardFormSession(scope: scope)
+            let host = FieldHost(makeCardholderNameField(scope: scope, container: container))
+            defer { host.dismantle() }
+            await host.settle()
+
+            session.updateCardholderName("J")
+            await host.settle()
+
+            XCTAssertEqual(host.text, "J")
+            XCTAssertFalse(scope.fieldValidationStates.cardholderName)
+            XCTAssertFalse(scope.structuredState.hasError(for: .cardholderName))
+        }
+    }
+
+    /// A prefill usually lands before the field appears, and must end the same as one that lands after.
+    func test_invalidSessionWriteBeforeTheFieldShows_publishesNoErrorOnceItShows() async throws {
+        let container = try await makeContainer()
+
+        await DIContainer.withContainer(container) {
+            let scope = await makeCardFormScope()
+            let session = PrimerCardFormSession(scope: scope)
+            session.updateCardholderName("J")
+
+            let host = FieldHost(makeCardholderNameField(scope: scope, container: container))
+            defer { host.dismantle() }
+            await host.settle()
+
+            XCTAssertEqual(host.text, "J")
+            XCTAssertFalse(scope.fieldValidationStates.cardholderName)
+            XCTAssertFalse(scope.structuredState.hasError(for: .cardholderName))
+        }
+    }
+
+    func test_invalidSessionWriteAfterTheFieldLeaves_publishesNoError() async throws {
+        let container = try await makeContainer()
+
+        await DIContainer.withContainer(container) {
+            let scope = await makeCardFormScope()
+            let session = PrimerCardFormSession(scope: scope)
+            let host = FieldHost(makeCardholderNameField(scope: scope, container: container))
+            await host.settle()
+            host.dismantle()
+            await host.settle()
+
+            session.updateCardholderName("J")
+
+            XCTAssertFalse(scope.fieldValidationStates.cardholderName)
+            XCTAssertFalse(scope.structuredState.hasError(for: .cardholderName))
+        }
+    }
+
     // MARK: - Helpers
 
     private func makeContainer() async throws -> Container {

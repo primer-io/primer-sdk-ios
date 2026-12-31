@@ -48,9 +48,23 @@ protocol CardFormFieldScopeInternal: PrimerCardFormScope {
   func autoSelectDetectedNetwork(_ network: String)
 
   func formattedPayAmount(surchargeAmount: Int?) -> String?
+
+  /// Validates a card field a merchant setter just wrote; only merchant code calls the session setters.
+  func validateSetterInput(_ field: PrimerInputElementType)
+
+  /// An SDK input view now shows `field`, so it reports that field's errors from here on.
+  func markFieldRendered(_ field: PrimerInputElementType)
 }
 
 @available(iOS 15.0, *)
 extension CardFormFieldScopeInternal {
   func formattedPayAmount(surchargeAmount: Int?) -> String? { nil }
+
+  func validateSetterInput(_: PrimerInputElementType) {
+    // Previews and test doubles keep no validation state.
+  }
+
+  func markFieldRendered(_: PrimerInputElementType) {
+    // Previews and test doubles keep no validation state.
+  }
 }
