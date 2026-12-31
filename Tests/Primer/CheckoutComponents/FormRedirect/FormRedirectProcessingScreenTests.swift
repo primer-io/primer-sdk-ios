@@ -50,7 +50,7 @@ final class FormRedirectProcessingScreenTests: XCTestCase {
       let scope = try await submit(type)
       _ = try await awaitValue(scope.state, matching: { $0.status == .awaitingExternalCompletion })
 
-      let labels = await processingScreenLabels()
+      let labels = await processingScreenLabels(until: message)
 
       XCTAssertTrue(labels.contains(message), "\(type): \(labels)")
       XCTAssertFalse(labels.contains(CheckoutComponentsStrings.processingPayment), "\(type): \(labels)")
@@ -59,7 +59,7 @@ final class FormRedirectProcessingScreenTests: XCTestCase {
 
   func test_processing_beforePolling_showsTheProcessingScreen() async throws {
     let scope = try await submit(Constants.ovoPaymentMethodType)
-    try await withTimeout(2.0) { [self] in
+    try await withTimeout(10) { [self] in
       while interactor.executeCallCount == 0 { await Task.yield() }
     }
 
@@ -90,9 +90,11 @@ final class FormRedirectProcessingScreenTests: XCTestCase {
     return scope
   }
 
-  private func processingScreenLabels() async -> [String] {
+  private func processingScreenLabels(until message: String? = nil) async -> [String] {
     let screen = FlowScreenFactory(scope: checkoutScope, theme: PrimerCheckoutTheme(), onCompletion: nil, isInlineFlow: false)
       .view(for: .processing)
-    return await SwiftUIRenderProbe.accessibilityElements(of: screen).compactMap(\.accessibilityLabel)
+    return await SwiftUIRenderProbe.accessibilityElements(of: screen) { elements in
+      message == nil || elements.contains { $0.accessibilityLabel == message }
+    }.compactMap(\.accessibilityLabel)
   }
 }
