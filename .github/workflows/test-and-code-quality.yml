@@ -59,6 +59,7 @@ jobs:
           - { name: 'klarna', file: Package.Klarna.swift }
           - { name: '3DS', file: Package.3DS.swift }
           - { name: 'stripe', file: Package.Stripe.swift }
+          - { name: 'ipay88', file: Package.IPay88.swift }
     steps:
       - name: Cancel previous jobs
         uses: styfle/cancel-workflow-action@d07a454dad7609a92316b57b23c9ccfd4f59af66 # v0.13.1
@@ -102,4 +103,4 @@ jobs:
           sonar-token: ${{ secrets.SONAR_TOKEN }}
           sonar-host: https://sonarcloud.io./
           branch: ${{ github.head_ref }}
-          coverage-file-names: sonar-coverage-sdk.xml,sonar-coverage-3DS.xml,sonar-coverage-nol-pay.xml,sonar-coverage-klarna.xml,sonar-coverage-stripe.xml
+          coverage-file-names: sonar-coverage-sdk.xml,sonar-coverage-3DS.xml,sonar-coverage-nol-pay.xml,sonar-coverage-klarna.xml,sonar-coverage-stripe.xml,sonar-coverage-ipay88.xml

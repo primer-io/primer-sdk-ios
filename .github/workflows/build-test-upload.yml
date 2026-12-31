@@ -49,6 +49,7 @@ jobs:
       should-run-klarna: ${{ steps.changes.outputs.klarna }}
       should-run-threeds: ${{ steps.changes.outputs.threeds }}
       should-run-stripe: ${{ steps.changes.outputs.stripe }}
+      should-run-ipay88: ${{ steps.changes.outputs.ipay88 }}
       should-run-any: ${{ steps.changes.outputs.any }}
       should-run-swift: ${{ steps.changes.outputs.swift }}
     steps:
@@ -79,15 +80,23 @@ jobs:
               - 'Sources/PrimerSDK/Classes/**/ACH/Stripe/**'
               - 'Tests/Stripe/**'
               - 'Package.Stripe.swift'
+            ipay88:
+              - 'Sources/PrimerSDK/Classes/**/IPay88/**'
+              - 'Sources/PrimerSDK/Classes/**/*IPay88*'
+              - 'Tests/IPay88/**'
+              - 'Package.IPay88.swift'
             any:
               - 'Sources/PrimerSDK/Classes/**/NolPay/**'
               - 'Sources/PrimerSDK/Classes/**/Klarna/**'
               - 'Sources/PrimerSDK/Classes/**/3DS/**'
               - 'Sources/PrimerSDK/Classes/**/Stripe/**'
+              - 'Sources/PrimerSDK/Classes/**/IPay88/**'
+              - 'Sources/PrimerSDK/Classes/**/*IPay88*'
               - 'Tests/NolPay/**'
               - 'Tests/Klarna/**'
               - 'Tests/3DS/**'
               - 'Tests/Stripe/**'
+              - 'Tests/IPay88/**'
               - 'Package.*.swift'
 
   optional-sdk-tests:
@@ -111,6 +120,9 @@ jobs:
           - name: 'stripe'
             file: 'Package.Stripe.swift'
             skip: ${{ needs.check-optional-tests.outputs.should-run-stripe != 'true' }}
+          - name: 'ipay88'
+            file: 'Package.IPay88.swift'
+            skip: ${{ needs.check-optional-tests.outputs.should-run-ipay88 != 'true' }}
     steps:
       - name: Git - Checkout
         if: ${{ !matrix.skip }}
@@ -194,6 +206,7 @@ jobs:
           SHOULD_RUN_NOLPAY: ${{ needs.check-optional-tests.outputs.should-run-nolpay }}
           SHOULD_RUN_KLARNA: ${{ needs.check-optional-tests.outputs.should-run-klarna }}
           SHOULD_RUN_STRIPE: ${{ needs.check-optional-tests.outputs.should-run-stripe }}
+          SHOULD_RUN_IPAY88: ${{ needs.check-optional-tests.outputs.should-run-ipay88 }}
         run: |
           # Always include the main SDK coverage
           COVERAGE_FILES="sonar-coverage-sdk.xml"
@@ -210,6 +223,9 @@ jobs:
           fi
           if [[ "$SHOULD_RUN_STRIPE" == "true" ]]; then
             COVERAGE_FILES="${COVERAGE_FILES},sonar-coverage-stripe.xml"
+          fi
+          if [[ "$SHOULD_RUN_IPAY88" == "true" ]]; then
+            COVERAGE_FILES="${COVERAGE_FILES},sonar-coverage-ipay88.xml"
           fi
 
           echo "Coverage files to process: ${COVERAGE_FILES}"

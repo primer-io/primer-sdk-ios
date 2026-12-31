@@ -26,7 +26,7 @@ jobs:
           - { variant: klarna, repo: primer-klarna-sdk-ios, product: PrimerKlarnaSDK, tests: Klarna }
           - { variant: nolpay, repo: primer-nol-pay-sdk-ios, product: PrimerNolPaySDK, tests: NolPay }
           - { variant: stripe, repo: primer-stripe-sdk-ios, product: PrimerStripeSDK, tests: Stripe }
-          - { variant: ipay88, repo: primer-ipay88-sdk-ios, product: PrimerIPay88MYSDK, tests: '' }
+          - { variant: ipay88, repo: primer-ipay88-sdk-ios, product: PrimerIPay88MYSDK, tests: IPay88 }
     steps:
       - name: Resolve release tag
         id: resolve
