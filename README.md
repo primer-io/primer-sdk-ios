@@ -143,8 +143,8 @@ class MyViewController: UIViewController {
 extension MyViewController: PrimerCheckoutPresenterDelegate {
 
     func primerCheckoutPresenterDidCompleteWithSuccess(_ result: PaymentResult) {
-        // Payment completed successfully
-        print("Payment ID: \(result.paymentId)")
+        // The checkout finished with a payment. It can be pending or failed, so check the status.
+        print("Payment \(result.paymentId): \(result.status)")
     }
 
     func primerCheckoutPresenterDidFailWithError(_ error: PrimerError, checkoutData: PrimerCheckoutData?) {

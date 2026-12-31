@@ -51,12 +51,12 @@ public struct CardFormConfiguration: Equatable {
 /// allowing you to display targeted error messages and programmatically
 /// handle validation failures.
 ///
-/// Example usage:
+/// Example usage, where `session` is a ``PrimerCardFormSession``:
 /// ```swift
-/// for error in formState.fieldErrors {
-///     print("Field \(error.fieldType.displayName): \(error.message)")
+/// for error in session.state.fieldErrors {
+///     print("Field \(error.fieldType.stringValue): \(error.message)")
 ///     if let code = error.errorCode {
-///         handleErrorCode(code)
+///         print("Error code: \(code)")
 ///     }
 /// }
 /// ```
@@ -168,25 +168,28 @@ public struct PrimerCountry: Equatable, Identifiable {
 /// - Co-badged card network information
 /// - Surcharge amounts
 ///
-/// Observe this state through `PrimerCardFormScope.state` to react to form changes:
+/// Observe this state through ``PrimerCardFormSession/state`` to react to form changes:
 /// ```swift
-/// for await state in cardFormScope.state {
-///     // Check overall form validity
-///     submitButton.isEnabled = state.isValid
+/// struct CardFormStatus: View {
+///     @ObservedObject var session: PrimerCardFormSession
 ///
-///     // Display field-specific errors
-///     for error in state.fieldErrors {
-///         showError(error.message, for: error.fieldType)
-///     }
+///     var body: some View {
+///         // Field-specific errors
+///         ForEach(session.state.fieldErrors) { Text($0.message) }
 ///
-///     // Handle co-badged cards
-///     if state.availableNetworks.count > 1 {
-///         showNetworkSelector(state.availableNetworks)
-///     }
+///         // Co-badged cards
+///         if session.state.availableNetworks.count > 1 {
+///             Text(session.state.availableNetworks.map(\.displayName).joined(separator: " / "))
+///         }
 ///
-///     // Show surcharge if applicable
-///     if let surcharge = state.surchargeAmount {
-///         showSurchargeLabel(surcharge)
+///         // Surcharge, if applicable
+///         if let surcharge = session.state.surchargeAmount {
+///             Text(surcharge)
+///         }
+///
+///         // Overall form validity
+///         Button("Pay") { session.submit() }
+///             .disabled(!session.state.isValid || session.state.isLoading)
 ///     }
 /// }
 /// ```

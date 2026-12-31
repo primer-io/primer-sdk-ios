@@ -70,9 +70,8 @@ public enum CardFormDefaults {
 
   /// Co-badged card network selector. Renders nothing unless more than one network is available.
   ///
-  /// Intended for layouts that recompose the individual card fields (which suppress the built-in
-  /// selector). Do not use alongside the full `cardDetails(_:)` section, which already renders the
-  /// selector when multiple networks are detected, or two selectors will appear.
+  /// For layouts without ``cardNumber(_:)`` or ``cardDetails(_:)``. Each of them already shows the selector,
+  /// so two selectors would appear.
   public static func cardNetwork(_ session: PrimerCardFormSession) -> CardNetworkFieldContent {
     CardNetworkFieldContent(session: session)
   }

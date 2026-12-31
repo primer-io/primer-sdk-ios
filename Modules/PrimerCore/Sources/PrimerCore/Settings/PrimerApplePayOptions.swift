@@ -13,8 +13,8 @@ public final class PrimerApplePayOptions: Codable {
     @_spi(PrimerInternal) public let merchantName: String?
     @available(*, deprecated, message: "Use BillingOptions to configure required billing fields.")
     @_spi(PrimerInternal) public let isCaptureBillingAddressEnabled: Bool
-    /// If in some cases you dont want to present ApplePay option if the device is not supporting it set this to `false`.
-    /// Default value is `true`.
+    /// Set it to `false` to leave Apple Pay out of the payment methods when the device does not support it.
+    /// Default value is `true`. Only Headless reads this flag. Checkout Components ignores it.
     @_spi(PrimerInternal) public let showApplePayForUnsupportedDevice: Bool
     /// Due to merchant report about ApplePay flow which was not presenting because
     /// canMakePayments(usingNetworks:) was returning false if there were no cards in the Wallet,

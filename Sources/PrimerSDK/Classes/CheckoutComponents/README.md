@@ -145,7 +145,7 @@ PrimerCardForm(submitButton: { session in
 
 ### Recomposing a Section with Building Blocks
 
-The `CardFormDefaults` namespace provides 13 per-field building blocks (`cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`). Each self-hides unless its field is present in `CardFormConfiguration`:
+The `CardFormDefaults` namespace provides 13 per-field building blocks (`cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`). `cardNetwork` shows only when more than one network is available. Use it only without `cardNumber` and `cardDetails`, because each of them already shows the selector. Every other block self-hides unless its field is present in `CardFormConfiguration`:
 
 ```swift
 PrimerCardForm(cardDetails: { session in
@@ -217,9 +217,6 @@ PrimerCardForm(cardDetails: { session in
         if let surcharge = session.state.surchargeAmount {
             Text("Surcharge: \(surcharge)")
         }
-        if session.state.availableNetworks.count > 1 {
-            CardFormDefaults.cardNetwork(session)
-        }
     }
 })
 ```
@@ -238,11 +235,11 @@ CheckoutComponents automatically detects and handles co-badged cards with networ
 
 Once the user selects a network, that choice is pinned and won't be overwritten by auto-detection as long as it remains in `availableNetworks` (implemented via `userSelectedNetwork` in `DefaultCardFormScope`).
 
-The default `cardDetails` slot already renders the network selector when `availableNetworks.count > 1`. To override just the selector, replace the `cardDetails` slot using `CardFormDefaults.cardNetwork`:
+The default `cardDetails` slot and `CardFormDefaults.cardNumber` already render the network selector when `availableNetworks.count > 1`. To show your own selector, replace the card number field too, or both selectors show:
 
 ```swift
 PrimerCardForm(cardDetails: { session in
-    CardFormDefaults.cardNumber(session)
+    MyCardNumberField(onChange: session.updateCardNumber)
     HStack {
         CardFormDefaults.expiryDate(session)
         CardFormDefaults.cvv(session)
@@ -268,7 +265,6 @@ PrimerCardForm(billingAddress: { session in
     if session.state.configuration.requiresBillingAddress {
         CardFormDefaults.firstName(session)
         CardFormDefaults.lastName(session)
-        CardFormDefaults.email(session)
         CardFormDefaults.addressLine1(session)
         CardFormDefaults.city(session)
         CardFormDefaults.postalCode(session)
@@ -311,7 +307,7 @@ CheckoutComponents uses `PrimerCheckoutPresenterDelegate` for UIKit integrations
 extension ViewController: PrimerCheckoutPresenterDelegate {
     // Required
     func primerCheckoutPresenterDidCompleteWithSuccess(_ result: PaymentResult) {
-        print("Payment successful: \(result.paymentId)")
+        print("Payment \(result.paymentId): \(result.status)") // Can be pending or failed.
     }
 
     func primerCheckoutPresenterDidFailWithError(_ error: PrimerError, checkoutData: PrimerCheckoutData?) {
@@ -475,7 +471,7 @@ var body: some View {
 For teams migrating from other Primer checkout solutions:
 
 1. **From Drop-In Checkout**: CheckoutComponents offers the same ease of integration with added customization options
-2. **From Headless Checkout**: Use the scope-based API for similar programmatic control with better type safety
+2. **From Headless Checkout**: Use the observable sessions, such as `PrimerCardFormSession` and `PrimerSelectionSession`, for similar programmatic control with better type safety
 3. **From Raw API**: CheckoutComponents handles tokenization, 3DS, and validation automatically
 
 ## API Reference

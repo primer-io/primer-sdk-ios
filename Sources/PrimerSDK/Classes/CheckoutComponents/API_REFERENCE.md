@@ -158,7 +158,7 @@ public struct PrimerVaultedPaymentMethods: View {
 
 Pre-built slot bodies and per-field building blocks for recomposition.
 
-- **`CardFormDefaults`**: `cardDetails`, `billingAddress`, `submitButton` + 13 field building blocks: `cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`. Each field building block self-hides unless its field is in `CardFormConfiguration.cardFields`/`billingFields`.
+- **`CardFormDefaults`**: `cardDetails`, `billingAddress`, `submitButton` + 13 field building blocks: `cardNumber`, `expiryDate`, `cvv`, `cardholderName`, `cardNetwork`, `countryCode`, `firstName`, `lastName`, `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`. `cardNetwork` shows only when more than one network is available. Use it only without `cardNumber` and `cardDetails`, because each of them already shows the selector. Every other field building block self-hides unless its field is in `CardFormConfiguration.cardFields`/`billingFields`.
 - **`PaymentMethodsDefaults`**: `header`, `method`, `emptyState`.
 - **`VaultedPaymentMethodsDefaults`**: `header` (section title + "Show all"), `item`, `submitButton`.
 
@@ -281,8 +281,12 @@ recapture raises the SDK's CVV screen first, and that screen finishes the paymen
 ### PrimerCheckoutState
 
 ```
-initializing -> ready -> success | failure -> dismissed
+initializing -> ready -> success | dismissed
 ```
+
+`.failure` can come before or after `.ready`, once per failed attempt. `onCompletion` delivers only `.failure`,
+`.success` and `.dismissed`, and `.success` or `.dismissed` at most once per checkout. For the lifecycle, read
+`PrimerCheckoutSession.phase`.
 
 `.ready` carries a snapshot taken when the checkout initializes, and again after `refresh()`. A
 client-session update triggered mid-checkout (surcharge, billing address) does not re-emit it.
@@ -450,7 +454,7 @@ CheckoutComponents directly.
 
 ### PaymentResult
 
-Delivered by `PrimerCheckoutState.success` and by the presenter delegate.
+Delivered by `PrimerCheckoutState.success` and by the presenter delegate. Check `status`, because the payment can be pending or failed.
 
 ```swift
 public struct PaymentResult: Sendable, Equatable {
@@ -515,7 +519,7 @@ public struct PrimerShippingOption: Equatable, Sendable {
 Rules:
 
 - Both handlers must return within 20 seconds. A slower response fails the attempt and nothing is charged.
-- `onShippingAddressChange` returning an empty list shows Apple Pay's "cannot deliver to this address" error in the sheet.
+- With both handlers, an empty list from `onShippingAddressChange` shows Apple Pay's "cannot deliver to this address" error in the sheet.
 - `onShippingOptionChange` must `PATCH` `order.shipping.methodId` and `order.shipping.amount` on the client session from your backend. The SDK re-reads the session, checks the values match, and only then allows authorization.
 - A SHIPPING checkout module without `callbackMode` always wins. The handlers are ignored in that case.
 - The handlers turn shipping on in the sheet. No `PrimerApplePayOptions.ShippingOptions` are needed: the SDK asks for a postal address itself.
