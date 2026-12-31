@@ -82,6 +82,27 @@ final class KlarnaRepositoryImplDelegateTests: XCTestCase {
         _ = try await configuration.value
     }
 
+    func test_configureForCategory_nextCategoryWhileTheFirstLoads_doesNotTimeOut() async throws {
+        // Given
+        let first = Task {
+            try await sut.configureForCategory(clientToken: KlarnaTestsMocks.clientToken, categoryId: "pay_now")
+        }
+        await waitUntil { self.provider.calls.filter { $0 == .initializePaymentView }.count == 1 }
+        let next = Task {
+            try await sut.configureForCategory(clientToken: KlarnaTestsMocks.clientToken, categoryId: "pay_later")
+        }
+        await waitUntil { self.provider.calls.filter { $0 == .initializePaymentView }.count == 2 }
+        _ = await first.result
+        // why: the first load's cancelled timeout wakes after it returns, so give it time to run
+        try await Task.sleep(nanoseconds: shopperDelay)
+
+        // When
+        sut.primerKlarnaWrapperLoaded()
+
+        // Then
+        do { _ = try await next.value } catch { XCTFail("The next category failed: \(error)") }
+    }
+
     private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async {
         for _ in 0 ..< 200 {
             if condition() { return }
