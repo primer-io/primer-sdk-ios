@@ -1,7 +1,7 @@
 //
 //  PaymentFailureTests.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) @testable import PrimerCore
@@ -134,6 +134,32 @@ final class PaymentFailureTests: XCTestCase {
         XCTAssertEqual(checkoutData?.payment?.status, "FAILED")
     }
 
+    // Closing the 3DS screen after the card submit is a cancel with the created payment, which fails the checkout.
+    func test_cancelAfterTheCardSubmit_logsThePaymentAndACheckoutFailure() async throws {
+        var logged: [String: Any]?
+        var loggedPaymentId: String?
+        let sut = try await makeSettledCheckoutScope { status, _, _, fields, paymentId in
+            guard status == .warn else { return }
+            logged = fields
+            loggedPaymentId = paymentId
+        }
+        let cardScope = MockPaymentMethodScope()
+        sut.paymentMethodScopeCache[PrimerPaymentMethodType.paymentCard.rawValue] = cardScope
+        sut.startProcessing(payingWith: cardScope)
+        let cancel = try XCTUnwrap(failure(
+            reportedBy: makeHandler(),
+            error: PrimerError.cancelled(paymentMethodType: "PAYMENT_CARD"),
+            checkoutData: makeCheckoutData()
+        ))
+
+        sut.handlePaymentError(cancel.error, checkoutData: cancel.checkoutData)
+
+        XCTAssertEqual(logged?["error_code"] as? String, "PAYMENT_CANCELLED")
+        XCTAssertEqual(loggedPaymentId, TestData.PaymentIds.pending)
+        XCTAssertEqual(logged?["payment_status"] as? String, "PENDING")
+        XCTAssertEqual(logged?["checkout_outcome"] as? String, "CHECKOUT_FAILURE")
+    }
+
     func test_handlePaymentError_beforePaymentExists_hasNoCheckoutData() {
         let sut = makeCheckoutScope()
 
@@ -203,8 +229,12 @@ final class PaymentFailureTests: XCTestCase {
         }
     }
 
-    private func failure(reportedBy handler: PaymentCompletionHandler, checkoutData: PrimerCheckoutData?) -> PaymentFailure? {
-        handler.primerHeadlessUniversalCheckoutDidFail(withError: PrimerError.unknown(message: "boom"), checkoutData: checkoutData)
+    private func failure(
+        reportedBy handler: PaymentCompletionHandler,
+        error: PrimerError = .unknown(message: "boom"),
+        checkoutData: PrimerCheckoutData?
+    ) -> PaymentFailure? {
+        handler.primerHeadlessUniversalCheckoutDidFail(withError: error, checkoutData: checkoutData)
         guard case let .failure(error) = result else { return nil }
         return error as? PaymentFailure
     }
@@ -215,6 +245,20 @@ final class PaymentFailureTests: XCTestCase {
             settings: PrimerSettings(),
             navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
         )
+    }
+
+    /// The scope builds the tracker that sends its logs once its setup found a container.
+    private func makeSettledCheckoutScope(sendLog: @escaping CheckoutAnalyticsTracker.SendLog) async throws -> DefaultCheckoutScope {
+        await DIContainer.setContainer(try await ContainerTestHelpers.createTestContainer())
+        let scope = DefaultCheckoutScope(
+            clientToken: TestData.Tokens.valid,
+            settings: PrimerSettings(),
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+            reportInitFailure: { _ in },
+            sendLog: sendLog
+        )
+        _ = try await awaitValue(scope.state, matching: { $0 != .initializing })
+        return scope
     }
 
     private func makeCheckoutData() -> PrimerCheckoutData {

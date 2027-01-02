@@ -1,7 +1,7 @@
 //
 //  CheckoutSDKInitializer.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import Foundation
@@ -34,6 +34,8 @@ final class CheckoutSDKInitializer {
   /// The checkout set up last. Its running payment reads the client token that every checkout in the app shares.
   weak static var latestScope: DefaultCheckoutScope?
   private weak var checkoutScope: DefaultCheckoutScope?
+  /// Sends the checkout-init-failed log of this setup and of the scope it builds; set before `initialize()`.
+  var reportInitFailure: (PrimerError) -> Void = { CheckoutAnalyticsTracker.logInitFailed($0) }
 
   /// True once another checkout or flow replaced this one's container or legacy session id, so its payments would run on theirs.
   var mustSetUpAgain: Bool {
@@ -172,6 +174,7 @@ final class CheckoutSDKInitializer {
     checkoutSessionId = UUID().uuidString
     navigator.checkoutCoordinator.checkoutSessionId = checkoutSessionId
     PrimerInternal.shared.checkoutSessionId = checkoutSessionId
+    RemoteLogContext.shared.checkoutSessionId = checkoutSessionId
   }
 
   private func initializeAPIConfiguration() async throws {
@@ -192,6 +195,7 @@ final class CheckoutSDKInitializer {
       navigator: navigator,
       presentationContext: presentationContext,
       isInlineFlow: isInlineFlow,
+      reportInitFailure: reportInitFailure,
       isReplaced: { [self] in isContainerReplaced }
     )
   }

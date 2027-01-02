@@ -1,7 +1,7 @@
 //
 //  PrimerCheckoutSessionStartTests.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) @testable import PrimerCore
@@ -61,6 +61,120 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
 
     // Then
     assertDiscarded(sut)
+  }
+
+  func test_initializeFailure_reportsTheDeliveredErrorOnce() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    var reported: [PrimerError] = []
+    sut.reportInitFailure = { reported.append($0) }
+    let start = try await startHeld(sut, by: gate)
+
+    // When
+    gate.finishSetup(throwing: TestError.networkFailure)
+    await start.value
+
+    // Then
+    guard case let .failure(error, _) = completions.last else { return XCTFail("Expected a failure, got \(completions)") }
+    XCTAssertEqual(reported.map(\.diagnosticsId), [error.diagnosticsId])
+  }
+
+  func test_cancel_whileInitializing_reportsNoInitFailure() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    var reported: [PrimerError] = []
+    sut.reportInitFailure = { reported.append($0) }
+    let start = try await startHeld(sut, by: gate)
+
+    // When
+    sut.cancel()
+    gate.finishSetup(throwing: TestError.networkFailure)
+    await start.value
+
+    // Then
+    XCTAssertTrue(reported.isEmpty)
+  }
+
+  // No configuration, so the scope fails to load payment methods; it reports through the session.
+  func test_scopeFailingToLoadOnTheFirstStart_reportsTheInitFailureOnce() async throws {
+    // Given
+    let gate = HeldConfigurationModule()
+    let sut = makeSession()
+    var reported: [PrimerError] = []
+    sut.reportInitFailure = { reported.append($0) }
+    let start = try await startHeld(sut, by: gate)
+
+    // When
+    gate.finishSetup()
+    await start.value
+
+    // Then
+    guard case let .failure(error, _) = completions.last else { return XCTFail("Expected a failure, got \(completions)") }
+    XCTAssertEqual(reported.map(\.diagnosticsId), [error.diagnosticsId])
+  }
+
+  func test_setUpAgainAfterItWasReady_whenTheSetupFails_reportsNoInitFailure() async throws {
+    // Given
+    let sut = makeSession()
+    var reported: [PrimerError] = []
+    sut.reportInitFailure = { reported.append($0) }
+    let first = try await startUntilReady(sut)
+    XCTAssertEqual(sut.phase, .ready)
+    let gate = HeldConfigurationModule()
+    let again = try await startAgainAfterAnotherCheckoutReplacedIt(sut, by: gate)
+
+    // When
+    gate.finishSetup(throwing: TestError.networkFailure)
+    await again.value
+    await first.value
+
+    // Then
+    guard case .failure = completions.last else { return XCTFail("Expected the new setup's failure, got \(completions)") }
+    XCTAssertTrue(reported.isEmpty, "Reported \(reported)")
+  }
+
+  func test_setUpAgainAfterItWasReady_whenTheScopeFailsToLoad_reportsNoInitFailure() async throws {
+    // Given
+    let sut = makeSession()
+    var reported: [PrimerError] = []
+    sut.reportInitFailure = { reported.append($0) }
+    let first = try await startUntilReady(sut)
+    XCTAssertEqual(sut.phase, .ready)
+    // No configuration for the new setup, so its scope finds no payment methods.
+    SDKSessionHelper.tearDown()
+    let gate = HeldConfigurationModule()
+    let again = try await startAgainAfterAnotherCheckoutReplacedIt(sut, by: gate)
+
+    // When
+    gate.finishSetup()
+    await again.value
+    await first.value
+
+    // Then
+    guard case .failure = completions.last else { return XCTFail("Expected the new scope's failure, got \(completions)") }
+    XCTAssertTrue(reported.isEmpty, "Reported \(reported)")
+  }
+
+  func test_newStartAfterAReadySessionWasDismissed_reportsItsInitFailure() async throws {
+    // Given
+    let sut = makeSession()
+    var reported: [PrimerError] = []
+    sut.reportInitFailure = { reported.append($0) }
+    let first = try await startUntilReady(sut)
+    sut.checkoutScope?.onDismiss()
+    await first.value
+    let gate = HeldConfigurationModule()
+    let restart = try await startHeld(sut, by: gate)
+
+    // When
+    gate.finishSetup(throwing: TestError.networkFailure)
+    await restart.value
+
+    // Then
+    guard case let .failure(error, _) = completions.last else { return XCTFail("Expected a failure, got \(completions)") }
+    XCTAssertEqual(reported.map(\.diagnosticsId), [error.diagnosticsId])
   }
 
   func test_startTaskCancelled_whileInitializing_discardsWhatInitializeBuilt() async throws {
@@ -236,6 +350,15 @@ final class PrimerCheckoutSessionStartTests: XCTestCase {
       while sut.phase != .ready { try await Task.sleep(nanoseconds: 1_000_000) }
     }
     return start
+  }
+
+  /// Installs another checkout's container, as a second checkout does, then starts `sut` again, which sets it up again.
+  private func startAgainAfterAnotherCheckoutReplacedIt(
+    _ sut: PrimerCheckoutSession,
+    by gate: HeldConfigurationModule
+  ) async throws -> Task<Void, Never> {
+    await DIContainer.setContainer(Container())
+    return try await startHeld(sut, by: gate)
   }
 
   /// Starts `sut` again with a card configured, and pays once it is ready.

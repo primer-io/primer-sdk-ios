@@ -15,6 +15,8 @@ import XCTest
 @MainActor
 final class DefaultCheckoutScopePaymentHandlingTests: XCTestCase {
 
+    private var reported: [PrimerError] = []
+
     override func setUp() async throws {
         try await super.setUp()
         await ContainerTestHelpers.resetSharedContainer()
@@ -27,6 +29,7 @@ final class DefaultCheckoutScopePaymentHandlingTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        reported = []
         SDKSessionHelper.tearDown()
         await ContainerTestHelpers.resetSharedContainer()
         try await super.tearDown()
@@ -45,6 +48,17 @@ final class DefaultCheckoutScopePaymentHandlingTests: XCTestCase {
         XCTAssertEqual(sut.navigationState, .failure(error))
     }
 
+    func test_init_manualPaymentHandling_reportsTheInitFailureOnce() async throws {
+        let sut = makeSut(paymentHandling: .manual)
+
+        let state = await settledState(of: sut)
+
+        guard case let .failure(error, _) = state else {
+            return XCTFail("Expected .failure, got \(state)")
+        }
+        XCTAssertEqual(reported.map(\.diagnosticsId), [error.diagnosticsId])
+    }
+
     func test_init_autoPaymentHandling_reachesReady() async throws {
         let sut = makeSut(paymentHandling: .auto)
 
@@ -53,6 +67,7 @@ final class DefaultCheckoutScopePaymentHandlingTests: XCTestCase {
         guard case .ready = state else {
             return XCTFail("Expected .ready, got \(state)")
         }
+        XCTAssertTrue(reported.isEmpty)
     }
 
     private func makeSut(paymentHandling: PrimerPaymentHandling) -> DefaultCheckoutScope {
@@ -62,7 +77,8 @@ final class DefaultCheckoutScopePaymentHandlingTests: XCTestCase {
                 paymentHandling: paymentHandling,
                 uiOptions: PrimerUIOptions(isInitScreenEnabled: false)
             ),
-            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator())
+            navigator: CheckoutNavigator(coordinator: CheckoutCoordinator()),
+            reportInitFailure: { [weak self] in self?.reported.append($0) }
         )
     }
 
