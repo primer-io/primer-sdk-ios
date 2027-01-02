@@ -1,7 +1,7 @@
 //
 //  PrimerCheckoutCloseCleanupTests.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) @testable import PrimerCore
@@ -28,6 +28,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
   private var host: UIViewController?
   private var window: UIWindow?
   private var outcomes: [PrimerCheckoutState] = []
+  private var reportedInitFailures: [PrimerError] = []
 
   override func setUp() async throws {
     try await super.setUp()
@@ -365,7 +366,68 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     XCTAssertEqual(PrimerInternal.shared.checkoutSessionId, "newer-checkout")
   }
 
+  // MARK: - checkout-init-failed
+
+  // Its session has no payment methods, so the load fails before the checkout is ready.
+  func test_firstLoadFails_reportsTheInitFailureOnce() async throws {
+    // When
+    show(in: .swiftUI)
+
+    // Then
+    let failed = await waitUntil { !self.outcomes.isEmpty }
+    XCTAssertTrue(failed, "The checkout never reported its failed load")
+    guard case let .failure(error, _) = outcomes.first else { return XCTFail("Expected a failure, got \(outcomes)") }
+    XCTAssertEqual(reportedInitFailures.map(\.diagnosticsId), [error.diagnosticsId])
+  }
+
+  // A checkout that never became ready starts again, so the failure of its new setup is reported too.
+  func test_tabShownAgain_afterItsLoadFailed_reportsTheNewSetupsFailureToo() async throws {
+    // Given
+    let tabs = try await showSettledCheckoutThenAnotherTab()
+    _ = await installNewerCheckout()
+
+    // When
+    tabs.selectedIndex = 0
+
+    // Then
+    let isSetUpAgain = await waitUntil { self.outcomes.count == 2 }
+    XCTAssertTrue(isSetUpAgain, "The checkout never set itself up again")
+    XCTAssertEqual(reportedInitFailures.count, 2)
+  }
+
+  func test_tabShownAgain_afterItsCheckoutWasReady_reportsNoInitFailureWhenTheNewSetupFails() async throws {
+    // Given - a card session, so the checkout becomes ready
+    let apiClient = try XCTUnwrap(PrimerAPIConfigurationModule.apiClient as? MockPrimerAPIClient)
+    apiClient.fetchConfigurationResult = (readyConfiguration(), nil)
+    try await showInitializedCheckout(in: .tab)
+    let isReady = await waitUntil {
+      if case .ready = CheckoutSDKInitializer.latestScope?.currentState { return true }
+      return false
+    }
+    XCTAssertTrue(isReady, "The checkout never became ready")
+    let tabs = try XCTUnwrap(host as? UITabBarController)
+    tabs.selectedIndex = 1
+    try await Task.sleep(nanoseconds: 300_000_000)
+    _ = await installNewerCheckout()
+    apiClient.fetchConfigurationResult = (nil, PrimerError.unknown(message: "offline"))
+
+    // When
+    tabs.selectedIndex = 0
+
+    // Then - the new setup fails, and the merchant hears of it
+    let failed = await waitUntil { !self.outcomes.isEmpty }
+    XCTAssertTrue(failed, "The new setup never failed")
+    XCTAssertTrue(reportedInitFailures.isEmpty, "Reported \(reportedInitFailures)")
+  }
+
   // MARK: - Helpers
+
+  private func readyConfiguration() -> PrimerAPIConfiguration {
+    Mocks.createMockAPIConfiguration(
+      clientSession: ClientSession.APIResponse(clientSessionId: "client_session_id", paymentMethod: nil, order: nil, customer: nil, testId: nil),
+      paymentMethods: [Mocks.PaymentMethods.paymentCardPaymentMethod]
+    )
+  }
 
   private func showInitializedCheckout(in host: Host) async throws {
     show(in: host)
@@ -388,7 +450,8 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
       clientToken: clientToken,
       navigator: navigator,
       integrationType: host == .presenter ? .uiKit : .swiftUI,
-      onCompletion: { [weak self] in self?.outcomes.append($0) }
+      onCompletion: { [weak self] in self?.outcomes.append($0) },
+      reportInitFailure: { [weak self] in self?.reportedInitFailures.append($0) }
     )
     let controller: UIViewController
     switch host {
@@ -501,6 +564,7 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
     let navigator: CheckoutNavigator
     let integrationType: CheckoutComponentsIntegrationType
     let onCompletion: (PrimerCheckoutState) -> Void
+    let reportInitFailure: (PrimerError) -> Void
 
     var body: some View {
       if model.isShown {
@@ -512,7 +576,8 @@ final class PrimerCheckoutCloseCleanupTests: XCTestCase {
           presentationContext: .direct,
           integrationType: integrationType,
           handlers: CheckoutHandlers(onBeforePaymentCreate: nil, onShippingAddressChange: nil, onShippingOptionChange: nil),
-          onCompletion: onCompletion
+          onCompletion: onCompletion,
+          reportInitFailure: reportInitFailure
         )
       }
     }

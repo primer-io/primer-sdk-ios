@@ -72,6 +72,7 @@ final class CheckoutSDKInitializerAnalyticsProviderTests: XCTestCase {
         PrimerInternal.shared.sdkIntegrationType = nil
         PrimerInternal.shared.sdkIntegrationProduct = nil
         PrimerInternal.shared.intent = nil
+        RemoteLogContext.shared.checkoutSessionId = nil
     }
 
     func test_cleanup_endsTheLegacyCheckoutSession() async throws {
@@ -161,6 +162,26 @@ final class CheckoutSDKInitializerAnalyticsProviderTests: XCTestCase {
         XCTAssertEqual(configurationModule.capturedConfigParameters?.clientToken, tokenWithIds)
         XCTAssertEqual(configurationModule.capturedConfigParameters?.checkoutSessionId, PrimerInternal.shared.checkoutSessionId)
         XCTAssertFalse(configurationModule.capturedConfigParameters?.sdkVersion.isEmpty ?? true)
+        XCTAssertNotNil(RemoteLogContext.shared.checkoutSessionId)
+        XCTAssertEqual(RemoteLogContext.shared.checkoutSessionId, PrimerInternal.shared.checkoutSessionId)
+    }
+
+    func test_initialize_whenCoreDismissClearsItsId_logsKeepTheCheckoutSessionId() async throws {
+        let initializer = CheckoutSDKInitializer(
+            clientToken: tokenWithIds,
+            primerSettings: PrimerSettings(),
+            navigator: CheckoutNavigator(),
+            presentationContext: .fromPaymentSelection,
+            configurationModule: StubConfigurationModule()
+        )
+        _ = try await initializer.initialize()
+        let checkoutSessionId = PrimerInternal.shared.checkoutSessionId
+
+        PrimerInternal.shared.checkoutSessionId = nil
+
+        let sessionData = await LoggingSessionContext.shared.getSessionData()
+        XCTAssertNotNil(checkoutSessionId)
+        XCTAssertEqual(sessionData.checkoutSessionId, checkoutSessionId)
     }
 }
 

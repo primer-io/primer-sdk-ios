@@ -48,13 +48,17 @@ public final class ComponentsAnalyticsLoggingBridge: LogReporter {
     // MARK: - Setup
 
     public func setup(clientToken: String) async {
+        // Logs use the analytics id, so an earlier native checkout's id never leaks into RN logs.
+        let checkoutSessionId = PrimerInternal.shared.checkoutSessionId ?? UUID().uuidString
+        RemoteLogContext.shared.checkoutSessionId = checkoutSessionId
+
         await LoggingSessionContext.shared.initialize(
             clientToken: clientToken,
             integrationType: .reactNative
         )
 
         guard let config = configurationModule.makeAnalyticsSessionConfig(
-            checkoutSessionId: PrimerInternal.shared.checkoutSessionId ?? UUID().uuidString,
+            checkoutSessionId: checkoutSessionId,
             clientToken: clientToken,
             sdkVersion: VersionUtils.releaseVersionNumber ?? "unknown"
         ) else {

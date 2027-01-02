@@ -1,7 +1,7 @@
 //
 //  PrimerCheckout.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) import PrimerCore
@@ -130,6 +130,7 @@ struct InternalCheckout: View, LogReporter {
   private let integrationType: CheckoutComponentsIntegrationType
   private let handlers: CheckoutHandlers
   private let onCompletion: ((PrimerCheckoutState) -> Void)?
+  private let reportInitFailure: (PrimerError) -> Void
 
   @State private var checkoutScope: DefaultCheckoutScope?
   @State private var initializationState: InitializationState = .idle
@@ -164,6 +165,7 @@ struct InternalCheckout: View, LogReporter {
     integrationType: CheckoutComponentsIntegrationType,
     handlers: CheckoutHandlers,
     onCompletion: ((PrimerCheckoutState) -> Void)?,
+    reportInitFailure: @escaping (PrimerError) -> Void = { CheckoutAnalyticsTracker.logInitFailed($0) },
     checkoutScope: DefaultCheckoutScope? = nil
   ) {
     self.clientToken = clientToken
@@ -174,6 +176,7 @@ struct InternalCheckout: View, LogReporter {
     self.integrationType = integrationType
     self.handlers = handlers
     self.onCompletion = onCompletion
+    self.reportInitFailure = reportInitFailure
     // A scope passed in is already initialized, so tests can host a running checkout.
     _checkoutScope = State(initialValue: checkoutScope)
     _initializationState = State(initialValue: checkoutScope == nil ? .idle : .initialized)
@@ -246,6 +249,7 @@ struct InternalCheckout: View, LogReporter {
       let relay = outcomeRelay
       for await state in checkoutScope.state {
         if case .failure = state { relay.deliver(state, to: onCompletion) }
+        if case .ready = state { relay.reachedReady = true }
       }
     }
     .onColorSchemeChange(of: colorScheme) { newColorScheme in
@@ -384,6 +388,10 @@ struct InternalCheckout: View, LogReporter {
     let initializer = makeInitializer()
     activeInitializer = initializer
     let relay = outcomeRelay
+    // Setting up a ready checkout again after another replaced it is no failed start.
+    initializer.reportInitFailure = { [reportInitFailure] in if !relay.reachedReady { reportInitFailure($0) } }
+    // The first start is timed from `.task`, a retry from here.
+    if isRetry { await LoggingSessionContext.shared.recordInitStartTime() }
 
     do {
       let scope = try await initializer.initialize().checkoutScope
@@ -403,6 +411,8 @@ struct InternalCheckout: View, LogReporter {
         return
       }
       let primerError = error as? PrimerError ?? PrimerError.underlyingErrors(errors: [error])
+      // After the close check, so a start the shopper left sends no failure log.
+      initializer.reportInitFailure(primerError)
       initializationState = .failed(primerError)
       outcomeRelay.deliver(.failure(primerError), to: onCompletion)
     }
@@ -431,6 +441,8 @@ final class CheckoutOutcomeRelay {
   private(set) var hasEnded = false
   /// The checkout left the screen for good, with or without an outcome.
   var isClosed = false
+  /// The checkout reached `.ready`, so setting it up again after another replaced it is no failed start.
+  var reachedReady = false
   private var lastFailureId: String?
 
   func deliver(_ state: PrimerCheckoutState, to onCompletion: ((PrimerCheckoutState) -> Void)?) {

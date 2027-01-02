@@ -39,6 +39,8 @@ final class ComponentsAnalyticsLoggingBridgeTests: XCTestCase {
         mockAnalyticsInteractor = nil
         mockLoggingService = nil
         mockConfigurationModule = nil
+        RemoteLogContext.shared.checkoutSessionId = nil
+        PrimerInternal.shared.checkoutSessionId = nil
         try await super.tearDown()
     }
 
@@ -76,6 +78,28 @@ final class ComponentsAnalyticsLoggingBridgeTests: XCTestCase {
         // Then
         let initConfig = await mockAnalyticsService.initializeConfig
         XCTAssertNil(initConfig)
+    }
+
+    func test_setup_logsUnderTheAnalyticsCheckoutSessionId() async {
+        RemoteLogContext.shared.checkoutSessionId = "earlier-native-checkout"
+        PrimerInternal.shared.checkoutSessionId = "rn-session"
+
+        await sut.setup(clientToken: "test-token")
+
+        XCTAssertEqual(mockConfigurationModule.capturedCheckoutSessionId, "rn-session")
+        XCTAssertEqual(RemoteLogContext.shared.checkoutSessionId, "rn-session")
+    }
+
+    func test_setup_withoutCoreId_logsUnderTheGeneratedAnalyticsId() async {
+        RemoteLogContext.shared.checkoutSessionId = "earlier-native-checkout"
+        PrimerInternal.shared.checkoutSessionId = nil
+
+        await sut.setup(clientToken: "test-token")
+
+        let analyticsId = mockConfigurationModule.capturedCheckoutSessionId
+        XCTAssertNotNil(analyticsId)
+        XCTAssertNotEqual(analyticsId, "earlier-native-checkout")
+        XCTAssertEqual(RemoteLogContext.shared.checkoutSessionId, analyticsId)
     }
 
     // MARK: - Track Event Tests
@@ -431,12 +455,14 @@ private final actor MockBridgeLoggingService: ComponentsLoggingServiceProtocol {
 @available(iOS 15.0, *)
 private final class MockBridgeConfigurationModule: AnalyticsSessionConfigProviding {
     var configToReturn: AnalyticsSessionConfig?
+    var capturedCheckoutSessionId: String?
 
     func makeAnalyticsSessionConfig(
         checkoutSessionId: String,
         clientToken: String,
         sdkVersion: String
     ) -> AnalyticsSessionConfig? {
-        configToReturn
+        capturedCheckoutSessionId = checkoutSessionId
+        return configToReturn
     }
 }

@@ -1,7 +1,7 @@
 //
 //  PrimerCheckoutSession.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) import PrimerCore
@@ -75,6 +75,10 @@ public final class PrimerCheckoutSession: ObservableObject {
   private var endedInitializer: CheckoutSDKInitializer?
   /// The backend the initializer of each `start()` uses; tests hold it to act mid-initialization.
   var configurationModule: PrimerAPIConfigurationModuleProtocol & AnalyticsSessionConfigProviding = PrimerAPIConfigurationModule()
+  /// Sends the failure log of a start the merchant hears about; tests read it instead.
+  var reportInitFailure: (PrimerError) -> Void = { CheckoutAnalyticsTracker.logInitFailed($0) }
+  /// The checkout reached `.ready`, so setting it up again after another checkout replaced it is no failed start.
+  private var reachedReady = false
   private(set) var checkoutScope: DefaultCheckoutScope?
   private var sessionCache: [String: AnyObject] = [:]
   private var isRefreshing = false
@@ -126,6 +130,8 @@ public final class PrimerCheckoutSession: ObservableObject {
   /// A call after a failed start, or after the session ended with `.dismissed`, builds a new checkout,
   /// whose outcome arrives as usual. A session that ended with `.success` stays ended until `cancel()`.
   public func start() async {
+    // Unlike a setup again of the running checkout, a new checkout reports its own failed start.
+    reachedReady = reachedReady && !hasCompleted && (checkoutScope != nil || endedInitializer != nil)
     // A failed initialization or a dismissal ended the session, so a new start builds a new one. A paid session stays ended.
     if hasCompleted, phase == .initializing || checkoutScope?.hasPaid == false { endToSetUpAgain() }
     // A host shown again after a tab switch or a push waits for the running session, which reported meanwhile too.
@@ -151,6 +157,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     cancel()
     endedInitializer = ended
 
+    await LoggingSessionContext.shared.recordInitStartTime()
     await LoggingSessionContext.shared.initialize(clientToken: clientToken, integrationType: .swiftUI)
     let initializer = CheckoutSDKInitializer(
       clientToken: clientToken,
@@ -163,6 +170,7 @@ public final class PrimerCheckoutSession: ObservableObject {
       configurationModule: configurationModule
     )
     self.initializer = initializer
+    initializer.reportInitFailure = { [weak self] in self?.reportInitFailureBeforeReady($0) }
 
     do {
       let scope = try await initializer.initialize().checkoutScope
@@ -171,8 +179,14 @@ public final class PrimerCheckoutSession: ObservableObject {
       await observeCheckoutState(scope)
     } catch {
       guard isCurrent(initializer) else { return await discard(initializer) }
-      complete(with: .failure(error as? PrimerError ?? .underlyingErrors(errors: [error])))
+      let primerError = error as? PrimerError ?? .underlyingErrors(errors: [error])
+      reportInitFailureBeforeReady(primerError)
+      complete(with: .failure(primerError))
     }
+  }
+
+  private func reportInitFailureBeforeReady(_ error: PrimerError) {
+    if !reachedReady { reportInitFailure(error) }
   }
 
   /// Ends the session, and keeps its initializer to wait for another checkout that needs the client token.
@@ -239,6 +253,7 @@ public final class PrimerCheckoutSession: ObservableObject {
     case let .ready(clientSession):
       self.clientSession = clientSession
       phase = .ready
+      reachedReady = true
     case let .failure(error, _):
       guard error.diagnosticsId != lastFailureId else { break }
       lastFailureId = error.diagnosticsId

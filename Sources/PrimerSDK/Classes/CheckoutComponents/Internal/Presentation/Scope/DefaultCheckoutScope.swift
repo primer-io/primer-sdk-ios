@@ -1,7 +1,7 @@
 //
 //  DefaultCheckoutScope.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) import PrimerCore
@@ -183,6 +183,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   var selectedPaymentMethodName: String?
   private let clientToken: String
   private let settings: PrimerSettings
+  private let reportInitFailure: (PrimerError) -> Void
+  private let sendLog: CheckoutAnalyticsTracker.SendLog
 
   /// True when driven by inline embedding (`PrimerCheckoutSession`); false for the modal
   /// `PrimerCheckout` path. Inline embedding must not auto-route to a single payment method on
@@ -198,6 +200,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     navigator: CheckoutNavigator,
     presentationContext: PresentationContext = .fromPaymentSelection,
     isInlineFlow: Bool = false,
+    reportInitFailure: @escaping (PrimerError) -> Void = { CheckoutAnalyticsTracker.logInitFailed($0) },
+    sendLog: @escaping CheckoutAnalyticsTracker.SendLog = CheckoutAnalyticsTracker.sendRemoteLog,
     canPayWithApplePay: @escaping () -> Bool = { ApplePayUtils.canMakeApplePayPayments() },
     isReplaced: @escaping @MainActor () -> Bool = { false }
   ) {
@@ -208,6 +212,8 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
     self.isInlineFlow = isInlineFlow
     self.canPayWithApplePay = canPayWithApplePay
     self.isReplaced = isReplaced
+    self.reportInitFailure = reportInitFailure
+    self.sendLog = sendLog
 
     vaultManager.onSelectionChanged = { [weak self] _ in
       self?.cachedPaymentMethodSelection?.syncSelectedVaultedPaymentMethod()
@@ -291,6 +297,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
       analyticsInteractor = try? await container.resolve(
         CheckoutComponentsAnalyticsInteractorProtocol.self)
       analyticsTracker = CheckoutAnalyticsTracker(analyticsInteractor: analyticsInteractor)
+      analyticsTracker?.sendLog = sendLog
 
       accessibilityAnnouncementService = try? await container.resolve(
         AccessibilityAnnouncementService.self)
@@ -301,6 +308,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
         recoverSuggestion: "Ensure proper SDK initialization"
       )
       logger.error(message: "Failed to setup interactors: \(primerError)", error: primerError)
+      reportInitFailureIfStarting(primerError)
       updateNavigationState(.failure(primerError))
       updateState(.failure(primerError))
       return false
@@ -347,6 +355,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
 
       if availablePaymentMethods.isEmpty || configurationService?.clientSession == nil {
         let error = PrimerError.missingPrimerConfiguration()
+        reportInitFailureIfStarting(error)
         updateNavigationState(.failure(error))
         updateState(.failure(error))
       } else if let clientSession = configurationService?.clientSession {
@@ -376,9 +385,16 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
           message: error.localizedDescription
         )
 
+      reportInitFailureIfStarting(primerError)
       updateNavigationState(.failure(primerError))
       updateState(.failure(primerError))
     }
+  }
+
+  /// A refresh failure is one attempt the merchant hears about, not a failed start, and a closed checkout reports nothing.
+  private func reportInitFailureIfStarting(_ error: PrimerError) {
+    if case .dismissed = internalState { return }
+    if !isReloading { reportInitFailure(error) }
   }
 
   /// A failed fetch counts as none: the shopper can still pay with the configured method.
@@ -887,7 +903,7 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   }
 
   func handlePaymentSuccess(_ result: PaymentResult) {
-    analyticsTracker?.logPaymentSucceeded()
+    analyticsTracker?.logPaymentSucceeded(result)
     hasPaid = true
     updateState(.success(result))
     updateNavigationState(.success(result))
@@ -899,11 +915,36 @@ final class DefaultCheckoutScope: CheckoutScopeInternal, ObservableObject, LogRe
   func handlePaymentError(_ error: PrimerError, checkoutData: PrimerCheckoutData? = nil, keepsScreen: Bool = false) {
     // The decline error carries the freshest status, so it wins over the create-time snapshot.
     let checkoutData = error.failedPaymentCheckoutData ?? checkoutData
-    analyticsTracker?.logPaymentFailed(error, checkoutData: checkoutData)
+    // With another method on screen, the open attempt is not the one that failed.
+    analyticsTracker?.logPaymentFailed(
+      error,
+      checkoutData: checkoutData,
+      paymentMethod: keepsScreen ? nil : attemptPaymentMethod,
+      shopperSubmitted: !keepsScreen && shopperSubmitted
+    )
     updateState(.failure(error, checkoutData: checkoutData))
     guard !keepsScreen else { return }
     // Note: Error callback is invoked via navigateToError in updateNavigationState
     updateNavigationState(.failure(error, checkoutData: checkoutData))
+  }
+
+  /// The method of the open attempt, for its outcome log.
+  private var attemptPaymentMethod: String? {
+    switch lastPaymentAttempt {
+    case let .restart(method): method.type
+    case let .resubmit(scope): paymentMethodScopeCache.first { $0.value === scope }?.key
+    case .vaulted: selectedVaultedPaymentMethod?.paymentMethodType
+    case nil: nil
+    }
+  }
+
+  /// A card or saved-method payment the merchant let proceed, after which a cancel fails the checkout, as on Android.
+  private var shopperSubmitted: Bool {
+    switch lastPaymentAttempt {
+    case .vaulted: true
+    case .resubmit: attemptPaymentMethod == PrimerPaymentMethodType.paymentCard.rawValue
+    case .restart, nil: false
+    }
   }
 
   /// - Parameter scope: the payment method being paid with, or `nil` for a saved one.
