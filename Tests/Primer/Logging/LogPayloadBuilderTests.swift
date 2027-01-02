@@ -1,7 +1,7 @@
 //
 //  LogPayloadBuilderTests.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @testable import PrimerSDK
@@ -68,7 +68,10 @@ final class LogPayloadBuilderTests: XCTestCase {
             sdkVersion: "2.41.0",
             clientSessionToken: nil,
             hostname: "com.test.app",
-            integrationType: .swiftUI
+            integrationType: .swiftUI,
+            customerId: "test-customer-id",
+            paymentIntent: "vault",
+            availablePaymentMethods: ["PAYPAL"]
         )
     }
 
@@ -228,6 +231,163 @@ final class LogPayloadBuilderTests: XCTestCase {
         XCTAssertEqual(json["retry_count"] as? Int, 2)
     }
 
+    // MARK: - Payment Id
+
+    func test_buildInfoPayload_sendsTheTypedPaymentIdInPrimer() throws {
+        var sessionData = try XCTUnwrap(mockSessionData)
+        sessionData.paymentId = "pay_123"
+
+        let payload = try builder.buildInfoPayload(
+            message: "Payment failed",
+            event: "payment-failed",
+            status: .warn,
+            userInfo: ["payment_status": "FAILED"],
+            sessionData: sessionData
+        )
+
+        let json = try parseJSON(payload.message)
+        let primer = json["primer"] as? [String: Any]
+        XCTAssertEqual(primer?["payment_id"] as? String, "pay_123")
+        XCTAssertEqual(primer?["checkout_session_id"] as? String, "test-checkout-id")
+        XCTAssertNil(json["payment_id"])
+        XCTAssertEqual(json["payment_status"] as? String, "FAILED")
+    }
+
+    func test_buildErrorPayload_sendsTheTypedPaymentIdInPrimer() throws {
+        var sessionData = try XCTUnwrap(mockSessionData)
+        sessionData.paymentId = "pay_123"
+
+        let payload = try builder.buildErrorPayload(
+            message: "Payment failed",
+            errorMessage: nil,
+            diagnosticsId: nil,
+            stack: nil,
+            event: "payment-failed",
+            userInfo: nil,
+            sessionData: sessionData
+        )
+
+        let json = try parseJSON(payload.message)
+        XCTAssertEqual((json["primer"] as? [String: Any])?["payment_id"] as? String, "pay_123")
+        XCTAssertNil(json["payment_id"])
+    }
+
+    func test_buildPayloads_withoutPaymentId_leaveItOut() throws {
+        let info = try builder.buildInfoPayload(message: "test", event: "TEST", userInfo: nil, sessionData: mockSessionData)
+        let error = try builder.buildErrorPayload(
+            message: "test", errorMessage: nil, diagnosticsId: nil, stack: nil, event: nil, userInfo: nil, sessionData: mockSessionData
+        )
+
+        for payload in [info, error] {
+            let primer = try parseJSON(payload.message)["primer"] as? [String: Any]
+            XCTAssertNotNil(primer)
+            XCTAssertNil(primer?["payment_id"])
+        }
+    }
+
+    func test_buildInfoPayload_withEmptyPaymentId_leavesItOut() throws {
+        var sessionData = try XCTUnwrap(mockSessionData)
+        sessionData.paymentId = ""
+
+        let payload = try builder.buildInfoPayload(message: "test", event: "TEST", userInfo: nil, sessionData: sessionData)
+
+        XCTAssertNil((try parseJSON(payload.message)["primer"] as? [String: Any])?["payment_id"])
+    }
+
+    // Backend-driven flow logs and RN bridge logs send their own `payment_id` field.
+    func test_buildPayloads_paymentIdField_staysAtTheRoot() throws {
+        let info = try builder.buildInfoPayload(
+            message: "test", event: "TEST", userInfo: ["payment_id": "pay_1"], sessionData: mockSessionData
+        )
+        let error = try builder.buildErrorPayload(
+            message: "test", errorMessage: nil, diagnosticsId: nil, stack: nil, event: nil,
+            userInfo: ["payment_id": "pay_1"], sessionData: mockSessionData
+        )
+
+        for payload in [info, error] {
+            let json = try parseJSON(payload.message)
+            XCTAssertEqual(json["payment_id"] as? String, "pay_1")
+            XCTAssertNil((json["primer"] as? [String: Any])?["payment_id"])
+        }
+    }
+
+    // MARK: - Primer Identifiers
+
+    func test_buildPayloads_withEmptySessionIds_leaveThemOutOfPrimer() throws {
+        let sessionData = LoggingSessionContext.SessionData(
+            environment: .sandbox,
+            checkoutSessionId: "",
+            clientSessionId: "",
+            primerAccountId: "",
+            sdkVersion: "2.41.0",
+            clientSessionToken: nil,
+            hostname: "com.test.app",
+            integrationType: .swiftUI,
+            customerId: nil,
+            paymentIntent: nil,
+            availablePaymentMethods: []
+        )
+        let info = try builder.buildInfoPayload(message: "test", event: "TEST", userInfo: nil, sessionData: sessionData)
+        let error = try builder.buildErrorPayload(
+            message: "test", errorMessage: nil, diagnosticsId: nil, stack: nil, event: nil, userInfo: nil, sessionData: sessionData
+        )
+
+        for payload in [info, error] {
+            let primer = try XCTUnwrap(parseJSON(payload.message)["primer"] as? [String: Any])
+            XCTAssertNil(primer["checkout_session_id"])
+            XCTAssertNil(primer["client_session_id"])
+            XCTAssertNil(primer["primer_account_id"])
+        }
+    }
+
+    func test_buildInfoPayload_withSessionIds_putsThemInPrimer() throws {
+        let payload = try builder.buildInfoPayload(message: "test", event: "TEST", userInfo: nil, sessionData: mockSessionData)
+
+        let primer = try XCTUnwrap(parseJSON(payload.message)["primer"] as? [String: Any])
+        XCTAssertEqual(primer["checkout_session_id"] as? String, "test-checkout-id")
+        XCTAssertEqual(primer["client_session_id"] as? String, "test-client-id")
+        XCTAssertEqual(primer["primer_account_id"] as? String, "test-account-id")
+    }
+
+    func test_buildPayloads_takeCustomerIntentAndPaymentMethodsFromTheSessionData() throws {
+        let previous = AppState.current
+        let previousIntent = PrimerInternal.shared.intent
+        SDKSessionHelper.setUp(customer: ClientSession.Customer(id: "global-customer-id"))
+        PrimerInternal.shared.intent = .checkout
+        defer {
+            DependencyContainer.register(previous)
+            SDKSessionHelper.tearDown()
+            PrimerInternal.shared.intent = previousIntent
+        }
+
+        for json in try bothPayloadJSONs(userInfo: nil) {
+            let session = try XCTUnwrap(json["session_metadata"] as? [String: Any])
+            XCTAssertEqual((json["primer"] as? [String: Any])?["customer_id"] as? String, "test-customer-id")
+            XCTAssertEqual(session["payment_intent"] as? String, "vault")
+            XCTAssertEqual(session["available_payment_methods"] as? [String], ["PAYPAL"])
+        }
+    }
+
+    // MARK: - log_seq
+
+    func test_buildPayloads_putLogSeqAtTheRoot() throws {
+        for json in try bothPayloadJSONs(userInfo: ["log_seq": 3]) {
+            XCTAssertEqual(json["log_seq"] as? Int, 3)
+        }
+    }
+
+    func test_buildPayloads_withoutLogSeq_leaveItOut() throws {
+        for json in try bothPayloadJSONs(userInfo: nil) {
+            XCTAssertNil(json["log_seq"])
+        }
+    }
+
+    func test_buildPayloads_callerKeyWithTheSameName_cannotOverrideIt() throws {
+        for json in try bothPayloadJSONs(userInfo: ["log_seq": "spoofed"]) {
+            XCTAssertNil(json["log_seq"])
+        }
+    }
+
     // MARK: - Protocol Mockability Tests
 
     func test_logPayloadBuildingProtocol_canBeMocked() throws {
@@ -286,6 +446,14 @@ final class LogPayloadBuilderTests: XCTestCase {
     }
 
     // MARK: - Helper
+
+    private func bothPayloadJSONs(userInfo: [String: Any]?) throws -> [[String: Any]] {
+        let info = try builder.buildInfoPayload(message: "test", event: "TEST", userInfo: userInfo, sessionData: mockSessionData)
+        let error = try builder.buildErrorPayload(
+            message: "test", errorMessage: nil, diagnosticsId: nil, stack: nil, event: nil, userInfo: userInfo, sessionData: mockSessionData
+        )
+        return try [info, error].map { try parseJSON($0.message) }
+    }
 
     private func parseJSON(_ jsonString: String) throws -> [String: Any] {
         let data = jsonString.data(using: .utf8)!

@@ -22,26 +22,33 @@ actor LoggingService: LogReporter, ComponentsLoggingServiceProtocol {
 
   private let networkClient: any LogNetworkClientProtocol
   private let payloadBuilder: any LogPayloadBuilding
+  private let logContext: RemoteLogContext
 
   init(
     networkClient: any LogNetworkClientProtocol,
-    payloadBuilder: any LogPayloadBuilding
+    payloadBuilder: any LogPayloadBuilding,
+    logContext: RemoteLogContext = .shared
   ) {
     self.networkClient = networkClient
     self.payloadBuilder = payloadBuilder
+    self.logContext = logContext
   }
 
   // MARK: - Public Methods
 
-  func logErrorIfReportable(_ error: Error, message: String? = nil, userInfo: [String: Any]? = nil)
-    async {
-    let error = (error as? RemoteLogErrorWrapping)?.wrappedError ?? error
+  func logErrorIfReportable(
+    _ error: Error,
+    message: String? = nil,
+    userInfo: [String: Any]? = nil,
+    snapshot: LogSessionSnapshot
+  ) async {
+    let error = error.remoteLogError
     guard error.shouldReportToDatadog else {
       Self.logger.debug(message: "[Logging] Skipping non-reportable error: \(error)")
       return
     }
 
-    await dispatch(label: "ERROR") { sessionData in
+    await dispatch(label: "ERROR", userInfo: userInfo, snapshot: snapshot) { sessionData, userInfo in
       try payloadBuilder.buildErrorPayload(
         message: message ?? Self.extractDatadogMessage(from: error),
         errorMessage: error.localizedDescription,
@@ -54,8 +61,8 @@ actor LoggingService: LogReporter, ComponentsLoggingServiceProtocol {
     }
   }
 
-  func logInfo(message: String, event: String, userInfo: [String: Any]? = nil) async {
-    await dispatch(label: "INFO") { sessionData in
+  func logInfo(message: String, event: String, userInfo: [String: Any]? = nil, snapshot: LogSessionSnapshot) async {
+    await dispatch(label: "INFO", userInfo: userInfo, snapshot: snapshot) { sessionData, userInfo in
       try payloadBuilder.buildInfoPayload(
         message: message,
         event: event,
@@ -65,8 +72,8 @@ actor LoggingService: LogReporter, ComponentsLoggingServiceProtocol {
     }
   }
 
-  func logWarning(message: String, event: String, userInfo: [String: Any]? = nil) async {
-    await dispatch(label: "WARN") { sessionData in
+  func logWarning(message: String, event: String, userInfo: [String: Any]? = nil, snapshot: LogSessionSnapshot) async {
+    await dispatch(label: "WARN", userInfo: userInfo, snapshot: snapshot) { sessionData, userInfo in
       try payloadBuilder.buildInfoPayload(
         message: message,
         event: event,
@@ -82,9 +89,10 @@ actor LoggingService: LogReporter, ComponentsLoggingServiceProtocol {
     event: String? = nil,
     errorMessage: String? = nil,
     stack: String? = nil,
-    userInfo: [String: Any]? = nil
+    userInfo: [String: Any]? = nil,
+    snapshot: LogSessionSnapshot
   ) async {
-    await dispatch(label: "ERROR") { sessionData in
+    await dispatch(label: "ERROR", userInfo: userInfo, snapshot: snapshot) { sessionData, userInfo in
       try payloadBuilder.buildErrorPayload(
         message: message,
         errorMessage: errorMessage,
@@ -101,11 +109,18 @@ actor LoggingService: LogReporter, ComponentsLoggingServiceProtocol {
 
   private func dispatch(
     label: String,
-    makePayload: (LoggingSessionContext.SessionData) throws -> LogPayload
+    userInfo: [String: Any]?,
+    snapshot: LogSessionSnapshot,
+    makePayload: (LoggingSessionContext.SessionData, [String: Any]) throws -> LogPayload
   ) async {
+    var userInfo = userInfo ?? [:]
+    // RN bridge logs arrive without a number.
+    if userInfo[LogMessageObject.logSeqKey] as? Int == nil {
+      userInfo[LogMessageObject.logSeqKey] = logContext.nextSeq()
+    }
     do {
-      let sessionData = await LoggingSessionContext.shared.getSessionData()
-      let payload = try makePayload(sessionData)
+      let sessionData = await LoggingSessionContext.shared.getSessionData(snapshot)
+      let payload = try makePayload(sessionData, userInfo)
       let endpoint = LogEnvironmentProvider.getEndpointURL(for: sessionData.environment)
 
       try await networkClient.send(
@@ -147,4 +162,6 @@ extension Error {
   var shouldReportToDatadog: Bool {
     (self as? PrimerErrorProtocol)?.isReportable ?? true
   }
+
+  var remoteLogError: Error { (self as? RemoteLogErrorWrapping)?.wrappedError ?? self }
 }

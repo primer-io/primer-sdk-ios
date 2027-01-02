@@ -17,6 +17,7 @@ struct LogMessageObject: Codable, Sendable {
   let diagnosticsId: String?
   let stack: String?
   let initDurationMs: Int?
+  let logSeq: Int?
   let deviceInfo: DeviceInfoMetadata?
   let appMetadata: AppMetadata?
   let sessionMetadata: SessionMetadata?
@@ -30,6 +31,7 @@ struct LogMessageObject: Codable, Sendable {
     diagnosticsId: String? = nil,
     stack: String? = nil,
     initDurationMs: Int? = nil,
+    logSeq: Int? = nil,
     deviceInfo: DeviceInfoMetadata? = nil,
     appMetadata: AppMetadata? = nil,
     sessionMetadata: SessionMetadata? = nil
@@ -42,10 +44,13 @@ struct LogMessageObject: Codable, Sendable {
     self.diagnosticsId = diagnosticsId
     self.stack = stack
     self.initDurationMs = initDurationMs
+    self.logSeq = logSeq
     self.deviceInfo = deviceInfo
     self.appMetadata = appMetadata
     self.sessionMetadata = sessionMetadata
   }
+
+  static let logSeqKey = "log_seq"
 }
 
 extension LogMessageObject {
@@ -54,17 +59,20 @@ extension LogMessageObject {
     let clientSessionId: String?
     let primerAccountId: String?
     let customerId: String?
+    let paymentId: String?
 
     init(
       checkoutSessionId: String? = nil,
       clientSessionId: String? = nil,
       primerAccountId: String? = nil,
-      customerId: String? = nil
+      customerId: String? = nil,
+      paymentId: String? = nil
     ) {
       self.checkoutSessionId = checkoutSessionId
       self.clientSessionId = clientSessionId
       self.primerAccountId = primerAccountId
       self.customerId = customerId
+      self.paymentId = paymentId
     }
   }
 }

@@ -4,6 +4,7 @@
 //  Copyright © 2026 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+@_spi(PrimerInternal) import PrimerCore
 @_spi(PrimerInternal) import PrimerFoundation
 @_spi(PrimerInternal) import PrimerNetworking
 @testable import PrimerSDK
@@ -12,6 +13,18 @@ import XCTest
 
 final class HTTPRequestResolverTests: XCTestCase {
 
+    override func setUp() {
+        super.setUp()
+        PrimerInternal.shared.sdkIntegrationType = .headless
+        PrimerInternal.shared.sdkIntegrationProduct = .checkoutComponents
+    }
+
+    override func tearDown() {
+        PrimerInternal.shared.sdkIntegrationType = nil
+        PrimerInternal.shared.sdkIntegrationProduct = nil
+        super.tearDown()
+    }
+
     // MARK: - Headers
 
     func testSendsPrimerHeadersToAPrimerHost() async throws {
@@ -19,6 +32,7 @@ final class HTTPRequestResolverTests: XCTestCase {
         let sut = HTTPRequestResolver(dispatcher: dispatcher, primerHosts: { ["https://example.com/sdk"] })
         _ = try await sut.resolve(step())
         XCTAssertNotNil(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-SDK-Version"))
+        XCTAssertEqual(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-SDK-Integration-Type"), "CHECKOUT_COMPONENTS")
     }
 
     func testSendsNoPrimerHeadersToAnotherHost() async throws {
@@ -27,6 +41,7 @@ final class HTTPRequestResolverTests: XCTestCase {
         _ = try await sut.resolve(step())
         XCTAssertNil(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-SDK-Version"))
         XCTAssertNil(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-Client-Token"))
+        XCTAssertNil(dispatcher.lastRequest?.value(forHTTPHeaderField: "Primer-SDK-Integration-Type"))
     }
 
     func testSchemaHeadersStillReachAnotherHost() async throws {

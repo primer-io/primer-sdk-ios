@@ -1,7 +1,7 @@
 //
 //  BDCRemoteLogTests.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) @testable import PrimerBDCEngine
@@ -21,17 +21,24 @@ actor MockRemoteLoggingService: ComponentsLoggingServiceProtocol {
 
     private(set) var entries: [Entry] = []
 
-    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?) async {}
+    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?, snapshot: LogSessionSnapshot) async {}
 
-    func logInfo(message: String, event: String, userInfo: [String: Any]?) async {
+    func logInfo(message: String, event: String, userInfo: [String: Any]?, snapshot: LogSessionSnapshot) async {
         entries.append(Entry(status: "info", message: message, event: event, errorMessage: nil, userInfo: userInfo))
     }
 
-    func logWarning(message: String, event: String, userInfo: [String: Any]?) async {
+    func logWarning(message: String, event: String, userInfo: [String: Any]?, snapshot: LogSessionSnapshot) async {
         entries.append(Entry(status: "warn", message: message, event: event, errorMessage: nil, userInfo: userInfo))
     }
 
-    func logError(message: String, event: String?, errorMessage: String?, stack: String?, userInfo: [String: Any]?) async {
+    func logError(
+        message: String,
+        event: String?,
+        errorMessage: String?,
+        stack: String?,
+        userInfo: [String: Any]?,
+        snapshot: LogSessionSnapshot
+    ) async {
         entries.append(Entry(status: "error", message: message, event: event, errorMessage: errorMessage, userInfo: userInfo))
     }
 
@@ -98,6 +105,22 @@ final class BDCRemoteLogTests: XCTestCase {
         XCTAssertEqual(fields?["time_to_first_screen_ms"] as? Int, 900)
         XCTAssertEqual(fields?["setup_id"] as? String, "setup_1")
         XCTAssertEqual(fields?["payment_id"] as? String, "pay_1")
+    }
+
+    // Only a typed payment id becomes `primer.payment_id`, so the flow's own field stays where dashboards query it.
+    func testAnEndSendsItsPaymentIdAtTheRootOfTheLog() async throws {
+        let network = MockLogNetworkClient()
+        let service = LoggingService(networkClient: network, payloadBuilder: LogPayloadBuilder(), logContext: RemoteLogContext())
+
+        await BDCRemoteLog(service: service).flowEnded(
+            method, outcome: BDCRemoteLog.Outcome.success, error: nil, summary: BDCFlowSummary(paymentId: "pay_1")
+        )
+
+        let payloads = await network.sentPayloads
+        let message = try XCTUnwrap(payloads.first?.message.data(using: .utf8))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: message) as? [String: Any])
+        XCTAssertEqual(json["payment_id"] as? String, "pay_1")
+        XCTAssertNil((json["primer"] as? [String: Any])?["payment_id"])
     }
 
     func testAnEndWithoutASummaryOmitsItsFields() async {

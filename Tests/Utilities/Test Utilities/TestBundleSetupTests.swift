@@ -21,7 +21,7 @@ final class TestBundleSetupTests: XCTestCase {
     func test_guard_blocksRemoteLogs() async {
         await expectBlockedRequest(to: "data.primer.io/v1/sdk-logs") {
             await LoggingService(networkClient: LogNetworkClient(), payloadBuilder: LogPayloadBuilder())
-                .logInfo(message: "guard", event: "guard")
+                .logInfo(message: "guard", event: "guard", snapshot: LogSessionSnapshot())
         }
     }
 

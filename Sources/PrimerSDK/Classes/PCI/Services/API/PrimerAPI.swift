@@ -133,6 +133,10 @@ extension PrimerAPI {
             tmpHeaders["Primer-SDK-Checkout-Session-ID"] = checkoutSessionId
         }
 
+        if let type = PrimerInternal.shared.reportedIntegrationType {
+            tmpHeaders["Primer-SDK-Integration-Type"] = type.rawValue
+        }
+
         switch self {
         case let .redirect(clientToken, _),
              let .deleteVaultedPaymentMethod(clientToken, _),

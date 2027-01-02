@@ -1,7 +1,7 @@
 //
 //  LoggingSessionContext.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 import Foundation
@@ -38,11 +38,6 @@ public actor LoggingSessionContext {
     private var sdkInitStartTime: CFAbsoluteTime?
     private var hostname: String
     private var integrationType: CheckoutComponentsIntegrationType?
-
-    // Note: Session IDs are sourced dynamically from SDK state, not stored locally
-    // - checkoutSessionId: PrimerInternal.shared.checkoutSessionId
-    // - clientSessionId: PrimerAPIConfigurationModule.apiConfiguration?.clientSession?.clientSessionId
-    // - primerAccountId: Parsed from JWT token or PrimerAPIConfigurationModule.apiConfiguration?.primerAccountId
 
     // MARK: - Initialization
 
@@ -114,17 +109,25 @@ public actor LoggingSessionContext {
         return Int((currentTime - startTime) * 1000)
     }
 
-    public func getSessionData() -> SessionData {
+    /// Reads SDK state now, off the actor; logs use the snapshot taken when they were called.
+    public nonisolated func getSessionData() async -> SessionData {
+        await getSessionData(.current())
+    }
+
+    func getSessionData(_ snapshot: LogSessionSnapshot) -> SessionData {
         SessionData(
             environment: environment,
-            checkoutSessionId: PrimerInternal.shared.checkoutSessionId ?? "",
-            clientSessionId: PrimerAPIConfigurationModule.apiConfiguration?.clientSession?.clientSessionId
-                ?? "",
-            primerAccountId: parsePrimerAccountId() ?? "",
+            checkoutSessionId: snapshot.checkoutSessionId ?? "",
+            clientSessionId: snapshot.clientSessionId ?? "",
+            primerAccountId: parsePrimerAccountId(configAccountId: snapshot.primerAccountId) ?? "",
             sdkVersion: sdkVersion,
             clientSessionToken: clientSessionToken,
             hostname: hostname,
-            integrationType: integrationType
+            integrationType: integrationType,
+            customerId: snapshot.customerId,
+            paymentIntent: snapshot.paymentIntent,
+            availablePaymentMethods: snapshot.availablePaymentMethods,
+            paymentId: snapshot.paymentId
         )
     }
 
@@ -136,10 +139,8 @@ public actor LoggingSessionContext {
 
     // MARK: - Private Helpers
 
-    private func parsePrimerAccountId() -> String? {
-        // First try from API configuration
-        if let configAccountId = PrimerAPIConfigurationModule.apiConfiguration?.primerAccountId,
-           !configAccountId.isEmpty {
+    private func parsePrimerAccountId(configAccountId: String?) -> String? {
+        if let configAccountId, !configAccountId.isEmpty {
             return configAccountId
         }
 
@@ -176,6 +177,37 @@ public actor LoggingSessionContext {
         public let clientSessionToken: String?
         public let hostname: String
         public let integrationType: CheckoutComponentsIntegrationType?
+        let customerId: String?
+        let paymentIntent: String?
+        let availablePaymentMethods: [String]
+        var paymentId: String?
+    }
+}
+
+// MARK: - Log Session Snapshot
+
+/// SDK state read when a log is called, so a log sent later never carries the next checkout's ids.
+struct LogSessionSnapshot: Sendable {
+    var checkoutSessionId: String?
+    var clientSessionId: String?
+    var primerAccountId: String?
+    var customerId: String?
+    var paymentIntent: String?
+    var availablePaymentMethods: [String] = []
+    /// The payment the log is about, sent as `primer.payment_id`.
+    var paymentId: String?
+
+    static func current(paymentId: String? = nil) -> Self {
+        let configuration = PrimerAPIConfigurationModule.apiConfiguration
+        return Self(
+            checkoutSessionId: RemoteLogContext.shared.checkoutSessionId ?? PrimerInternal.shared.checkoutSessionId,
+            clientSessionId: configuration?.clientSession?.clientSessionId,
+            primerAccountId: configuration?.primerAccountId,
+            customerId: configuration?.clientSession?.customer?.id,
+            paymentIntent: PrimerInternal.shared.intent?.rawValue.lowercased(),
+            availablePaymentMethods: configuration?.paymentMethods?.compactMap { $0.internalPaymentMethodType?.rawValue } ?? [],
+            paymentId: paymentId
+        )
     }
 }
 

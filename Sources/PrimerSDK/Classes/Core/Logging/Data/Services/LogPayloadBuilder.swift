@@ -1,7 +1,7 @@
 //
 //  LogPayloadBuilder.swift
 //
-//  Copyright © 2026 Primer API Ltd. All rights reserved. 
+//  Copyright © 2027 Primer API Ltd. All rights reserved. 
 //  Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 @_spi(PrimerInternal) import PrimerCore
@@ -52,10 +52,10 @@ struct LogPayloadBuilder: LogPayloadBuilding {
     static let statusError = DatadogLogStatus.error.rawValue
     static let serviceIosSdk = "ios-sdk"
     static let sourceLambda = "lambda"
-    static let intentCheckout = "checkout"
-    static let intentVault = "vault"
     static let intentUnknown = "unknown"
     static let initDurationMsKey = "init_duration_ms"
+    /// Read into typed fields and kept out of the custom fields, which would otherwise overwrite them.
+    static let typedKeys = [LogMessageObject.logSeqKey]
   }
 
   // MARK: - Public Methods
@@ -72,7 +72,7 @@ struct LogPayloadBuilder: LogPayloadBuilding {
 
     // Build custom fields from remaining userInfo (excluding known keys)
     let customFields = Self.buildCustomFields(
-      from: userInfo, excludingKeys: [Constants.initDurationMsKey])
+      from: userInfo, excludingKeys: Constants.typedKeys + [Constants.initDurationMsKey])
 
     let logMessageObject = LogMessageObject(
       message: message,
@@ -80,6 +80,7 @@ struct LogPayloadBuilder: LogPayloadBuilding {
       event: event,
       primer: Self.buildPrimerIdentifiers(sessionData: sessionData),
       initDurationMs: initDurationMs,
+      logSeq: userInfo?[LogMessageObject.logSeqKey] as? Int,
       deviceInfo: Self.buildDeviceInfoMetadata(),
       appMetadata: Self.buildAppMetadata(),
       sessionMetadata: Self.buildSessionMetadata(sessionData: sessionData)
@@ -99,7 +100,7 @@ struct LogPayloadBuilder: LogPayloadBuilding {
     sessionData: LoggingSessionContext.SessionData
   ) throws -> LogPayload {
     // Build custom fields from userInfo
-    let customFields = Self.buildCustomFields(from: userInfo, excludingKeys: [])
+    let customFields = Self.buildCustomFields(from: userInfo, excludingKeys: Constants.typedKeys)
 
     let logMessageObject = LogMessageObject(
       message: message,
@@ -109,6 +110,7 @@ struct LogPayloadBuilder: LogPayloadBuilding {
       errorMessage: errorMessage,
       diagnosticsId: diagnosticsId,
       stack: stack,
+      logSeq: userInfo?[LogMessageObject.logSeqKey] as? Int,
       deviceInfo: Self.buildDeviceInfoMetadata(),
       appMetadata: Self.buildAppMetadata(),
       sessionMetadata: Self.buildSessionMetadata(sessionData: sessionData)
@@ -133,24 +135,11 @@ struct LogPayloadBuilder: LogPayloadBuilding {
     )
   }
 
-  private static func buildPaymentIntent() -> String {
-    switch PrimerInternal.shared.intent {
-    case .checkout: Constants.intentCheckout
-    case .vault: Constants.intentVault
-    case .none: Constants.intentUnknown
-    }
-  }
-
-  private static func buildAvailablePaymentMethods() -> [String] {
-    PrimerAPIConfiguration.current?.paymentMethods?
-      .compactMap { $0.internalPaymentMethodType?.rawValue } ?? []
-  }
-
   private static func buildSessionMetadata(sessionData: LoggingSessionContext.SessionData)
     -> SessionMetadata {
     SessionMetadata(
-      paymentIntent: buildPaymentIntent(),
-      availablePaymentMethods: buildAvailablePaymentMethods(),
+      paymentIntent: sessionData.paymentIntent ?? Constants.intentUnknown,
+      availablePaymentMethods: sessionData.availablePaymentMethods,
       integrationType: sessionData.integrationType?.rawValue
     )
   }
@@ -158,11 +147,13 @@ struct LogPayloadBuilder: LogPayloadBuilding {
   private static func buildPrimerIdentifiers(
     sessionData: LoggingSessionContext.SessionData
   ) -> LogMessageObject.PrimerIdentifiers {
-    LogMessageObject.PrimerIdentifiers(
-      checkoutSessionId: sessionData.checkoutSessionId,
-      clientSessionId: sessionData.clientSessionId,
-      primerAccountId: sessionData.primerAccountId,
-      customerId: PrimerAPIConfigurationModule.apiConfiguration?.clientSession?.customer?.id
+    let nonEmpty: (String?) -> String? = { $0?.isEmpty == false ? $0 : nil }
+    return LogMessageObject.PrimerIdentifiers(
+      checkoutSessionId: nonEmpty(sessionData.checkoutSessionId),
+      clientSessionId: nonEmpty(sessionData.clientSessionId),
+      primerAccountId: nonEmpty(sessionData.primerAccountId),
+      customerId: nonEmpty(sessionData.customerId),
+      paymentId: nonEmpty(sessionData.paymentId)
     )
   }
 

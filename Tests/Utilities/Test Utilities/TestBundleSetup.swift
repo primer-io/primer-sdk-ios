@@ -65,10 +65,17 @@ final class TestBundleSetup: NSObject, XCTestObservation {
 }
 
 private actor NoopLoggingService: ComponentsLoggingServiceProtocol {
-    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?) async {}
-    func logInfo(message: String, event: String, userInfo: [String: Any]?) async {}
-    func logWarning(message: String, event: String, userInfo: [String: Any]?) async {}
-    func logError(message: String, event: String?, errorMessage: String?, stack: String?, userInfo: [String: Any]?) async {}
+    func logErrorIfReportable(_ error: Error, message: String?, userInfo: [String: Any]?, snapshot: LogSessionSnapshot) async {}
+    func logInfo(message: String, event: String, userInfo: [String: Any]?, snapshot: LogSessionSnapshot) async {}
+    func logWarning(message: String, event: String, userInfo: [String: Any]?, snapshot: LogSessionSnapshot) async {}
+    func logError(
+        message: String,
+        event: String?,
+        errorMessage: String?,
+        stack: String?,
+        userInfo: [String: Any]?,
+        snapshot: LogSessionSnapshot
+    ) async {}
 }
 
 /// The real storage rewrites its whole file for every event, and the backlog of a full run blocked the service for minutes.
